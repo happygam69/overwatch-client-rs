@@ -12,7 +12,7 @@ imports the target and runs auto-analysis on **every** process. Measured
 **2,890,356 ms** (48 min). Its default startup deadline is 330 s, so every
 short-lived invocation (`rea decompile`, the per-question MCP server) times out
 before the analysis is even finished - which is why the project recorded REA as
-"a dedicated job, not a per-question tool" (`docs/hero-plan.md` section 4).
+"a dedicated job, not a per-question tool" (`docs/archive/hero-plan-2026-11-21.md` section 4).
 
 The fix is not a bigger deadline on a one-shot process: it is to keep **one**
 MCP server alive. This script speaks the Model Context Protocol stdio transport

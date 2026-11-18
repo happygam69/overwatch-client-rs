@@ -1,11 +1,9 @@
 # Replays (`phl` / `prp`)
 
 What the game records when a highlight is saved, and how much of it can be read
-without a Zstd decoder.
-
-This is the game's own container, not the project's simulation trace. A trace
-is a test fixture; a replay is a recording of the real client read back from
-disk.
+without a Zstd decoder. This is the game's own container, not the project's
+simulation trace: a trace is a test fixture, a replay is a recording of the real
+client read back from disk.
 
 ## Where the files are
 

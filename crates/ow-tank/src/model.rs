@@ -105,7 +105,7 @@ pub struct Mesh {
     /// second set's indices are inside the Lookup (both measured on all 454) —
     /// so a vertex drawing on the second set loses that share here (`43/255`
     /// was the largest second-set weight seen). That
-    /// is an open gap, recorded in `docs/ow-tank-1to1.md`, not a reading of the
+    /// is an open gap, recorded in `docs/not-1-to-1.md`, not a reading of the
     /// file: the element list itself declares both sets.
     pub bone_indices: Vec<[u16; 4]>,
     /// Semantic 5: four blend weights as bytes, summing to 255.

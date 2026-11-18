@@ -5,7 +5,7 @@ object owns a stream of bits and a small family of readers take fields out of it
 in order; nothing in the family re-seeks, so a field's meaning is its position.
 
 Evidence class: **read** from the image (addresses below), proved by the
-emulator ladder. All three functions below are `verified`.
+emulator ladder. All four functions below are `verified`.
 
 ## The stream object
 
@@ -64,32 +64,25 @@ out = cvtdq2ps(raw as int32) * scale + base
 
 The one-bit reads are the client's own **inlined copies** of `0x1406232f0` with
 `count = 1`: same gate, same unconditional advance, same conditional window
-reload. A one-bit read always takes `min(1, 64 - (pos & 63))` bits, so the
-cross-word branch cannot be reached and the two forms are the same instructions.
-
-`flags` and `has_delta` are both tested **as bytes** (`test r9b,1`,
-`test r9b,0xe`, `cmp byte ptr [rsp+0x70],0`), so only their low bits matter.
-`has_delta` is the caller's first stack argument.
-
-The multiply and the add follow the SSE operand order (`mulss` then `addss`), and
-the int32→f32 conversion is `cvtdq2ps` (round to nearest).
+reload, and `min(1, 64 - (pos & 63))` means the cross-word branch cannot be
+reached, so the two forms are the same instructions. `flags` and `has_delta` are
+both tested **as bytes** (`test r9b,1`, `test r9b,0xe`, `cmp byte ptr
+[rsp+0x70],0`), so only their low bits matter; `has_delta` is the caller's first
+stack argument. The multiply and the add follow the SSE operand order (`mulss`
+then `addss`), and the int32→f32 conversion is `cvtdq2ps` (round to nearest).
 
 ## `0x140cadd80` - `ReadQuantizedVec3`: `(reader, in, out, flags, has_delta)`
 
 `fn/ReadQuantizedVec3`, `ow_sim::bitstream::read_quantized_vec3`. A vec3 travels
-as a group:
-
-- `has_delta == 0` (byte test) skips the group bit and decodes all three fields;
-- otherwise one bit says whether the vector moved at all, and a clear bit copies
-  the three input floats to the output unchanged;
-- each of the three component reads is called with `has_delta = 1`, so a
-  component whose own flag bit is clear keeps its input value even inside a
-  vector that moved;
-- the third component is a **tail call**: the client writes the byte into its own
-  outgoing stack slot (the same address the 5th argument of the enclosing
-  function occupies), restores `rsp`, pops and `jmp`s.
-
-`flags` is handed to each component untouched - this body never tests it.
+as a group: `has_delta == 0` (byte test) skips the group bit and decodes all
+three fields; otherwise one bit says whether the vector moved at all, and a
+clear bit copies the three input floats to the output unchanged. Each of the
+three component reads is called with `has_delta = 1`, so a component whose own
+flag bit is clear keeps its input value even inside a vector that moved. The
+third component is a **tail call**: the client writes the byte into its own
+outgoing stack slot (the same address the 5th argument of the enclosing function
+occupies), restores `rsp`, pops and `jmp`s. `flags` is handed to each component
+untouched - this body never tests it.
 
 ## `0x140cade80` - `ReadComponentVec3`: `(reader, in, out, flags, has_group)`
 
@@ -106,20 +99,16 @@ travel, with the selector word doing two jobs at once:
 
 The masks are the client's own `and r11d,3`, `and ebp,5`, `and r14d,9` on the
 incoming `r9d`, so the bits that reach `0x140cadba0` for component *n* are bit 0
-plus that component's own bit - which is exactly the `flags & 0xe` table test in
-the callee. So the per-component table bit and the 7/8-bit table are the same
-bit, seen from two ends.
-
-The read order:
-
-1. the caller's group byte, tested as a byte - one bit, and a clear bit (or a
-   spent stream) copies the three inputs;
-2. only when `flags & 0x70 != 0`, one more bit: set means one component. The
-   other two lanes are zeroed with a `xor eax,eax` store - a positive `0.0`, not
-   the input value. The `0x40` test's failure edge never runs: reaching it means
-   one of the three bits was set and the first two failed, which leaves `0x40`,
-   so the unit declares that edge dead;
-3. otherwise all three components are read, each with `has_delta = 1`.
+plus that component's own bit - exactly the `flags & 0xe` table test in the
+callee. So the per-component table bit and the 7/8-bit table are the same bit,
+seen from two ends. The read order: (1) the caller's group byte, tested as a
+byte - one bit, and a clear bit (or a spent stream) copies the three inputs;
+(2) only when `flags & 0x70 != 0`, one more bit: set means one component, and the
+other two lanes are zeroed with a `xor eax,eax` store - a positive `0.0`, not the
+input value; the `0x40` test's failure edge never runs (reaching it means one of
+the three bits was set and the first two failed, which leaves `0x40`, so the unit
+declares that edge dead); (3) otherwise all three components are read, each with
+`has_delta = 1`.
 
 ## Callers, and what is still open
 
@@ -127,12 +116,10 @@ The read order:
 before the call (`or r9d,4`, a byte from its own state) and passes a 16-byte
 stack slot as the out vector, so a vec4 record field is filled three floats at a
 time. `0x140cadd80` calls the float reader three times; `0x140cade80` calls it up
-to three times. Two heads sit above them and are the next reads in the queue:
+to three times. Two heads sit above them and are the next reads:
 `0x140c9b8b0` (301 bytes) and `0x140c9bdd0` (518 bytes).
 
-Open, and declared in each unit's `acknowledgedGaps`:
-
-- which record member each field of the stream is, and which caller chooses
-  `flags` bit 0 and the 7/8-bit table (the vector reader passes its word through,
-  so the choice is upstream);
-- what the group bit means in the stream's own terms.
+Open, and declared in each unit's `acknowledgedGaps`: which record member each
+field of the stream is, and which caller chooses `flags` bit 0 and the 7/8-bit
+table (the vector reader passes its word through, so the choice is upstream);
+and what the group bit means in the stream's own terms.

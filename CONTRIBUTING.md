@@ -1,27 +1,25 @@
 # Contributing
 
 This is a clean-room gameplay reconstruction: every claim about the client is
-written down with its evidence, and one command decides whether a change is
-done. Read `AGENTS.md` first — it is the project's working contract and applies
-to human contributors the same as to tooling.
+written down with its evidence, and one command decides whether a change is done.
+Read `AGENTS.md` first — it is the project's working contract and applies to human
+contributors the same as to tooling.
 
 ## The gate
 
 ```sh
-cargo xtask verify                        # the gate: 5 s warm
+cargo xtask verify                        # the gate: ~5 s warm
 cargo test --release --workspace --tests  # the integration suites: not the gate
 ```
 
 One command, no flags: fmt, the four doc checks, clippy (`-D warnings`, every
-target) and the library tests. The **integration suites are not in it** - they
-read the install and take ~2 m 23 s - so they are run on their own, when a
-data-reading change needs them. Clippy compiles them either way, so a broken
-test target still fails the gate.
-
-A change is done when the gate passes **and** the docs that describe the
-changed behaviour are updated in the same commit. A suite the gate did not run
-has not been run: say which you ran. CI runs the same command on a runner with
-no install.
+target) and the library tests. The **integration suites are not in it** — they
+read the install and take ~2 m 23 s — so they are run on their own when a
+data-reading change needs them; clippy compiles them either way, so a broken test
+target still fails the gate. A change is done when the gate passes **and** the
+docs that describe it are updated in the same commit. A suite the gate did not run
+has not been run: say which you ran. CI runs the same command on a runner with no
+install.
 
 ## What this repository will never contain
 
@@ -50,13 +48,14 @@ normal ignore list.
 
 ## Where the work queue lives
 
-`docs/open-questions.md` is the queue: the next thing to work on is at the top,
-and each entry says what would settle it. `docs/systems-coverage.md` owns the
-per-system state, and `STATUS-handoff.md` is the loop a session runs.
+The next thing to work on is `python dev/queue.py --next`; the derived progress
+table is `python dev/queue.py`. `docs/open-questions.md` is the record — one line
+per open question with its next anchor — `docs/systems-coverage.md` owns the
+per-system state, and `AGENTS.md` is the loop a session runs.
 
 ## Files every change keeps updated
 
-- `MODLOG.md` — one short entry per change; milestones, not a diary.
+- `docs/archive/modlog-YYYY-MM.md` — one short entry per milestone, not a diary.
 - `docs/open-questions.md` — close or re-point entries your change settles.
 - `docs/formats/<system>.md` — the findings, addresses and evidence class.
 - `docs/tools.md` — the one tool list; its generated tables come from the

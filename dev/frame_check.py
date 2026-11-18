@@ -26,7 +26,7 @@ when neither `OW_EXE` nor the default install path nor the offline recovery
 image is present (CI has no install). Everything else hex in the docs is an id, hash,
 GUID, mask or RVA spelling and is somebody else's namespace; this tool does not
 judge it. The three history files allowed to discuss runtime addresses are
-`docs/provenance.md`, `docs/ow-tank-1to1.md` and `docs/casc-1to1.md` (they
+`docs/provenance.md` and `docs/not-1-to-1.md` (they
 explain why those numbers are not citable). Read-only.
 """
 
@@ -54,9 +54,9 @@ NAME_TABLE_NAME = "function-names.csv"
 # Files allowed to cite runtime-frame addresses: they are the ones that say
 # why such citations are dead ends, quoting them as history. Paths relative
 # to the scanned root, POSIX style.
-HISTORY_FILES = ("docs/ow-tank-1to1.md", "docs/casc-1to1.md", "docs/provenance.md")
+HISTORY_FILES = ("docs/not-1-to-1.md", "docs/provenance.md")
 
-ROOT_FILES = ("STATUS-handoff.md", "README.md", "MODLOG.md")
+ROOT_FILES = ("README.md",)
 
 
 def detect_faults(text: str, rel: str, image_base: int, image_end: int) -> list[str]:
@@ -373,12 +373,12 @@ def selftest() -> int:
         tree = pathlib.Path(td)
         (tree / "docs").mkdir()
         (tree / "flat.md").write_text(doc_current + doc_runtime, encoding="utf-8")
-        (tree / "docs" / "ow-tank-1to1.md").write_text(doc_runtime, encoding="utf-8")
+        (tree / "docs" / "not-1-to-1.md").write_text(doc_runtime, encoding="utf-8")
         (tree / "docs" / "camera.md").write_text(doc_runtime, encoding="utf-8")
         (tree / NAME_TABLE_NAME).write_text(table, encoding="utf-8")
         (tree / "entry-names.csv").write_text(entry_table, encoding="utf-8")
         faults_flat = scan_file(tree / "flat.md", tree, base, end)
-        faults_history = scan_file(tree / "docs" / "ow-tank-1to1.md", tree, base, end)
+        faults_history = scan_file(tree / "docs" / "not-1-to-1.md", tree, base, end)
         faults_doc = scan_file(tree / "docs" / "camera.md", tree, base, end)
         faults_table = check_name_table(tree / NAME_TABLE_NAME, base, end)
         faults_entries = check_name_entries(

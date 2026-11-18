@@ -1,8 +1,7 @@
 # Sound and audio assets
 
-Following a sound from the place that plays it to the bytes that carry it, and
-reading the header of those bytes. **It stops at the header.** No audio is
-decoded and no waveform is produced here.
+Following a sound from the place that plays it to the bytes that carry it, and reading the header of those bytes. **It stops at the header.** No audio is decoded and no waveform is produced
+here.
 
 ```text
 sound asset 0x02C
@@ -20,9 +19,8 @@ sound asset 0x02C
 
 ## Where the audio is, measured
 
-**Every type that carries voice audio lives in a second, per-locale manifest
-that `GameData::open` does not load.** A census from the base manifest alone
-would report the voice layer as empty.
+**Every type that carries voice audio lives in a second, per-locale manifest that `GameData::open` does not load.** A census from the base manifest alone would report the voice layer as
+empty.
 
 ```text
 manifest(s): Win_SPWin_RDEV_EExt.cmf, Win_SPWin_RDEV_LenUS_text_EExt.cmf
@@ -46,48 +44,28 @@ speech manifest: Win_SPWin_RDEV_LenUS_speech_EExt.cmf  (66,220 records)
 | `0xBB` | *not in the enumeration* | 0 | 2 | audio (music), Wwise Opus |
 | `0x3F` | *not in the enumeration* | 65,122 | 0 | audio (sound effects) |
 
-`0x3F` is sound effects and `0xBB` is music: the 500 sampled `0x3F` assets are
-Wwise Vorbis at 44.1 or 48 kHz, and both `0xBB` assets are Wwise Opus, one of
-them twelve channels long.
-
-A hero's voices are reachable: `STUVoiceSetComponent` (`0x8745618A`) at field
-`0x8A4FF89C`; 39 of 39 hero entities read a voice set and all 39 landed in the
-speech manifest.
+`0x3F` is sound effects and `0xBB` is music: the 500 sampled `0x3F` assets are Wwise Vorbis at 44.1 or 48 kHz, and both `0xBB` assets are Wwise Opus, one of them twelve channels long. A
+hero's voices are reachable: `STUVoiceSetComponent` (`0x8745618A`) at field `0x8A4FF89C`; 39 of 39 hero entities read a voice set and all 39 landed in the speech manifest.
 
 ## The install is mostly empty
 
-Blizzard ships a manifest record for every sound the game can play and
-downloads only what has been heard. Of 36,981 sound assets, 57 opened. Of
-65,122 WEM payloads, all 400 sampled opened, because those are the ones the
-heard sounds point at. Zero readable assets for `0x2D`, `0x2F` and `0xA3` is a
-measurement, not a reader failure.
+Blizzard ships a manifest record for every sound the game can play and downloads only what has been heard. Of 36,981 sound assets, 57 opened. Of 65,122 WEM payloads, all 400 sampled opened,
+because those are the ones the heard sounds point at. Zero readable assets for `0x2D`, `0x2F` and `0xA3` is a measurement, not a reader failure. The four types with no layout at all stay
+unread; dispatch in this layer is on the root instance class rather than the type id (`0x2E` reads as `STUSoundSwitch` because its root class is `0x89006ADB`).
 
-The four types with no layout at all stay unread. Dispatch in this layer is on
-the root instance class rather than the type id; `0x2E` reads as
-`STUSoundSwitch` because its root class is `0x89006ADB`.
-
-## What the rewrite needs
-
-Audio is middleware to **call**, not to reimplement. The faithful path is
-Wwise event posting against the shipped soundbanks, not a DSP
-reimplementation. The event-posting sites are not read yet; the Wwise SDK and
-bank data are present.
+Audio is middleware to **call**, not to reimplement: the faithful path is Wwise event posting against the shipped soundbanks, not a DSP reimplementation. The event-posting sites are not read
+yet; the Wwise SDK and bank data are present.
 
 ## The sound bank container (`0x043`)
 
-The client does not parse a `0x043` asset as an STU. Asset type `0x043` is
-registered against job id 9 (`docs/formats/asset-types.md` §1b), and the loader
-that job calls hands the bytes to the Wwise middleware the image statically
-links. Two functions there are the whole container:
+The client does not parse a `0x043` asset as an STU. Asset type `0x043` is registered against job id 9 (`formats/asset-types.md` §1b), and the loader that job calls hands the bytes to the
+Wwise middleware the image statically links. Two functions there are the whole container:
 
 - **`WwiseBankHeaderParse` (`0x1428fc300`, 380 B)** — the `BKHD` section.
 - **`WwiseBankLoad` (`0x1428fa3a0`)** — the section loop that follows it.
 
-A bank is a flat sequence of sections: an 8-byte header (`id`, `size`, both
-little-endian) and `size` payload bytes. The first section must be `BKHD`
-(`0x44484b42`); the loop dispatches on the id and seeks past the payload of
-an id it does not handle. The file is expected to tile exactly — the loop
-stops on a short read.
+A bank is a flat sequence of sections: an 8-byte header (`id`, `size`, both little-endian) and `size` payload bytes. The first section must be `BKHD` (`0x44484b42`); the loop dispatches on
+the id and seeks past the payload of an id it does not handle. The file is expected to tile exactly — the loop stops on a short read.
 
 ### The `BKHD` payload
 
@@ -102,25 +80,19 @@ stops on a short read.
 | `0x14` | `u32` | bank type (`>= 0x8f`) | must be `0` or `0x1e..=0x1f`, else status 100 |
 | `0x18` | 16 B | unknown (`>= 0x8f`) | copied |
 
-**The first 16 payload bytes are XORed with a 16-byte key table at
-`0x144293db8` before any field is read.** That address is in the image's
-zero-fill `.data` tail (`docs/ghidra-image-audit.md` §2.1) and has two readers
-and no writer, so the key is zero on this install and the XOR is the identity.
-The data agrees: all 1,045 readable banks decrypt to version `0x91`.
+**The first 16 payload bytes are XORed with a 16-byte key table at `0x144293db8` before any field is read.** That address is in the image's zero-fill `.data` tail
+(`docs/ghidra-image-audit.md` §2.1) and has two readers and no writer, so the key is zero on this install and the XOR is the identity. The data agrees: all 1,045 readable banks decrypt to
+version `0x91`.
 
-**Version gate.** `0x76..=0x91` is accepted. `0x76..=0x90` additionally sets a
-media-only flag: a section other than `DATA`/`DIDX` is then rejected with
-status `0x40`. Versions `<= 0x75` and `>= 0x92` are status `0x40`.
+**Version gate.** `0x76..=0x91` is accepted. `0x76..=0x90` additionally sets a media-only flag: a section other than `DATA`/`DIDX` is then rejected with status `0x40`. Versions `<= 0x75` and
+`>= 0x92` are status `0x40`.
 
-**Section sizes.** The reader consumes `0x14` bytes of the payload below
-version `0x8f` and `0x28` from `0x8f` on, then skips the rest of the declared
-size. `parse` follows that: the declared payload may be larger than the read
-header (one bank here declares `0x30`).
+**Section sizes.** The reader consumes `0x14` bytes of the payload below version `0x8f` and `0x28` from `0x8f` on, then skips the rest of the declared size; `parse` follows that (one bank
+here declares `0x30`).
 
 ### The sections
 
-The dispatcher names these ids: `DATA`, `DIDX`, `HIRC`, `STID`, `STMG`, `ENVS`,
-`PLAT`, `INIT`. Only two are read at the container level here:
+The dispatcher names these ids: `DATA`, `DIDX`, `HIRC`, `STID`, `STMG`, `ENVS`, `PLAT`, `INIT`. Only two are read at the container level here:
 
 - **`DIDX`** is a flat array of 12-byte records — `u32` media id, `u32` offset
   into `DATA`, `u32` size. The client's count is `size / 12` (floor) and it
@@ -128,11 +100,8 @@ The dispatcher names these ids: `DATA`, `DIDX`, `HIRC`, `STID`, `STMG`, `ENVS`,
 - **`DATA`** holds the media bytes; its alignment is the header `u16` above
   version `0x86` and the literal `0x10` at or below.
 
-`HIRC` (the object graph — events, containers, sounds), `STID`/`STMG` (state),
-`ENVS` (environment curves) and `PLAT`/`INIT` have their own readers at
-`0x1428fcc40`, `0x1428fd1a0`, `0x1428fc530`, `0x1428fc480` and `0x1428fd020`.
-Their bodies are **not read yet**, so the container is the deliverable and the
-section payloads stay raw.
+`HIRC` (the object graph — events, containers, sounds), `STID`/`STMG` (state), `ENVS` (environment curves) and `PLAT`/`INIT` have their own readers at `0x1428fcc40`, `0x1428fd1a0`,
+`0x1428fc530`, `0x1428fc480` and `0x1428fd020`. Their bodies are **not read yet**, so the container is the deliverable and the section payloads stay raw.
 
 ### Measured on this install
 
@@ -147,10 +116,8 @@ sections           BKHD+HIRC 1,044; BKHD+INIT+STMG+HIRC+ENVS+PLAT 1
 DIDX/DATA          none — no bank on this install carries media
 ```
 
-That last line is the important one: this install keeps all audio in the
-separate `0x03F`/`0x0BB` payload assets, so the `DATA`/`DIDX` path is exercised
-by synthetic units only and the `HIRC` object graph is where a bank's events
-would come from.
+That last line is the important one: this install keeps all audio in the separate `0x03F`/`0x0BB` payload assets, so the `DATA`/`DIDX` path is exercised by synthetic units only and the
+`HIRC` object graph is where a bank's events would come from.
 
 Reader: `crates/ow-tank/src/wwise_bank.rs`. CLI: `ow-tank-sound bank <guid>`.
 

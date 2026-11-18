@@ -11,7 +11,7 @@ The simulation deviations are gone with the deleted movement/combat code. One
 `ow-tank` deviation remains (`FIT-ANI-07`); the rest are presentation and
 view-model framing in `ow-client` / `ow-scene`. The wider list of `ow-tank`
 code that is not 1 to 1, with or without a marker, is
-[`ow-tank-1to1.md`](ow-tank-1to1.md).
+[`not-1-to-1.md`](not-1-to-1.md).
 
 ## Camera and view model
 

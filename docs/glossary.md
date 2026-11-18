@@ -10,8 +10,8 @@ has a precise meaning here, that meaning is given once.
 - **Install** — the operator's own Overwatch installation. It is read in
   place and never written to.
 - **Current image** — the `Overwatch.exe` Ghidra program: base `0x140000000`,
-  every `.text` page and the install's plaintext `.pdata`; the function census
-  is in [`ghidra-project.md`](ghidra-project.md).
+  every `.text` page and the install's plaintext `.pdata`; the function census is
+  in [`ghidra-project.md`](ghidra-project.md).
 - **RVA** — an offset from the image base. In the current image an address is
   `0x140000000 + RVA`.
 - **1 to 1** — the Rust implementation follows the client's own code or value
@@ -57,8 +57,13 @@ has a precise meaning here, that meaning is given once.
   object it configures.
 - **Advance / invoker** — `MoverAdvance` integrates the per-frame step;
   `MoverInvoker` stores the position and dispatches contact normals.
-- **Ramp** — the still-unread control law that turns the wish vector and
-  current velocity into the per-frame step.
+- **Ramp** — the control law that turns the wish vector and the current
+  velocity into the per-frame step: `MoverRampVector`/`MoverRampScalar*`, read
+  and verified (`fn/MoverRampVector`).
+- **Unit** — one client function address, one Rust function, one harness
+  descriptor, one recorded verdict (`dev/verify_harness/units/`). Tier A only.
+- **Ledger** — `dev/verify_harness/ledger.json` (local, gitignored): every
+  verdict with the digests it binds. The authority for "what is verified".
 - **Domino** — the client's physics library: `dmBody`, `dmWorld`, fixtures,
   islands and the fixed-step solver.
 - **Tick** — the client's physics step, 1/30 s. It is not a network rate.

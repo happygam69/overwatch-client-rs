@@ -4,14 +4,12 @@ A weapon is a `STUWeaponDefinition` whose behaviour is a statescript graph.
 The install supplies the graph and its literals; the client's executor
 supplies the timing and the damage application.
 
-## Current state
-
-- **File side: read.** Hero → entity → weapon → graph, the volley fields, the
-  projectile motions and the `ModifyHealth` literals.
-- **Runtime executor: located in the current image.** The drive, node push,
-  slot executor, variable pool and graph materializer are read.
-- **Open:** the per-node implementation behind the type index, the fire loop,
-  and the damage application. No per-shot damage value is claimed.
+**State.** The file side is read (hero → entity → weapon → graph, the volley
+fields, the projectile motions and the `ModifyHealth` literals). The runtime
+executor is located in the current image: the drive, node push, slot executor,
+variable pool and graph materializer are read. **Open:** the per-node
+implementation behind the type index, the fire loop, and the damage application;
+no per-shot damage value is claimed.
 
 ## The chain
 
@@ -113,5 +111,8 @@ confirmed against a live graph.
 
 ## Verification
 
-`cargo run -p ow-tank --bin params -- --hero 2 --all-graphs` prints the
-graph's named parameters and damage literals. There is no combat implementation until the fire and damage paths are read.
+```text
+cargo run -p ow-tank --bin params -- --hero 2 --all-graphs
+```
+
+There is no combat implementation until the fire and damage paths are read.

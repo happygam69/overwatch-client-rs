@@ -2,16 +2,13 @@
 
 **Done.** `owmod_clean` is the working project
 ([`ghidra-project.md`](ghidra-project.md)); this is the runbook that built it,
-kept as the reproducible path for a lost project. The `owmod` project is the
-pre-cleanup backup.
+kept as the reproducible path for a lost project. `owmod` is the pre-cleanup
+backup.
 
 The clean map is the executable's own `.pdata` function set, not Ghidra's
-byte-pattern function search. This runbook is the reproducible path.
-
-The clean map has **119,805 functions** at import (119,802 real `.pdata`
-entries, 0 chained-fragment starts, 0 functions inside another real function,
-3 empty loader/entry functions). The live map has 236,519 symbols because it
-also contains function-start-search artifacts.
+byte-pattern function search: **119,805 functions** at import (119,802 real
+`.pdata` entries, 0 chained-fragment starts, 0 functions inside another real
+function, 3 empty loader/entry functions).
 
 ## 1. Build the clean PE
 
@@ -19,10 +16,10 @@ also contains function-start-search artifacts.
 python dev/patch_clean_pe.py
 ```
 
-This writes `dev/data/offline_recover/Overwatch_clean.exe`: the install's valid
-PE headers with only the encrypted `.text` replaced by the recovered decrypted
-bytes. The file is git-ignored. Copy it to a temporary folder named
-`Overwatch.exe` so the imported program matches `function-names.csv`:
+This writes `dev/data/offline_recover/Overwatch_clean.exe` (git-ignored): the
+install's valid PE headers with only the encrypted `.text` replaced by the
+recovered decrypted bytes. Copy it under the name `Overwatch.exe` so the imported
+program matches `function-names.csv`:
 
 ```sh
 mkdir C:\Temp\opencode\clean_import
@@ -41,10 +38,10 @@ analyzeHeadless.bat E:\overwatch-client-rs\dev\ghidra_run owmod_clean ^
   -scriptPath C:\Users\Happy\ghidra_scripts -postScript DisassemblePdataFunctions.java
 ```
 
-Expected after the first pass: `totalFns=119805 atReal=119802 atChained=0
-insideReal=0 nonPdata=3 emptyFns=119805 instructions=0`. The second pass sets
-each real body to its `.pdata` extent and disassembles it; expect
-`emptyFns=3` and about **6.37M instructions**.
+Expect after the first pass `totalFns=119805 atReal=119802 atChained=0
+insideReal=0 nonPdata=3 emptyFns=119805 instructions=0`; the second sets each real
+body to its `.pdata` extent and disassembles it, leaving `emptyFns=3` and about
+**6.37M instructions**.
 
 ## 3. Import the structs
 
@@ -61,14 +58,14 @@ Expect `IMPORT /MoverBody len=7168` and `IMPORT /MoverComponent len=304`.
 
 ## 4. Export the live annotations
 
-Run on the pre-clean `owmod` backup, not the working `owmod_clean`:
+Run on the pre-clean `owmod` backup, not on `owmod_clean`:
 
 ```text
 run_ghidra_script ExportAnnotations.java C:/Temp/opencode/ow_annotations.tsv
 ```
 
-The TSV carries user names, plate comments, tags, no-return flags, user
-prototypes and named parameters. It is outside the repository.
+The TSV carries user names, plate comments, tags, no-return flags, user prototypes
+and named parameters. It stays outside the repository.
 
 ## 5. Apply the annotations and the leaf names
 
@@ -95,15 +92,15 @@ analyzeHeadless.bat ... -process Overwatch.exe ^
 ```
 
 The pre-script turns off the analyzers that invent or repair function starts:
-`Function Start Search`, `Aggressive Instruction Finder`, `Call-Fixup
-Installer`, `Shared Return Calls`, `Subroutine References`, `Decompiler
-Parameter ID` and `Non-Returning Functions - Discovered`. The last one matters:
-its `Repair Flow Damage` step runs `ClearFlowAndRepairCmd`, which can rewrite a
-real `.pdata` body (the first attempt was stopped for this reason). It also
-turns off `x86 Constant Reference Analyzer`: on this image it repeatedly chased
-an invalid pointer outside the image. The reference/data/string/demangler/
-Function ID/stack/type-archive analyzers stay on, and the analysis bookmarks are
-off so the bookmark list stays useful. The completed pass took 1,653 s.
+`Function Start Search`, `Aggressive Instruction Finder`, `Call-Fixup Installer`,
+`Shared Return Calls`, `Subroutine References`, `Decompiler Parameter ID` and
+`Non-Returning Functions - Discovered` — the last matters because its
+`Repair Flow Damage` step runs `ClearFlowAndRepairCmd`, which can rewrite a real
+`.pdata` body (the first attempt was stopped for this). It also turns off
+`x86 Constant Reference Analyzer`, which on this image repeatedly chased an
+invalid pointer outside the image. The reference/data/string/demangler/Function
+ID/stack/type-archive analyzers stay on, and the analysis bookmarks are off so the
+bookmark list stays useful. The completed pass took 1,653 s.
 
 ## 7. Verify
 
@@ -113,18 +110,15 @@ analyzeHeadless.bat ... -process Overwatch.exe -noanalysis ^
 ```
 
 Expect `atChained=0`, `insideReal=0`, `emptyFns=3` and no large jump in
-`totalFns`. A jump of tens of thousands means a function-start analyzer was
-left on; rebuild the clean project.
+`totalFns`; a jump of tens of thousands means a function-start analyzer was left
+on and the clean project must be rebuilt. As of 2026-11-04 the working project
+fails the first: `atChained=283` (function objects created on chained fragment
+starts after the census) and `emptyFns=0`. See
+[`ghidra-image-audit.md`](ghidra-image-audit.md) §4 for the repair order; an
+`atChained` count is not a reason to rebuild — the bytes and the `.pdata` table
+are unchanged.
 
-As of 2026-11-04 the working project fails the first of those: `atChained=283`
-(function objects on chained fragment starts, created after the census) and
-`emptyFns=0`. See [`ghidra-image-audit.md`](ghidra-image-audit.md) section 4 for
-the repair order; do not treat an `atChained` count as a reason to rebuild -
-the bytes and the `.pdata` table are unchanged.
-
-## Measured result (2026-10-31)
-
-The throwaway clean project finished with:
+## Measured result, 2026-10-31
 
 | item | value |
 |---|---:|
@@ -141,15 +135,13 @@ The throwaway clean project finished with:
 | quality analysis time | 1,653 s |
 
 `MoverAdvance` decompiles with its full `0x9cd`-byte body and the `MoverBody *`
-parameter; the live pre-clean map decompiled 233 lines, the clean map about
-440, because the live map had split the body into inner fragments.
+parameter; the pre-clean map decompiled 233 lines, the clean map about 440,
+because the pre-clean map had split the body into inner fragments.
 
 ## 8. Swap
 
 The clean import is created directly as project `owmod_clean` with program
-`Overwatch.exe` (import the copied file named `Overwatch.exe`, so no program
-rename is needed). Keep the old project as `owmod` (the pre-clean backup) and
-use `owmod_clean` as the working ground truth. Open `owmod_clean` in the GUI
-and save. Update `docs/ghidra-project.md`, `docs/tools.md` and `AGENTS.md` to
-point at `dev/ghidra_run/owmod_clean`. The old `dev/ghidra_run/owmod` is kept
-as the pre-clean map for comparison; it is not the working project.
+`Overwatch.exe` (import the copied file under that name, so no rename is needed).
+Keep `owmod` as the pre-clean backup for comparison; `owmod_clean` is the working
+ground truth — open it in the GUI and save. `docs/ghidra-project.md`,
+`docs/tools.md` and `AGENTS.md` point at `dev/ghidra_run/owmod_clean`.

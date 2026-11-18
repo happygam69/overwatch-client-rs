@@ -1,4 +1,4 @@
-"""The work queue and the progress number, by tier (`docs/tiers.md`).
+"""The work queue and the progress number, by tier (`docs/provenance.md`).
 
 Answers three questions, and nothing else:
 
@@ -16,7 +16,7 @@ when it is *cited* by a proof that is green, and by nothing less:
   zero by measurement, not by omission.
 
 **Tiers are derived from the system tag**, which the corpus triage wrote; see
-`docs/tiers.md`. A function with no tag is `unclassified` and is not counted as
+`docs/provenance.md`. A function with no tag is `unclassified` and is not counted as
 done at any tier. The triage scope is 3,875 of the image's 119,802 roots; the
 rest have no system tag yet, and the number says so rather than guessing.
 
@@ -222,7 +222,7 @@ def progress(funcs, roots, units, proofs) -> dict:
         for rva in pr["covers"]:
             # A tier-B proof credits tier-B functions only. Crediting a
             # tier-A function from a data test would let it reach `verified`
-            # without a single emulator case - the loophole `docs/tiers.md`
+            # without a single emulator case - the loophole `docs/provenance.md`
             # denies.
             if rva in uni and uni[rva]["tier"] == "B":
                 done["B"].add(rva)
