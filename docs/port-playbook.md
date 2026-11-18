@@ -751,7 +751,9 @@ having one ([`tiers.md`](tiers.md)).
 
 **Cost, measured:** one unit ~6 s once the batch mutant build is warm (stage 5's
 cargo builds dominated before it); a fresh entry replays in milliseconds, so a
-named batch costs only what changed; `cargo xtask verify --fast` 7 s warm.
+named batch costs only what changed; `cargo xtask verify` 5 s warm (it does not
+run the install-reading suites; `cargo test --release --workspace --tests` does,
+in ~2 m 23 s).
 `--unit-jobs N` multiplies compilers - leave it at 1 unless the machine is idle.
 
 **The ledger is local.** `dev/verify_harness/ledger.json` is gitignored, so a
@@ -1047,8 +1049,8 @@ unit" is not a gap when the tier is B or C** ([`tiers.md`](tiers.md)). On top of
 that, a session checks:
 
 1. the shipped crate path uses the declarations (not a parallel copy);
-2. the gate passes: `cargo xtask verify` - while the operator's suspension holds,
-   `--fast` or a scoped run, and say which (`AGENTS.md`);
+2. the gate passes: `cargo xtask verify` - one command, no flags
+   (`AGENTS.md`);
 3. `docs/systems-coverage.md` states what is read, what is verified, what is
    open and the next anchor; `docs/open-questions.md` no longer lists the closed
    question; `MODLOG.md` has the entry.
@@ -1080,7 +1082,7 @@ CRT, STL, compiler helpers, middleware and rendering.
 | is any verdict out of date, and why | `python dev/queue.py --stale` (runs nothing) |
 | progress per tier, and the next function | `python dev/queue.py`, `--next 10`, `--assign-tiers` |
 | did the tier-B proofs pass, and when | `dev/verify_harness/proofs.json` (a snapshot; `cargo test` is the proof) |
-| the gate | `cargo xtask verify` (`--fast` skips install-reading tests) |
+| the gate | `cargo xtask verify` (one command, no flags, ~5 s warm; install-reading suites are `cargo test --release --workspace --tests`) |
 | tool index | `python dev/make_index.py` after adding a script |
 
 ---
@@ -1111,7 +1113,7 @@ CRT, STL, compiler helpers, middleware and rendering.
    minutes-long walk, and the CSV row is the durable record either way).
 10. `docs/formats/<system>.md`; `docs/systems-coverage.md`; `MODLOG.md`.
 11. `python dev/make_index.py` if a `dev/**/*.py` file was added.
-12. `cargo xtask verify --fast`, then `python dev/verify_harness/cli.py casc`
+12. `cargo xtask verify`, then `python dev/verify_harness/cli.py casc`
     (or the crate's suite) to prove no sibling went stale.
 
 **Closing a cluster**

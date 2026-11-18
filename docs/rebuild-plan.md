@@ -160,8 +160,9 @@ for operation, prove it against the client's bytes.
 ## Verification
 
 ```sh
-cargo xtask verify                         # fmt, clippy, tests, index, deviations
-cargo xtask verify --fast                  # without install-reading tests
+cargo xtask verify                         # the gate: fmt, clippy, doc checks,
+                                           # library tests (~5 s)
+cargo test --release --workspace --tests   # the install-reading suites, on their own
 python dev/verify_harness/cli.py casc      # the CASC oracle
 cargo run --release -p ow-client           # the practice range
 cargo run --release -p ow-client -- --list-maps

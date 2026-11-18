@@ -180,12 +180,15 @@ impl Sources {
         let mut roots: Vec<PathBuf> = Vec::new();
         if let Ok(cwd) = std::env::current_dir() {
             roots.push(cwd.clone());
-            // A checkout is often a sibling of the repository, so walk up.
+            // A checkout is often a sibling of the repository, so walk up - to
+            // the filesystem root, not a fixed number of levels. `cargo test`
+            // runs a test binary with the crate directory as its working
+            // directory, so a three-level walk from `crates/<crate>` never
+            // reached the drive root where the checkout sits and the run found
+            // no checkouts at all. The walk itself is bounded by
+            // `find_checkouts` (`MAX_DIRS`), so the extra roots cost nothing.
             let mut up = cwd;
-            for _ in 0..3 {
-                if !up.pop() {
-                    break;
-                }
+            while up.pop() {
                 roots.push(up.clone());
             }
         }

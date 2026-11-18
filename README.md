@@ -33,9 +33,10 @@ cargo run --release -p ow-client -- --shot docs/img/range.png --width 1280 --hei
 
 A local Overwatch install is required — the tools read it in place and never
 write to it — and the Rust toolchain is pinned by `rust-toolchain.toml`. The
-gate is `cargo xtask verify --fast` (`--fmt`, clippy, doc checks, install-free
-tests); the unscoped `cargo xtask verify` is suspended by the operator; the
-full flag list is under [Running it](#running-it).
+gate is `cargo xtask verify`: fmt, clippy, the doc checks and the library
+tests, about five seconds warm. It does not run the integration suites that
+read the install - `cargo test --release --workspace --tests` does, on its own -
+and it takes no flags. The commands are listed under [Running it](#running-it).
 
 ## What works today
 
@@ -102,9 +103,7 @@ export OW_TACTLIB='path/to/TACTLib/TACTLib'             # older-build manifest k
 export OW_OWLIB='path/to/OWLib'                         # optional, STU class names
 export OW_SUPPORT_KEYRING='path/to/Overwatch.keyring'   # optional
 
-cargo xtask verify --fast                               # the gate: fmt, clippy, doc checks, install-free tests
-cargo xtask verify                                      # suspended by the operator (install suites, >1 h)
-cargo xtask verify -p ow-casc                           # one crate (iteration only)
+cargo xtask verify                                      # the gate: fmt, clippy, doc checks, every test (~49 s warm)
 
 cargo run --release -p ow-client                        # the practice range; WASD walks
 cargo run --release -p ow-client -- --walk-test         # the movement trace and its assertions
@@ -162,9 +161,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md). The
 short version: one gate decides whether a change is done —
 
 ```sh
-cargo xtask verify          # the gate; CI runs this, less what needs an install
-cargo xtask verify --fast   # without an install here: no install-reading tests
-cargo xtask verify -p ow-casc   # clippy + tests for one crate; an iteration loop, not the gate
+cargo xtask verify          # the gate; CI runs the same command
 ```
 
 — and the work queue is [`docs/open-questions.md`](docs/open-questions.md).
