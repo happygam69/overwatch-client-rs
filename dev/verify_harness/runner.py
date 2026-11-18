@@ -162,6 +162,9 @@ _KNOWN_OPTION_KEYS = {
     "iterations", "coverageThreshold", "mutationCount", "mutationKillRate",
     "seed", "allowedImageReads", "allowedImageWrites", "unreachableBranches", "mutationCallTimeout",
     "autoCorpus",
+    # Draw only finite f32/f64 operands from the generic generator (see
+    # `Unit.finite_operands`): the fixture-free path for flat float units.
+    "finiteOperands",
     # Rebuild the emulator for every corpus case. A callee that leaves state
     # behind (an allocator the arena reset does not restore, say) then cannot
     # make one case's answer depend on the previous one. Slower, and only for
@@ -237,6 +240,14 @@ class Unit:
     unreachable_branches: List[Tuple[int, int, str]] = field(default_factory=list)
     # Preloaded state snapshot, if the unit is stateful.
     state: Optional[StateSpec] = None
+    # Draw only finite operands (no NaN, no +-inf) from the generic generator.
+    # A NaN operand pair is not comparable between the emulator and the host
+    # (the emulator clears the returned NaN's sign; the instruction keeps the
+    # destination's), so a float unit with no fixture diverges at its first
+    # NaN. Declaring this on such a unit replaces its hand-written fixture
+    # with the generated corpus; the limitation is stated in the unit's notes,
+    # never hidden.
+    finite_operands: bool = False
     # A steps unit calls its entry several times per corpus case and compares
     # the declared state region after every call. The fixture module exports
     # `make_steps(i) -> list[list[ArgSpec]]` instead of `make_args(i)`, and the
@@ -293,7 +304,15 @@ _PRINT_LOCK = threading.Lock()
 
 def _print_line(msg: str) -> None:
     with _PRINT_LOCK:
-        print(msg)
+        try:
+            print(msg)
+        except UnicodeEncodeError:
+            # A unit's notes may carry a symbol the console's code page cannot
+            # encode (`⊗`, `—`, `…`). Losing the glyph is fine; losing the whole
+            # verdict because the log line could not be printed is not - a
+            # `fn/QuatMul` run died in `emit_result` for exactly this.
+            enc = sys.stdout.encoding or "ascii"
+            print(msg.encode(enc, errors="replace").decode(enc, errors="replace"))
 
 
 # `load_ledger(); record()` is a read-modify-write of ledger.json; units that
@@ -543,6 +562,7 @@ def load_unit(path: str) -> Unit:
         allowed_write_ranges=allowed_write_ranges,
         unreachable_branches=unreachable,
         state=state,
+        finite_operands=bool(opts.get("finiteOperands", False)),
         steps=bool(d.get("steps", False)),
     )
 
@@ -866,7 +886,12 @@ def _batch_matches_baseline(
         )
         # Does the batch binary reproduce the baseline? A steps unit is
         # replayed step by step on one process, the same way the base case ran.
-        for args, o in mutation_oracle:
+        # The entries are `(args, oracle_result, first_step)` for both kinds
+        # (`run_unit` appends the step flag for every case, steps or not), so
+        # unpack by position: a two-tuple unpack here raised on every entry and
+        # silently disabled the batch build for every unit.
+        for item in mutation_oracle:
+            args, o = item[0], item[1]
             c = probe.call(args)
             if not c.ok:
                 return False
@@ -887,7 +912,11 @@ def _batch_matches_baseline(
             ):
                 return False
         return True
-    except Exception:
+    except Exception as e:  # noqa: BLE001 - reported, never silent
+        # A silent `return False` here hid a two-tuple unpack of a three-tuple
+        # for as long as the batch existed: the batch build was generated, then
+        # thrown away unseen, and every unit paid one cargo build per mutant.
+        _print_line(f"  batch baseline check raised: {type(e).__name__}: {e}")
         return False
     finally:
         if probe is not None:
@@ -1138,7 +1167,7 @@ def run_unit(
             if unit.steps:
                 det_args = det_args[0]
         else:
-            det_args = generate_args(unit.args, seed, 0)
+            det_args = generate_args(unit.args, seed, 0, unit.finite_operands)
         cache: Dict[str, Any] = {}
         tracker.begin_call()
         r1 = _oracle_call_cached(
@@ -1186,9 +1215,9 @@ def run_unit(
             for i in range(iterations + 64):
                 cases.append(factory(i))
         else:
-            cases = list(focused_f32_edge_cases(unit.args))
+            cases = list(focused_f32_edge_cases(unit.args, unit.finite_operands))
             for i in range(iterations):
-                cases.append(generate_args(unit.args, seed, i))
+                cases.append(generate_args(unit.args, seed, i, unit.finite_operands))
 
         # Coverage is measured on THESE runs (stage 4 analyses the tracker;
         # no second pass over the corpus). The tracker was installed before
@@ -1431,7 +1460,9 @@ def run_unit(
                     batch: List[List[ArgSpec]] = []
                     target = min(corpus_cap, len(cases) + corpus_step)
                     while len(cases) + len(batch) < target:
-                        batch.append(generate_args(unit.args, seed, next_i))
+                        batch.append(
+                            generate_args(unit.args, seed, next_i, unit.finite_operands)
+                        )
                         next_i += 1
                     stop = False
                     for args in batch:

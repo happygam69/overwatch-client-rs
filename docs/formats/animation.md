@@ -337,6 +337,202 @@ The clip speaks the **character-rig id space**, not the FP rig's: of 83 record
 ids, 71 resolve to the FP skin, 11 are character-rig extras and one is the
 section-size word. Do not filter the 11.
 
+### The retarget switches, and the bind-pose generator (read 2026-11-21)
+
+Both switches are config variables, and - like every config name in this image -
+they are **XOR-obfuscated**, so a plain string search cannot find them. With
+[`dev/strscan.py`](../tools.md):
+
+| variable | ciphertext (a stable citation) | kind |
+|---|---|---|
+| `anim.EnableProxyRetarget` | `0x1439a82ac` | `2` |
+| `anim.EnableFinalRetarget` | `0x1439a834c` | `1` |
+
+Both are registered by **`FUN_141b21600`** (11,028 bytes) - the one function that
+registers the whole `anim.*` surface - at `0x141b22c9a` and `0x141b22d8a`, each
+through `FUN_141c285e0(name, description, category, &count, &kind)` with
+`count = 0`. The descriptions decode to exactly what the names promise:
+
+- `0x1439a82dc` "Enable 'proxy' pose re-target between (inherited) blend trees
+  with different reference skeletons."
+- `0x1439a837c` "Enable 'final' pose re-target between reference skeleton and
+  model skeleton."
+
+What is still missing is the **body** of the final stage. `FUN_140d41750` was
+recorded as opaque; it is **not**. `fn.py`'s `opaque` flag describes only the
+*linear* listing, and this function decompiles cleanly. It is 6,087 bytes and
+it is the **pose evaluator**:
+
+```text
+FUN_140d41750(pose_state *param_1, ushort *nodes)
+  pose_state + 0x9f8   -> the pose buffer, 0x30-byte records   (the layout above)
+  pose_state + 0x9d0   -> the AnimGameData the bind generator reads
+  pose_state + 0xa60   -> a dword array, + 0xa68 its count, zeroed on entry
+  pose_state + 0x9c0   -> a float set to 1.0 on entry
+  for each node i in 0..*nodes:
+      switch (node.kind)                       // ushort at node + 0xa2
+```
+
+The case map, as far as the decompile is exact:
+
+| kind | what it does |
+|---|---|
+| `1` | a blend child: resolves the sub-node (0xa0-byte stride), calls `FUN_140d41610` (`0x140d41610`), then reads a per-node blend weight and a flag byte, and can search the node's 0x18-byte entry table for the id `0xd80000000000668` to take a float from `+0x10` into `pose_state + 0x9c0` |
+| `2` | `FUN_14194a2f0(pose_state + 0x9d0, &view, flag, 0)` - **a bind-pose build over the pose buffer** |
+| `3`, `4`, `5` | blend accumulation: `func_0x000140678cd0` is a slerp, then `(src - dst) * w + dst` per lane. `w < 0.004` skips the node, `w > 0.996` copies it outright, and the `(1.0 - w) * w0 + w0` form is the per-bone variant |
+| `6` | writes a quad into `pose[ (short)(index - 1) ].quat` - `+0x00`, 0x30 stride |
+| `7` | adds a vec3 into `pose[ (short)(index - 1) ].translation` - `+0x20`, 0x30 stride |
+
+Two bit flags on a node, `*(byte *)(node + 0x98) & 1` and `& 2`, gate the blend
+path. They are **candidates** for the two retarget enables, not a reading: the
+config variables are not traced to that byte yet, so nothing may be built on it.
+
+The immediate consequence: `FUN_140d41750` is portable, and the pose record it
+writes is the same `0x30` record the bind generator fills. What is still open is
+which case is the reference→model stage - the case map above is shape, not yet
+semantics.
+
+What the stage immediately below it *does* read cleanly, and pins the pose
+layout the retarget must produce. **`FUN_14194a2f0`** (639 bytes, one `.pdata`
+piece) is the bind-pose generator, `bool build(longlong *src, longlong *dst,
+char identity, error *err)`:
+
+```text
+if src == 0 or dst.count == 0        -> error, false
+n = dst.count                        ; param_2[1]
+container = *(void**)(src + 0x28)    ; src+0x30 picks which half of the pair
+count = (src+0x30 == 1) ? container[8] : container[0]
+data  = (src+0x30 == 1) ? container[0] : container[8]
+if count != n * 2                   -> "Invalid bone count between dst pose and skeleton", false
+if identity == 0:
+    for i in 0..n:
+        dst[i].quat        = src32[i][0x00..0x10)      ; four floats, copied
+        dst[i].translation = src32[i][0x10..0x1c)      ; three floats, copied
+        dst[i].scale       = s, s, s, s                ; s = src32[i][0x1c], 1.0 if s < FLT_EPSILON
+        src32[i] += 32 bytes ; dst[i] += 48 bytes
+else:
+    for i in 0..n: dst[i] = identity           ; quat (0,0,0,1), scale (1,1,1,1), translation 0
+```
+
+Note the client's own vocabulary slips here: the zero check on `param_2[1]`
+reports "no dst frames", while the `count != n * 2` check reports "Invalid
+**bone** count between dst pose and skeleton". Both read the same field, so
+which one the field counts is not settled by the error text - treat it as "the
+destination pose's element count" and let the retarget stage name it.
+
+Two layouts fall out of that, and they are the ones to build the port on:
+
+| record | size | fields |
+|---|---|---|
+| **bind** (source) | `0x20` | quat `+0x00..0x0f`, translation `+0x10..0x1b`, scale `+0x1c`. Two quads, which is why the count check is `n * 2` (the destination's element count times two) |
+| **pose** (destination) | `0x30` | quat `+0x00..0x0f`, uniform scale `+0x10..0x1f` (four lanes), translation `+0x20..0x2b`, zero at `+0x2c` |
+
+The three error strings are at `0x14398f83c` (NULL skeleton), `0x14398f88c`
+("no dst frames") and `0x14398f8dc` (the count check). They too are obfuscated,
+which is why the earlier search for "bind pose" found nothing.
+
+### The pose pipeline: bind -> evaluate -> compose (read 2026-11-21)
+
+Four stages, all decompiling cleanly. `fn.py` prints `listing opaque` for two
+of them, which is about the linear disassembly only.
+
+**1. The entry - `FUN_140d42f40` (130 B, 3 `.pdata` pieces).**
+
+```text
+if (state + 0xaf8) return 1                 ; already built
+state[0x130] = 0                            ; node count
+if (FUN_140d3fa50(state, state + 0x130, arg) == 0) return 0
+FUN_140d41750(state, state + 0x130)         ; evaluate -> pose buffer at state + 0x9f8
+FUN_140d42fd0(state[0x9d0], state[0x9f8], state[0xa00])   ; compose -> count at state + 0xa00
+state[0xaf8] = 1
+```
+
+**2. Evaluate - `FUN_140d41750` (6,087 B).** The case map above. Writes the
+`0x30`-byte pose records.
+
+**3. Compose - `FUN_140d42fd0`.** For every pose slot `i`, **in index order**:
+
+```text
+table  = pick(anim + 0x18, anim + 0x20)     ; an int8 array, one entry per slot
+p      = (int8)table[i]
+if p < 0: skip                              ; a negative entry is a root
+q[i]   = q[p] * q[i]                        ; quaternion product
+s[i]   = s[p] * s[i]                        ; componentwise
+t[i]   = rotate(q[p], t[i]) * s[i] + t[p]   ; rotate, then scale, then add
+normalise q[i]                              ; Newton rsqrt; |q|^2 < 1.17549435e-36 -> (0,0,0,1)
+s[i]   = (s[0] + s[1] + s[2]) / 3           ; the mean, into all four lanes
+s[i]   = max(s[i], FLT_EPSILON)             ; `_DAT_1431162a0` is four `0x34000000`
+```
+
+Four consequences, and they are what the port has to obey:
+
+1. the pose is an **array indexed by animation slot**; its topology is that
+   `int8` parent table, **not** bone ids, and a negative entry is a root;
+2. the table is walked in index order, so parents must precede children -
+   one pass is the whole hierarchy;
+3. the scale is **re-uniformed every compose** (the mean of three lanes), so a
+   non-uniform scale cannot survive this stage even if a clip authored one;
+4. the floor is `FLT_EPSILON`, the same value the bind generator compares
+   against, so the two stages agree on "degenerate scale".
+
+The `pick(...)` selector, read properly. In the bind generator the object holds
+`+0x28` as a pointer `B` and `+0x30` as a selector `S`, and the two cases read
+the **same 16-byte header in two layouts**:
+
+| `S` | count | data |
+|---|---|---|
+| `1` | `*(u32 *)(B + 8)` | `*(void **)B` |
+| else | `*(u32 *)B` | `*(void **)(B + 8)` |
+
+`FUN_140d41750` does exactly the same on `node + 0x80` / `+ 0x88`. So it is
+**one container with two layouts behind a flag** - an inline-or-heap buffer
+idiom - and not two rigs on one object.
+
+**Withdrawn, same session.** An earlier revision of this page claimed the
+`AnimGameData` holds "two of each container" and that this was "the strongest
+lead on where the reference-rig half lives". The evidence above does not
+support that, and the claim is withdrawn. Where the reference rig lives is
+still open; what is now known is only that this selector is not carrying it.
+
+**4. Sample one node - `FUN_140d408f0` (969 B).** This is the per-clip sampler,
+and it has **two paths selected by `*(byte *)(node + 0x98) & 1`**:
+
+| bit | path |
+|---|---|
+| clear | reset, then `FUN_140d41610(state, 0, node, frames, &weights, 0)` samples the hierarchy in one call, then compose |
+| set | build a **one-node list by hand**, then evaluate and compose |
+
+The hand-built list pins the node structure, which is what `FUN_140d41750`
+iterates:
+
+```text
+state + 0x130  u16   node count        (the evaluator's `*param_2`)
+state + 0x132  u16   next free offset, into the 0x800-byte node blob at +0x1c0
+state + 0x134  u16[0x20] entries, 4 bytes each: { kind at +0x00, offset at +0x02 }
+```
+
+The hand-built list pushes kinds `2`, then `4` (32-byte payload aligned to 16),
+then `1` (48-byte payload, filled by `FUN_14194b1e0`, its `+0x20` set to the
+current time `state + 0x9c8`), then `5`; the payload offsets are aligned to 4,
+16 and 32 bytes and the blob budget is `0x801`.
+
+Frame blending, read exactly:
+
+```text
+n = node[0x9c] - 1                       ; node[0x9c] is a u16 frame count
+if n <= 1: one frame, weight 1.0
+t = n * state[0x9c8]                     ; the current time
+t = min(t, n - 2^-13)                    ; 0.00011920929
+if t < 0: t = 0
+frames = ((int)t, (int)t + 1)
+weights = (t - (int)t, 1 - (t - (int)t))
+```
+
+**Correction to an earlier guess in this session.** The `node+0x98 & 1` bit was
+recorded as a *candidate* for the retarget enables. It is not: it selects the
+sampling path above. Nothing was built on it, and the candidate is withdrawn.
+`FUN_140d41750`'s other test on the same byte, `& 2`, is still untraced.
+
 ## View model and FP camera
 
 Read values:
@@ -355,6 +551,55 @@ Read values:
   installed). `c15a` is a 170-frame camera bob: table 0 has 169 position keys,
   13 rotation keys; table 1 is static. It is not a body animation.
 
+### The character blend set: which clip is a pose, and which is an animation (measured 2026-11-15)
+
+Tracer (`0x02E0000000000003`, character model `0x0D000000000002B1`, character
+set `0x0040000000000002`) was walked item by item with
+`ow-tank::blendtree::read_set_item` / `read_tree`, and every clip the items name
+was decoded and **counted by how many of its keyed tracks carry more than one
+key**. A track with one key is a constant channel, so a clip whose every track
+has one key is a **pose**, not an animation — and that is how a frozen hero is
+told apart from a broken evaluator, by data.
+
+| set `0x0040000000000002` | tree | clips | what the clips are |
+|---|---|---|---|
+| item 0 | `0x0F80000000000071` | 0 | 141 nodes, 14 slots; `layer(add)`/`branch-child` (categories `0x4`, `0x0`) and `anim[0]` nodes whose clip array is **empty**, 19 nodes of a recognised class |
+| item 1 | `0x0F80000000000004` | 1: `0x0A00000000000053` | **198 records, 0 animated tracks, longest key list 1** — a pose |
+| item 2 | `0x0F80000000000072` | 0 | 44 nodes, categories `0x5`, `0x6`, `0x65`, `0x66` |
+| item 3 | `0x0F80000000000005` | 36 | every clip 21-206 records with 27-248 animated tracks; 304 nodes, 91 recognised |
+| item 4 | `0x0F80000000000A74` | 0 | 43 nodes, none of a recognised class |
+| item 5 | `0x0F80000000000AAB` | 0 | 19 nodes, `layer(add)` pairs |
+| item 6 | `0x0F80000000000002` | 16 | e.g. `0x0A000000000000C8` 114 records / 76 animated tracks / 16 frames |
+
+So the character body's **item 1 is the rig's pose clip**, not a standing idle:
+`item_idle`'s single-animation rule names `0x0A00000000000053` correctly, and
+that clip cannot move. Rendering it reproduces the model's bind pose exactly
+(palette sum `738.6308` at every sample time), which is the pose clip's own
+definition. The animated material is in items 3 and 6.
+
+**Direct application to the model rig collapses the character too.** c71
+(`0x0A00000000000071`, 83 records, 22 animated tracks) and item 3's
+`0x0A000000000000BE` and item 6's `0x0A000000000000C8` each render Tracer as a
+folded heap when their records are applied to `0x0D000000000002B1` by the
+`ids` join. That is the same conclusion the FP rig reached above — *"direct
+local application is wrong by construction"* — now measured on the character
+rig, and it is what the missing reference-skeleton stage predicts. Rendered,
+not exact: evidence class *observed*, and the numbers (`0 animated track(s)` vs
+`76`) are the part that is read.
+
+Two consequences for the port:
+
+* `ow-scene`'s `--anim` plays the clip the data names and prints
+  `N animated track(s) (longest K key(s))`, so a pose clip says so instead of
+  looking like a bug. `--anim-seek <s>` poses one instant, `--anim-log` prints
+  the clock per frame, `--selector` picks the character body over the first-person
+  view model.
+* A **selector animation cannot be finished before the reference-skeleton stage
+  is read** (`anim.EnableFinalRetarget`, `FUN_140d41750`'s retarget case, and
+  the bone-set asset `0xC76044CD` that names the reference rig). Playing an
+  animation clip into a selector today would be a stand-in, and `AGENTS.md`
+  forbids adding one.
+
 ## Open
 
 1. **Bone-index consumer.** The `mskl` Lookup is the mesh slot → bone map and
@@ -368,8 +613,16 @@ Read values:
    as well as `index 0`, and the eight weights sum to exactly 255 on every
    vertex of those models; `ow-tank::model` reads only the first set, so the
    viewer drops those influences. `ow-tank-1to1.md` records the gap.
-3. **Reference-skeleton retarget.** Read `anim.EnableProxyRetarget` and
-   `anim.EnableFinalRetarget`; then apply the final stage.
+3. **Reference-skeleton retarget.** Both switches are located (see "The retarget
+   switches, and the bind-pose generator"): `anim.EnableProxyRetarget`
+   `0x1439a82ac` and `anim.EnableFinalRetarget` `0x1439a834c`, registered by
+   `FUN_141b21600`. The pose record the stage must emit is read (`0x30` bytes:
+   quat, uniform scale, translation) together with the bind record it comes from
+   (`0x20` bytes), and the pose evaluator `FUN_140d41750` **does decompile
+   cleanly** - its case map is recorded. What remains is the case-by-case read
+   of that evaluator to say which case is the reference→model stage. Nothing
+   may be guessed: the shoulders are wrong by `2.395x` under direct local
+   application, so the transform is load-bearing.
 4. **Pose2d dataflow VM.** Read the driver inputs, category and layer weights.
 5. **FP component consumer.** Read the type-`0x35` system that applies
    `m_position` and the four scalars.

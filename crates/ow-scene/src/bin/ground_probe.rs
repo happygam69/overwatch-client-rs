@@ -9,7 +9,7 @@
 //!
 //! ```text
 //! cargo run -p ow-scene --bin ground_probe -- --from X,Z --to X,Z
-//!     [--steps N] [--chunks-from <guid list>] [--no-map]
+//!     [--steps N] [--chunks-from <guid list>] [--hero-only]
 //! ```
 
 use glam::Vec3;

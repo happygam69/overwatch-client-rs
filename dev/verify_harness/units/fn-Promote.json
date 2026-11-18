@@ -1,0 +1,43 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/Promote",
+ "title": "the promote loop over the same record array, 0x142d19690",
+ "address": {
+  "v2b": "0x7ff7c7a39690"
+ },
+ "entry": "promote",
+ "returns": "void",
+ "args": [
+  {
+   "name": "container",
+   "kind": "ptr"
+  },
+  {
+   "name": "index",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "promote_fixture",
+ "options": {
+  "iterations": 60,
+  "coverageThreshold": 100,
+  "mutationCount": 40,
+  "mutationKillRate": 1.0,
+  "seed": 63331
+ },
+ "notes": [
+  "Read from the body: `[r9*8+rax+4]` is the parent, `+8`/`+0xc` the children and `+0x10` a **byte** flag. Entry: `if rec[i].f4 == -1 { rec[i].flag = 0; return }`. Loop: `p = rec[i].f4; if rec[p].flag == 0 return`; `gp = rec[p].f4`; `a = rec[gp].f8`; `c = rec[gp].fc if a == p else a`; if `c != -1 && rec[c].flag == 1` it promotes (`rec[p].flag = 0`, `i = gp`, `rec[c].flag = 0`, `rec[gp].flag = 1`) and loops, or exits with `rec[gp].flag = 0` when `rec[gp].f4 == -1`.",
+  "The sibling path rotates: `e = rec[p].f8`; if `a == p` then `if e != i { relink_fc(p); s = i }` and `relink_f8(gp)`, else `if e == i { relink_f8(p); s = i }` and `relink_fc(gp)` - the two branches test `e` in opposite directions (`je` skips on one side, `jne` on the other).",
+  "`s` starts as `p` and only becomes `i` inside the rotation branch - the register `esi` is reassigned there and nowhere else, so the closing clear lands on the parent when no rotation ran and on the original index when one did.",
+  "The falling-out path sets `rec[gp].flag = 1` in the promote block and then clears it at the exit, so a root ends with a clear flag. Case 3 is that path.",
+  "The candidate is crates/ow-sim/src/linkage.rs (promote), which calls the two verified leaves of the same module; the unit's corpus reaches both rotations and both flag outcomes.",
+  "The first run of this unit diverged on the two fc-child cases and named the cause: the port had `e != i` on both sides. That is what the unit exists for."
+ ],
+ "acknowledgedGaps": [
+  "What the structure is (splay tree, heap repair, rebalance) is not read, and neither is the byte at `+0x10`'s meaning beyond being the flag the loop transitions. The unit pins the walk and the transitions.",
+  "The callers of the head (five) are not read, so the contract is the body's: a container pointer in rcx and an index in edx, and no compared return (every path restores registers and leaves rax as a leftover address)."
+ ]
+}

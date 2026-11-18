@@ -3106,6 +3106,27 @@ impl BlendPose {
         })
     }
 
+    /// A record's tracks as `(kind, key frames)`: `1` scale, `2` position,
+    /// `3` rotation. The key list is what says whether a clip can move at all —
+    /// a record with one key is a constant channel, and a clip whose every
+    /// track has one key is a *pose*, not an animation.
+    pub fn track_keys(&self, record: usize) -> Vec<(u8, Vec<u16>)> {
+        match self.records.get(record) {
+            Some(tracks) => tracks
+                .iter()
+                .map(|t| {
+                    let kind = match t.track {
+                        TrackKind::Scale => 1u8,
+                        TrackKind::Position => 2,
+                        TrackKind::Rotation => 3,
+                    };
+                    (kind, t.keys.clone())
+                })
+                .collect(),
+            None => Vec::new(),
+        }
+    }
+
     /// The clip's own bone id for record `record`.
     pub fn bone_id(&self, record: usize) -> Option<u32> {
         self.ids.get(record).copied()

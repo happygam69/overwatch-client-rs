@@ -1,0 +1,42 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/ReadBits",
+ "title": "the bit reader over a 64-bit window, 0x1406232f0",
+ "address": {
+  "v2b": "0x7ff7c53432f0"
+ },
+ "entry": "read_bits",
+ "returns": "u64",
+ "args": [
+  {
+   "name": "reader",
+   "kind": "ptr"
+  },
+  {
+   "name": "count",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "bitstream_fixture",
+ "options": {
+  "iterations": 60,
+  "coverageThreshold": 100,
+  "mutationCount": 40,
+  "mutationKillRate": 1.0,
+  "seed": 81001
+ },
+ "notes": [
+  "Read from the body: `total = [rcx+0x18]`, `pos = [rcx+0x1c]`; `pos >= total` (unsigned) answers 0, then `count == 0` answers 0. `take = min(count, 64 - (pos & 63))`, the mask is `~0 >> (64 - take)`, and the low part is `(window >> (pos & 63)) & mask`.",
+  "When `count - take` is not zero the second word supplies the rest: its index is `pos >> 6 + 1` and an index at or past `ceil(total/64)` is replaced by 0, so a request that runs past the last word is zero-filled rather than faulting. The position advances by the whole count either way.",
+  "The window at `+0x08` is refreshed differently on the two paths: the single-word path reloads it only when the word index changed and the new index is inside the total, while the cross-word path stores the second word back unconditionally - including the 0 substituted for an out-of-range index. The unit test for the cross-word case caught exactly this in the port.",
+  "Every shift is an x86 shift, so the count is taken modulo 64: `take` reaches 64 and `count - take` can exceed 63, and the port uses `wrapping_shl`/`wrapping_shr` where a Rust shift would panic.",
+  "The candidate is crates/ow-sim/src/bitstream.rs (read_bits); the fixture's 20 cases pin both paths, both ends of the compare, the zero-filled cross-word read and a stale window."
+ ],
+ "acknowledgedGaps": [
+  "Which stream this reads, and what the caller does with the bits, is not read - the unit pins the arithmetic, the advance and the window reload.",
+  "A position at or past the total answers 0 without touching the reader, so no case can observe what the client does with a would-be read there; that is the client's own early return."
+ ]
+}

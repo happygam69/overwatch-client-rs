@@ -125,7 +125,31 @@ def replace(text: str, name: str, body: str) -> str:
     return text[:start] + "\n" + body + "\n" + text[stop:]
 
 
+def check_utf8() -> int:
+    """Every `.md` under `docs/` must be valid UTF-8.
+
+    A doc edit made with an editor or a script that writes the platform's
+    locale encoding (cp1252 on this machine) turns `—` into 0x97 and `…` into
+    0x85, which is not valid UTF-8 and is invisible until someone reads the
+    file with a strict decoder. That happened on 2026-11-20 to
+    `docs/port-playbook.md` and `docs/open-questions.md`, so the check is here,
+    where it costs milliseconds and the gate already runs it.
+    """
+    bad = []
+    for path in sorted(DOC.parent.rglob("*.md")):
+        try:
+            path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as e:
+            bad.append(f"{path.as_posix()}: {e}")
+    for line in bad:
+        print(f"not utf-8: {line}")
+    return 1 if bad else 0
+
+
 def main() -> int:
+    rc = check_utf8()
+    if rc:
+        return rc
     found = groups()
     if not DOC.exists():
         print(f"missing {DOC}")

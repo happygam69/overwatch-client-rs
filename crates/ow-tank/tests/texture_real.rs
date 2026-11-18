@@ -1,6 +1,29 @@
 //! Type-`004` texture assets from the operator's installation.
 //!
-//! proof-covers: 0x141dacf00
+//! proof-covers: 0x141dacf00 0x142e37070 0x142e36ec0 0x142e372b0 0x142e37520
+//! proof-covers: 0x142e38730 0x142e38740 0x142e38750 0x142255e10 0x142e2d900
+//! proof-covers: 0x141e296a0 0x142e36e80
+//!
+//! The client functions this sweep exercises, and the port each step is of:
+//!
+//! | the port | the client function |
+//! |---|---|
+//! | `texture::size_walk` | the size walk, `0x142e37070` |
+//! | `texture::cooked_size` | the per-level sum, `0x142e36ec0` |
+//! | `texture::format_bits_per_pixel` | the format switch, `0x142e372b0` |
+//! | `guid::payload_of` | the payload GUID, `0x142e37520` |
+//! | `texture::block_plan` / `chunk_run` | the three chunk fields, `0x142e38730`, `0x142e38740`, `0x142e38750`, and the count, `0x142255e10` |
+//! | `texture::block_plan` | the descriptor builder, `0x142e2d900` |
+//! | `texture::build_texture` | the copy loop's outer loop, `0x141e296a0`, and the flat record index, `0x142e36e80` |
+//! | `texture::parse_asset` | the loader's validation, `0x141dacf00` |
+//!
+//! The EAC block-size switch (`0x142e371c0`) and the client's cooked-size
+//! switch (`0x142e37260`) are **not** claimed: this module does not decode
+//! those families, so no case reaches them.
+//!
+//! The sweep opens a 400-asset spread of the registry's textures (a fixed
+//! stride, printed by the test), not every texture: the claim is "exact over
+//! the assets the sweep opened", and the file says so.
 //!
 //! The unit tests in `ow_tank::texture` pin six real headers byte for byte.
 //! This test is the other direction: it reads the live install through the

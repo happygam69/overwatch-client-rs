@@ -190,14 +190,17 @@ def _blob_bytes(runtime: bool, height: float, box, margin: float) -> bytes:
     struct.pack_into("<Q", blob, 0x318, ARENA_BASE + BLOB_OFF + MESH_AT)
     struct.pack_into("<Q", blob, 0x330, ARENA_BASE + BLOB_OFF + RUNTIME_AT)
     # The shape entries. The mesh shape carries the type-3 triangles; the
-    # runtime shape carries the height field's. The capsule's box is the box
-    # the gather sweeps, and it starts at zero: the runtime's own grid starts
-    # at zero too, and the client's index arithmetic would run off the grid's
-    # front for a box that starts below it.
+    # runtime shape carries the height field's. The mesh shape keeps its type-3
+    # byte in the runtime cases too: the client never reads that entry there
+    # (the shape's own index at `+0x14` names the runtime entry), so a port
+    # that read the wrong entry - `shape[+0x14] / 0xc0` instead of
+    # `shape[+0x14] * 0xc0` - would take the mesh path and answer from a
+    # different world. The capsule's box is the box the gather sweeps, and it
+    # starts at zero: the runtime's own grid starts at zero too, and the
+    # client's index arithmetic would run off the grid's front for a box that
+    # starts below it.
     at = ENTRIES_AT + MESH_ENTRY * ENTRY_STRIDE
-    blob[at : at + ENTRY_STRIDE] = _entry(
-        3 if not runtime else 2, 0, ((0.0, 0.0, 0.0), (7.0, 7.0, 7.0)), 0.0
-    )
+    blob[at : at + ENTRY_STRIDE] = _entry(3, 0, ((0.0, 0.0, 0.0), (7.0, 7.0, 7.0)), 0.0)
     at = ENTRIES_AT + CAPSULE_ENTRY * ENTRY_STRIDE
     blob[at : at + ENTRY_STRIDE] = _entry(1, 0, box, margin)
     at = ENTRIES_AT + RUNTIME_ENTRY * ENTRY_STRIDE
@@ -406,7 +409,37 @@ def _cases():
             "other": ((float("nan"), 0.2, 1.2), IDENTITY),
             "direction": (0.0, 0.0, -1.0),
         },
+        # The capsule's box raised above the quad's plane. The narrowphase
+        # opens the box by the sweep direction - `min(low, low + delta)` - and
+        # the quad's own plane sits between the opened edge and the closed
+        # one, so a port that opened the box the other way (`low - delta`)
+        # would drop the candidate and answer "no contact".
+        {
+            "runtime": False,
+            "height": 0.5,
+            "transform": ((0.0, 0.0, 0.0), IDENTITY),
+            "other": ((0.2, 0.2, 1.2), IDENTITY),
+            "direction": (0.0, 0.0, -1.0),
+            "box": ((-0.5, -0.5, 0.5), (0.5, 0.5, 2.5)),
+            "margin": 6.0,
+        },
     ]
+    # The sweep budget: the narrowphase hands the solver a motion of one, and
+    # the solver gives up when the sweep fraction it computed reaches the
+    # motion. The capsule's distance from the quad sets that fraction, so a
+    # spread of distances puts one of them between one and one-and-a-half -
+    # the window where a budget of one and a budget of one-and-a-half answer
+    # differently.
+    for distance in (2.0, 2.4, 2.8, 3.2):
+        cases.append(
+            {
+                "runtime": False,
+                "height": 0.5,
+                "transform": ((0.0, 0.0, 0.0), IDENTITY),
+                "other": ((0.2, 0.2, distance), IDENTITY),
+                "direction": (0.0, 0.0, -1.0),
+            }
+        )
     # A handful of random frames, so the solver sees a spread of rotations.
     rng = random.Random(23680)
     for _ in range(10):

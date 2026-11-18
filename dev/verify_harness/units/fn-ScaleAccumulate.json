@@ -1,0 +1,44 @@
+{
+ "id": "fn/ScaleAccumulate",
+ "title": "the vec4 scale product up the node links, accumulated in place, 0x140eb05b0",
+ "address": {
+  "v2b": "0x7ff7c5bd05b0"
+ },
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "entry": "scale_accumulate",
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "args": [
+  {
+   "name": "node",
+   "kind": "ptr"
+  },
+  {
+   "name": "out",
+   "kind": "ptr"
+  }
+ ],
+ "returns": "void",
+ "argFactory": "scale_chain_fixture",
+ "notes": [
+  "Read from the body: the link at +0x298 is tested first, then the flags at +0x230 against 0x180000000; either early exit copies the node's own +0xe0 vec4, and otherwise the leaf recurses into the caller's destination and multiplies `node[0xe0] * out` (movups xmm0, [rbx+0xe0] then mulps xmm0, [rdi]) and stores it. So out is (root.e0 * (child.e0 * ... )) and every path overwrites all 16 bytes.",
+  "The candidate is crates/ow-sim/src/hierarchy.rs (scale_accumulate), called through the probe's scale_accumulate entry. The operand order is the instruction's: the node's scale is the mulps destination, which is the first source operand for the NaN rule.",
+  "The chain is one pointee whose +0x298 links are relative offsets declared as relocs: the oracle rebases them into its arena and the probe reads them as offsets into the same buffer, so both walk the same chain. The runner masks the reloc slots when it compares the pointee.",
+  "The client's rax on return is whatever the recursion left there - the epilogue writes only rbx and rdi - so the unit declares its return channel void and the compared channels are the chain and the 16-byte destination.",
+  "**Fixture, not the generator**: the input is self-referential, and the walk must reach every node. A fixture is also how the -0.0, inf and NaN lanes and the 32-bit numerator case get drawn at all.",
+  "**Fixture, not the generator**: the input is self-referential, and the walk must reach every node. The fixture also carries the -0.0, inf and NaN lanes, which are the multiply's sign and quiet rules."
+ ],
+ "options": {
+  "iterations": 120,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71043
+ },
+ "acknowledgedGaps": [
+  "What the +0xe0 vec4 scale multiplies in the caller is not read: the unit pins the chain arithmetic and the stop mask.",
+  "The stop mask is 0x180000000 here, not the 0x400000000 of the camera chain at 0x141ffe590; the two leaves are on the same record but the bits are not shared, so neither unit says anything about the other's mask.",
+  "The client's recursion is expressed as recursion here; a chain deeper than the fixture's eight would exhaust the stack in both, so the corpus stops at eight."
+ ]
+}

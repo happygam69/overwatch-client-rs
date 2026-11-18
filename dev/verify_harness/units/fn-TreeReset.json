@@ -1,0 +1,38 @@
+{
+ "id": "fn/TreeReset",
+ "title": "the child reset walk: the node's source and a cleared flag on every descendant, 0x141c2ff20",
+ "address": {
+  "v2b": "0x7ff7c694ff20"
+ },
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "entry": "tree_reset",
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "args": [
+  {
+   "name": "node",
+   "kind": "ptr"
+  }
+ ],
+ "returns": "void",
+ "argFactory": "tree_node_fixture",
+ "notes": [
+  "Read from the body: `eax = [rcx+0x208]` (u32) and an immediate zero exit; then `rbx = rcx+8`, `edi = eax`, and per iteration `rcx = [rbx]` (the child); `eax = [rcx+0x26c]`; `[rcx+0x270] = eax` - the CHILD's own saved value restored over the child's own live value, because `rcx` was loaded from the array one instruction earlier; then reload `rax = [rbx]`, `and dword [rax+0x278], 0xfffffffe`, reload `rcx = [rbx]` and recurse. The loop is `add rbx,8; sub rdi,1; jne`, so it visits exactly `[0x208]` children.",
+  "The child pointer is re-loaded from the array for each of the three accesses (rcx, rax, rcx); the port reads it once per child, which is the same value because nothing in between writes the array.",
+  "The leaf writes only its children's `+0x270` and `+0x278`; the call's own node keeps its own value, its own saved value and its own flags. The first transcription read the source from the parent and diverged at the first two-level case, which is the case that pins it.",
+  "The candidate is crates/ow-sim/src/hierarchy.rs (tree_reset), called through the probe's tree_reset entry. The tree is one pointee with relative child pointers declared as relocs, so the oracle rebases them and the probe reads them as offsets; the runner masks those slots when it compares the mutated tree.",
+  "**Fixture, not the generator**: the input is self-referential and the child count has to stay small enough that the child array does not run into the node's own fields at +0x26c."
+ ],
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71047
+ },
+ "acknowledgedGaps": [
+  "What `+0x26c`, `+0x270` and the cleared bit 0 mean to the owner is not read: the unit pins the walk and the two writes.",
+  "The client's recursion is expressed as recursion here; the corpus stops at four levels because both sides would exhaust the stack."
+ ]
+}

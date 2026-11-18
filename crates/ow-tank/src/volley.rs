@@ -402,7 +402,7 @@ pub fn weapon_model_of(stu: &Stu) -> Option<VolleySpec> {
 
 /// One hero's file-resolvable weapon figures, merged across its graphs.
 ///
-/// This is the sandbox-facing join: the primary volley of each weapon graph
+/// This is the viewer-facing join: the primary volley of each weapon graph
 /// (via [`weapon_model_of`]) ranked by the same qualification order, so the
 /// pick is stable; plus the projectile-motion gravity and the graph's
 /// modify-health literals as damage *candidates* (reported, never labelled —
@@ -452,7 +452,7 @@ fn pick_best_volley(
 /// Rank: a graph whose primary volley carries a literal non-999 rate first,
 /// then one with a literal pellet count, then graph order. Damage candidates
 /// are collected across *all* weapon graphs (not just the pick), sorted by
-/// value, deduplicated, capped at 16 rows so a HUD line stays readable.
+/// value, deduplicated, capped at 16 rows so a report line stays readable.
 pub fn weapon_figs_of(data: &crate::GameData, entity: u64) -> WeaponFigs {
     let mut out = WeaponFigs::default();
     let weapons = crate::weapons::weapons_of(data, entity).unwrap_or_default();

@@ -1,0 +1,40 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/KindVec4",
+ "title": "the kind-selected vec4 read: a broadcast component scale, or the block's own quad, 0x141ceade0",
+ "address": {
+  "v2b": "0x7ff7c6a0ade0"
+ },
+ "entry": "kind_vec4",
+ "returns": "u8",
+ "args": [
+  { "name": "block", "kind": "ptr" },
+  { "name": "out", "kind": "ptr", "ptr_len": 16 },
+  { "name": "kind", "kind": "u64" }
+ ],
+ "argFactory": "kind_vec4_fixture",
+ "options": {
+  "iterations": 30,
+  "coverageThreshold": 100,
+  "mutationCount": 24,
+  "mutationKillRate": 1.0,
+  "seed": 91313,
+  "allowedImageReads": [
+   "0x7ff7c7c9aae4-0x7ff7c7c9aae8"
+  ]
+ },
+ "notes": [
+  "Read from the body. `cmp r8d,9; je` broadcasts, `cmp r8d,0x4a; jne` falls through to the answer, and only the `0x4a` case sets `al` to 1.",
+  "The broadcast path calls `0x1420b3520` with `rcx` untouched (`fn/ComponentScale`, verified), then `shufps xmm0,xmm0,0` - lane 0 of the resolved scale in all four lanes - and stores 16 bytes with `movups`.",
+  "The `0x4a` path copies 16 bytes from `arg0+0x140` with `movups` and answers true. Every other kind leaves the out buffer **untouched** and answers false, so the fixture's out starts as a distinct sentinel and the differential compares it unchanged.",
+  "The answer is one byte in `al`: `xor al,al` on the fall-through and on the broadcast path, `mov al,1` on the copy path. The broadcast path therefore returns false even though it wrote - the read is the machine's, not a table of kinds.",
+  "The candidate is crates/ow-sim/src/hierarchy.rs (kind_vec4). The fixture lays the block out the way fn/ComponentScale's fixture does, so the broadcast kind resolves a real two-node chain."
+ ],
+ "acknowledgedGaps": [
+  "What a `kind` of 9 or 0x4a denotes, and which component asks for it, is not read - four call sites (`0x1407f...`/`0x1421...`) are outside this read.",
+  "A NaN lane reaches the broadcast as `component_scale`'s `mul4` (`a * b`), the same helper the verified callee uses; this fixture keeps the chain finite."
+ ]
+}

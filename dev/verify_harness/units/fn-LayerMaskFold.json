@@ -1,0 +1,43 @@
+{
+ "id": "fn/LayerMaskFold",
+ "title": "the 1-shifted-layer mask OR-fold over a node and its children, memoised, 0x141c69090",
+ "address": {
+  "v2b": "0x7ff7c6989090"
+ },
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "entry": "layer_mask_fold",
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "args": [
+  {
+   "name": "unused",
+   "kind": "u64"
+  },
+  {
+   "name": "node",
+   "kind": "ptr"
+  }
+ ],
+ "returns": "u64",
+ "argFactory": "layer_mask_fixture",
+ "notes": [
+  "Read from the body: `rax = [rdx+0x20]; test rax, rax; jne` returns the memo at once and does not descend. Otherwise `movzx ecx, byte [rdx+0x12f]; mov eax, 1; shl rax, cl` seeds `1 << layer`, stores it to `+0x20`, then for `i` in `0 .. movzx byte [rdx+0x12e]` loads `[rbx + rdi*8 + 0xa8]` as the child, recurses on it with the same rcx, ORs the result into `[rbx+0x20]` and stores the running mask back after every child. The return is rax, the accumulated mask.",
+  "The client's rcx is threaded through the recursion (`mov rsi, rcx` ... `mov rcx, rsi`) and never dereferenced, so it is declared as a u64 the body ignores and the tree rides in rdx as the second argument.",
+  "`shl rax, cl` masks the count to six bits, so a layer byte of 64 sets bit 0 rather than shifting out; the fixture's layer-63 and layer-64 cases pin that. The running write-back after each child is part of the leaves-behind state, which is why the walk takes the tree by &mut.",
+  "The tree is one pointee whose child pointers are relative offsets declared as relocs: the oracle rebases them into its arena and the probe reads them as offsets into the same buffer. The runner masks those slots when it compares the mutated tree.",
+  "The candidate is crates/ow-sim/src/hierarchy.rs (layer_mask_fold), called through the probe's layer_mask_fold entry.",
+  "**Fixture, not the generator**: the input is self-referential and the memo has to be pre-set on the nodes the early return is proved on."
+ ],
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71046
+ },
+ "acknowledgedGaps": [
+  "What a layer index means to the renderer, and what the memo's consumers do with the mask, is not read: the unit pins the fold.",
+  "The client's recursion is expressed as recursion here; the corpus stops at three levels because both sides would exhaust the stack."
+ ]
+}

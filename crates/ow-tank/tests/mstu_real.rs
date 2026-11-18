@@ -2,7 +2,13 @@
 //! the semantics the parser was written against: the header's offset is
 //! relative to the MSTU payload, not the asset.
 //!
-//! proof-covers: 0x141b5df70 0x141b88df0
+//! proof-covers: 0x141b5df70 0x141b88df0 0x141b5e1e0 0x141b88cb0
+//!
+//! `0x141b5e1e0` is the client's own chunk-version gate: the MSTU chunk
+//! version both model dispatchers require is `*(u16*)(record + 0xe) == 2`, and
+//! this sweep parses real models' `MSTU` chunks with that gate.
+//! `0x141b88cb0` (`MdlcMaterialRead`) is the copy of the four `vec4` rows the
+//! model's `MDLC` chunk carries, which the same parse reads.
 //!
 //! Skipped when no install is present.
 

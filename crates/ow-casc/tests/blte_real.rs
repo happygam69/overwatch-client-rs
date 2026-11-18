@@ -1,6 +1,14 @@
 //! A read-only census of the BLTE containers in the install.
 //!
-//! proof-covers: 0x1424a90e0 0x1424d7850
+//! proof-covers: 0x1424a90e0 0x1424d7850 0x1424d6e50 0x1424d8720
+//!
+//! The two extra ports the decoded sample drives: the direct-container test
+//! (`BlteIsDirectContainer`, `0x1424d8720` - a magic plus a zero frame header
+//! is the single implicit chunk) and the LZ4 chunk decoder (`0x1424d6e50`).
+//!
+//! The `Z` (zlib) chunk is **not** claimed: the shipped path uses `flate2`, not
+//! the client's own inflate (`0x1425233d0`), whose port is not yet able to
+//! decode every conforming stream.
 //!
 //! The install holds 1.1 million records in 86 GB of archives, so the census
 //! takes a deterministic sample: every 32nd unique salt-0 entry. Each sampled

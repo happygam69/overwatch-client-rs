@@ -105,6 +105,56 @@ pub fn normalize_quaternion(q: [f32; 4]) -> [f32; 4] {
     }
 }
 
+/// Quaternion product, read at `0x140b90350` (`0x140b90350..0x140b90408`).
+///
+/// The client writes `q ⊗ p` into its first argument and returns that pointer;
+/// the two quaternions are `rdx` (`q`) and `r8` (`p`), and the `w` lane is 3.
+/// Read from the body, not from the C, and transcribed operation for
+/// operation (the `shufps` masks are comments below):
+///
+/// ```text
+/// cross = d2(p)*c9(q) - c9(p)*d2(q)      ; = q × p, lanes 0..2; lane 3 is 0
+/// pair  = q3*p + p3*q                     ; mulps q3*p, then addps p3*q
+/// v     = (cross + pair)                  ; addps, lanes 0..2 kept by andnps
+/// dot   = (p0*q0 + p1*q1) + p2*q2         ; shufps 0/0x55/0xaa broadcasts
+/// w     = p3*q3 - dot                     ; subps, lane 3 kept by andps
+/// out   = [v0, v1, v2, w]                 ; orps of the two masked halves
+/// ```
+///
+/// The order inside each lane is the client's: `q3*p + p3*q` (the `w` of `q`
+/// multiplies `p` first), the dot sums `p0*q0 + p1*q1` before adding
+/// `p2*q2`, and the cross product is `q × p` - the subtraction's operand
+/// order makes it the negation of `p × q`, which is why the result is
+/// `q ⊗ p` and not `p ⊗ q`. The two mask constants are one image value at
+/// `0x143a1a9f0` (`[0, 0, 0, 0xffffffff]`): `andnps` selects lanes 0..2 of the
+/// vector part, `andps` selects lane 3 of the scalar part, and `orps` joins
+/// them. Lane 3 of the vector part is computed (`p3*q3 - p3*q3`) and then
+/// discarded by the mask.
+pub fn quat_mul(q: [f32; 4], p: [f32; 4]) -> [f32; 4] {
+    // `mulps xmm5, xmm4`: the elementwise product the dot folds later.
+    let pq = [p[0] * q[0], p[1] * q[1], p[2] * q[2], p[3] * q[3]];
+    // `shufps 0xc9` = [1, 2, 0, 3]; `shufps 0xd2` = [2, 0, 1, 3].
+    let p_c9 = [p[1], p[2], p[0], p[3]];
+    let q_c9 = [q[1], q[2], q[0], q[3]];
+    let p_d2 = [p[2], p[0], p[1], p[3]];
+    let q_d2 = [q[2], q[0], q[1], q[3]];
+    // All four lanes are computed, exactly as the instructions do.
+    let mut v = [0.0f32; 4];
+    for lane in 0..4 {
+        let first = p_c9[lane] * q_d2[lane];
+        let second = p_d2[lane] * q_c9[lane];
+        let cross = second - first;
+        // `mulps` on the `q3` broadcast, then `addps` the `p3` broadcast.
+        let pair = q[3] * p[lane] + p[3] * q[lane];
+        v[lane] = cross + pair;
+    }
+    // ((p0*q0 + p1*q1) + p2*q2), in that order.
+    let dot = (pq[0] + pq[1]) + pq[2];
+    let w = pq[3] - dot;
+    // `andnps` keeps v[0..3] and `andps` keeps w: `[v0, v1, v2, w]`.
+    [v[0], v[1], v[2], w]
+}
+
 /// A body with the fields the integration touches, using the client's runtime
 /// layout names (`docs/formats/domino.md`, dmBody).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -296,5 +346,60 @@ mod tests {
         assert_eq!(q, [0.0, 0.0, 0.0, 1.0]);
         let q = normalize_quaternion([0.0, 0.0, 0.0, 2.0]);
         assert!((q[3] - 1.0).abs() < 1e-6, "{q:?}");
+    }
+
+    /// The identity is on the left of the client's `q ⊗ p`: `q = (0,0,0,1)`
+    /// leaves `p` untouched, lane for lane.
+    #[test]
+    fn the_identity_on_the_left_leaves_the_other_side_alone() {
+        let p = [0.25, -1.5, 2.0, 0.75];
+        assert_eq!(quat_mul([0.0, 0.0, 0.0, 1.0], p), p);
+        let q = [0.25, -1.5, 2.0, 0.75];
+        assert_eq!(quat_mul(q, [0.0, 0.0, 0.0, 1.0]), q);
+    }
+
+    /// Two 90-degree turns about `z` compose to half a turn: `(0,0,s,c) ⊗
+    /// (0,0,s,c) = (0,0,1,0)` with `s = c = sqrt(1/2)`. This is the test that
+    /// catches a sign slip in the cross product: with `p × q` instead of
+    /// `q × p` the vector part would be `(0,0,-1)`.
+    #[test]
+    fn two_quarter_turns_compose_to_half_a_turn() {
+        let s = std::f32::consts::FRAC_1_SQRT_2;
+        let out = quat_mul([0.0, 0.0, s, s], [0.0, 0.0, s, s]);
+        // `2*s*s` in f32 is `0.99999994`, not 1.0: the comparison is by value.
+        for (got, want) in out.iter().zip([0.0f32, 0.0, 1.0, 0.0]) {
+            assert!((got - want).abs() < 1e-6, "{out:?}");
+        }
+        assert!(
+            out[2] > 0.0,
+            "a p x q cross product would put -1 here: {out:?}"
+        );
+    }
+
+    /// The product is not commutative, and the client's operand order is the
+    /// one that answers `q ⊗ p`, not `p ⊗ q`.
+    #[test]
+    fn the_order_of_the_two_sides_matters() {
+        let q = [0.0, 0.0, 0.70710677, 0.70710677];
+        let p = [0.70710677, 0.0, 0.0, 0.70710677];
+        let qp = quat_mul(q, p);
+        let pq = quat_mul(p, q);
+        // `q ⊗ p` = (s^2, s^2, s^2, s^2); `p ⊗ q` = (s^2, -s^2, s^2, s^2) -
+        // the y lane is the one that tells them apart, by its sign.
+        let close = |a: [f32; 4], b: [f32; 4]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6);
+        assert!(close(qp, [0.5, 0.5, 0.5, 0.5]), "{qp:?}");
+        assert!(close(pq, [0.5, -0.5, 0.5, 0.5]), "{pq:?}");
+        assert!((qp[1] - pq[1]).abs() > 0.25, "the order made no difference");
+    }
+
+    /// `|q ⊗ p| = |q| |p|`: the product preserves the quaternion norm, so a
+    /// wrong `w` sign or a dropped `pair` term shows up as a length change.
+    #[test]
+    fn the_product_preserves_the_norm() {
+        let q = [0.1, -0.2, 0.3, 0.9];
+        let p = [-1.5, 0.25, 2.0, 0.5];
+        let norm = |a: [f32; 4]| (a[0] * a[0] + a[1] * a[1] + a[2] * a[2] + a[3] * a[3]).sqrt();
+        let out = quat_mul(q, p);
+        assert!((norm(out) - norm(q) * norm(p)).abs() < 1e-5, "{out:?}");
     }
 }

@@ -283,7 +283,7 @@ docs/architecture.md:63-79, "Behaviour pipeline":
 - The gate is `cargo xtask verify` (fmt, clippy with warnings as errors, tests,
   tool index, deviation check, address/function-entry check); `--fast` skips the
   install-reading tests (docs/architecture.md:90-103; AGENTS.md rule 10).
-- Differential harness: `python dev/verify_harness/cli.py all` / `cli.py
+- Differential harness: `python dev/verify_harness/cli.py fn/<Id>` (one unit) / `cli.py
   fn/<Unit>` (dev/verify_harness/cli.py:1-13). Units are
   `dev/verify_harness/units/fn-<Name>.json`, with an optional Rust candidate
   variant (`fn-AnimTimeWrap.json` / `fn-AnimTimeWrap-rust.json`); each unit

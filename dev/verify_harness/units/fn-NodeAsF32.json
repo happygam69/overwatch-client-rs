@@ -1,0 +1,45 @@
+{
+ "id": "fn/NodeAsF32",
+ "title": "the variant node's value as an f32, five kinds and a middle-record hop, 0x14193e940",
+ "address": {
+  "v2b": "0x7ff7c665e940"
+ },
+ "entry": "node_as_f32",
+ "returns": "f32",
+ "args": [
+  {
+   "name": "node",
+   "kind": "ptr"
+  },
+  {
+   "name": "default",
+   "kind": "f32"
+  }
+ ],
+ "argFactory": "node_as_f32_fixture",
+ "notes": [
+  "Read from the body: `edx = [rcx+0xc]` then four successive `sub`/`je` pairs classify 1, 2, 3 and 12, and `cmp edx, 0xf3` catches 255; anything else returns `xmm1` unchanged. Kind 1 answers `byte[rcx] != 0` as 1.0 or 0.0 (the 1.0 is the image float at 0x142f7aae4); kind 2 is `movd` + `cvtdq2ps` of the i32 at `[rcx]`; kind 3 copies the f32 at `[rcx]`; kind 255 is `xorps xmm0, xmm0`.",
+  "Kind 12 is `rcx = [rcx]; if ([rcx+8] <= 0) return default; rcx = ([rcx] + 0x10); call self` - two dereferences and a `+0x10`, and the recursive call receives the caller's own `xmm1` because the body never writes it. So a declining node hands its caller's default straight back up.",
+  "The default is read from `xmm1`, not `xmm0`. The harness places an argument in the slot of its *position* (arg 1 -> `xmm1` for a float), so the unit declares the pointer first and the default second, which puts it exactly where the client reads it.",
+  "The candidate is crates/ow-sim/src/value.rs (node_as_f32), called through the probe's node_as_f32 entry. The node is one pointee whose `+0` and `mid[0]` fields are relative offsets declared as relocs; the runner masks those slots when it compares, and every case's node is fully written by the fixture, so nothing is compared that the client did not derive.",
+  "**Fixture, not the generator**: the kind-12 walk is self-referential, and the alternative -- random bytes -- would make the client dereference garbage. The cases cover all five kinds, the unknown kind (which must not read `[rcx]` at all), the zero and negative counts, and a two-level chain."
+ ],
+ "acknowledgedGaps": [
+  "What the middle record at `+0x10` is, and who owns the value record's element array, is not read: the unit pins the dispatch and the hop.",
+  "The middle record's count is only tested for sign; the elements themselves are never read by either leaf."
+ ],
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71072,
+  "allowedImageReads": [
+   "0x7ff7c7c9aae4-0x7ff7c7c9aaf3"
+  ]
+ }
+}

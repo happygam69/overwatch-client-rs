@@ -69,6 +69,32 @@ Two spellings differ only in case (`Array of %d` / `array of %d`,
 `ValueToText` `0x14193f560` switches on `tag - 1` and uses these strings; the
 `%.3f`/`%.4f`/`%016llx` set is what a component's field dump looks like.
 
+### The obfuscation covers more than the vocabulary
+
+The same record shape is used for **every config-variable name and its
+description** and for the animation error strings. `DefaultNearZ`'s name is a
+12-byte record at `0x1439aaac4` (key `8a944a44f6b4d33c`), and
+`anim.EnableProxyRetarget`'s is at `0x1439a82ac`. A plain string search fails on
+all of them - `python dev/fn.py find EnableProxyRetarget` reports "no string
+matching" for a name the client registers.
+
+`python dev/strscan.py` decodes the whole image in about four seconds and finds
+**55,420** printable strings; `python dev/strscan.py <regex>` searches them and
+prints the ciphertext address, which is a stable citation for `dev/rip_refs.py`.
+The key is **per record**, so a blob can only be found by its shape, never by
+its bytes.
+
+`dev/fn.py names` applies the same loop, but only to **asset-type** registration
+names ([`chunk-kinds.md`](chunk-kinds.md)); a config variable or an error string
+has no other reader, which is why the `anim.*` retarget switches were invisible
+to `fn.py find` until this tool existed.
+
+The animation runtime's own errors are in the same table, which is why
+searching for "bind pose" used to find nothing:
+`0x14398f83c` "AnimGameData couldn't generate bind pose. NULL skeleton",
+`0x14398f88c` "… no dst frames" and `0x14398f8dc` "… Invalid bone count
+between dst pose and skeleton".
+
 ## The 35,848-byte reader (`0x14217f060`)
 
 This is the largest body in the image that this project has not read

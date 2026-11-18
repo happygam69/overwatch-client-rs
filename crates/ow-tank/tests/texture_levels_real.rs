@@ -1,6 +1,16 @@
 //! The texture mip chain and the array/cubemap layout, against the install.
 //!
-//! proof-covers: 0x141e296a0 0x142e36e80
+//! proof-covers: 0x141e296a0 0x142e36e80 0x142e36ec0 0x142e2db50 0x142e2db70
+//! proof-covers: 0x142e37520 0x142e38730 0x142e38740 0x142e38750 0x142255e10
+//!
+//! The ports this sweep drives: `texture::level_dimensions` is the client's
+//! level arithmetic (`0x142e2db50`, `0x142e2db70`) and `texture::level_byte_size`
+//! its per-level byte size (`0x142e36ec0`); `texture::parse_asset` reads the
+//! payload GUID (`0x142e37520`), the three chunk fields (`0x142e38730`,
+//! `0x142e38740`, `0x142e38750`) and the level count (`0x142255e10`).
+//!
+//! The sweep is a 400-asset spread of the registry's textures, not every
+//! texture: the claim is "exact over the assets the sweep opened".
 //!
 //! The client's copy order is read from `0x141e296a0`: the outer loop is the
 //! array element (then the cube face), the inner loop is the mip from the

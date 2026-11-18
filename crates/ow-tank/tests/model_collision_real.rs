@@ -1,7 +1,35 @@
 //! The collision descriptor `C` (registered class `0x564B1018`) out of the
 //! install, and a real brush decoded from it.
 //!
-//! proof-covers: 0x142ced620 0x142cf23c0
+//! proof-covers: 0x142ced620 0x142cf23c0 0x142ced510 0x142cf0360 0x142ced380
+//! proof-covers: 0x142ceca20 0x142cecb60 0x142cf0900 0x142cf07d0 0x142cf0cc0
+//! proof-covers: 0x142cefd70 0x142ceeee0 0x142cf0ae0
+//!
+//! The chain the install's seven C assets drive, and the client functions each
+//! step is the port of:
+//!
+//! | step | the port | the client function |
+//! |---|---|---|
+//! | the ring builder | `brush::build_from_instances` | `0x142ced620` |
+//! | the hull stage | `brush_mesh::hull_stage` | `0x142cf0360` |
+//! | the vertex decode | `brush::Vertex::position` | `0x142ced510` |
+//! | the insert's key | `Ctx::insert_goes_right` | `0x142cf0900` |
+//! | the insert's fixup | `Ctx::tree_insert` | `0x142cf07d0` |
+//! | the erase | `Ctx::tree_erase` | `0x142cf0cc0` |
+//! | the lookup | `Ctx::tree_lookup` | `0x142cefd70` |
+//! | the sweep order | `sorts_before` | `0x142ced380` |
+//! | the same-point test | `same_point` | `0x142ceca20` |
+//! | the side-of-edge test | `side_edge` | `0x142cecb60` |
+//! | the emission | `triangulate_group` | `0x142ceeee0` |
+//! | the mesh writer | `write_mesh` | `0x142cf0ae0` |
+//! | the whole conversion | `brush_convert::tree_to_mesh_variant` | `0x142cf23c0` |
+//!
+//! The seven real rings are four-point quads whose op classes are 0, 1, 2 and
+//! 3, so the ops this proof exercises are the insert (0), the erase (1 and 2),
+//! the lookup (3) and the emission - **not** the op-4 splice or the op-5
+//! splice (`0x142cf01b0`), which no ring on this install reaches. The erase's
+//! rebalance (`0x142cefe30`) and the two rotations (`0x142cf1060`,
+//! `0x142cf10a0`) are conditional and are **not** claimed either.
 //!
 //! `C` is not stored in a model: all 32,278 readable model assets in this
 //! install were scanned and none mentions the class hash. It is reached as the

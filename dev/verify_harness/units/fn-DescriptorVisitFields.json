@@ -1,0 +1,61 @@
+{
+  "candidateLoader": "cargo",
+  "candidateCrate": "ow-sim",
+  "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+  "image": "dev/data/offline_recover/module_offline.bin",
+  "id": "fn/DescriptorVisitFields",
+  "title": "the descriptor field visitor, 0x1421cdfd0",
+  "address": {
+    "v2b": "0x7ff7c6eedfd0"
+  },
+  "entry": "descriptor_visit",
+  "returns": "void",
+  "args": [
+    {
+      "name": "block",
+      "kind": "ptr",
+      "ptr_len": 1280
+    },
+    {
+      "name": "object",
+      "kind": "u64"
+    },
+    {
+      "name": "base",
+      "kind": "u64"
+    }
+  ],
+  "argFactory": "descriptor_visit_fixture",
+  "options": {
+    "iterations": 6,
+    "coverageThreshold": 80,
+    "mutationCount": 10,
+    "mutationKillRate": 1.0,
+    "seed": 91873,
+    "unreachableBranches": [
+      {
+        "site": "0x7ff7c6eee055",
+        "edge": "0x7ff7c6eee057",
+        "why": "the dead flag test inside the loop (`cmp byte [rsp+0x2c], bl`). `[rsp+0x2c]` is stored 0 at 0x1421cdff3 and never written again, and `bl` is the low byte of `xor ebx,ebx` at 0x1421ce012, so the comparison is always equal and the jump to the epilogue always leaves. The block it guards cannot run, which is why the port has no continuation path there."
+      },
+      {
+        "site": "0x7ff7c6eee076",
+        "edge": "0x7ff7c6eee078",
+        "why": "the not-taken edge of the loop-back `jne`: `rax` is the address of the next entry in a table the walk has already established is non-null (`test rax,rax` at 0x1421ce00d would have returned), so `rax` is never 0 and the loop always re-enters. The walk leaves through the count test at 0x1421ce03f, never here."
+      }
+    ]
+  },
+  "notes": [
+    "Read from the body: `rcx = [rcx+0x20]` recursed into first with the caller's `rdx` unchanged; then `[rbx+0x98]` count and `[rbx+0x28]` table, both re-read every step; each entry is `0x38` bytes with the object offset at `+0x08` zero-extended and the field type at `+0x10`, and `[type]+0x48` is called with `(type, object+offset)`.",
+    "The block at `0x1421ce051` is dead: it tests `[rsp+0x2c]` (stored 0 and never written) against `bl` (`xor ebx,ebx`), so the inside-the-loop parent continuation never runs. Only the recursive call at the top walks the chain.",
+    "The visit slot is the fixture's, not the client's: slot `0x48` points at the image's own `mov [rdx],rcx; ret` (`0x142142cee`), so the pointee records every visit. This is what makes the walk observable; the slot's meaning is outside the unit.",
+    "The candidate is crates/ow-sim/src/reflect.rs (visit_fields), called through the probe's descriptor_visit entry.",
+    "Coverage gate is 80%, the proved reachable ceiling of this body. The window's 7 conditional branch sites are 0x1421cdfe7 (the parent link's null test), 0x1421cdfff (the count test), 0x1421ce010 (the table pointer's null test), 0x1421ce03f (the index-vs-count test), 0x1421ce055 (the dead flag test, declared dead above), 0x1421ce05e and 0x1421ce076 (the loop back, declared dead above). Two are declared unreachable, so 5 sites are countable, and 4 of them have both edges observed. The fifth, the `je` at 0x1421ce05e, sits INSIDE the block that the declared-dead edge at 0x1421ce055 guards: that block is entered only when `cmp byte ptr [rsp+0x2c], bl` at 0x1421ce051 is unequal, and `[rsp+0x2c]` is stored 0 at 0x1421cdff3 and never written again while `bl` is the low byte of `xor ebx,ebx` at 0x1421ce012, so the compare is always equal and the branch at 0x1421ce055 always leaves. The site therefore never executes (0 observed edges), and the harness rule that a declared-dead site must have run with exactly one edge observed cannot be satisfied for it - the same situation fn/DynamicIndexFindEntry records for 0x142511382 and fn/MeshSweep for its seven unread sites. The gate is the measured figure, 4 of 5 = 80%; 81 would exceed it."
+  ],
+  "acknowledgedGaps": [
+    "What the slot `0x48` does with `(type, field)` in the real client is not read: the unit proves the walk, not the field types' behaviour.",
+    "A field type pointer that is null or unresolvable cannot be expressed in a pointee, so the client's unconditional `[type]` dereference has no failing case in the corpus.",
+    "What a descriptor's parent chain means (base class? merged table?) is not read; the unit pins the order and the shared object base only.",
+    "Two edges of the loop's exit are unreachable because the count and the table pointer are re-read while a visit runs: a fixture that changed them mid-walk cannot be expressed through a pointee, so the re-read is pinned by the read, not by a case."
+  ]
+}

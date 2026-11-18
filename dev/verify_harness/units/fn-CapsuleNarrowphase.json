@@ -107,9 +107,19 @@
     "The world is one blob holding the world record, the shape entries, the owner and pose pools, the shape pools, the mesh pool and the runtime pool behind it, and every pointer in it is an absolute arena address, so the probe resolves them back into the blob the way ARENA_BASE fixes it.",
     "The declared cases walk both of the client's shape paths: the type-3 path, where the shape's triangles come from the mesh's own records, and the runtime path, where they come from a height field. The narrowphase branches on that type byte, so both edges of the branch are needed and both are run.",
     "The context's candidate pool is the client's own heap block; the fixture points the context at a block in the arena with a capacity of eight, so the gather's grow path - the only path that calls the allocator - is never reached.",
-    "The candidate records the gather writes carry the client's unwritten stack in the face data, and the offline image's stack is zeroed; the port writes zeros there too, and the narrowphase reads only the candidate's index, so the face data never reaches the answer."
+    "The candidate records the gather writes carry the client's unwritten stack in the face data, and the offline image's stack is zeroed; the port writes zeros there too, and the narrowphase reads only the candidate's index, so the face data never reaches the answer.",
+    "The client's count test is `count == 0` (0x142cfc0f3), not `count <= 0`, and the loop's own guard is a second, different test (`movsxd r15, [r15+0x30]; jle`, 0x142cfc281 and 0x142cfc2e6). The port keeps both: collide.rs:804 returns on a zero count and collide.rs:853 skips the loop on a non-positive one. A negative count therefore reaches the box work in both, exactly as it does in the client.",
+    "Three declared cases were added for the mutation stage. The capsule's box raised above the quad's plane pins the swept box's opened edge: the narrowphase opens the box with `min(low, low + delta)` and the quad's plane sits between that edge and the closed one, so a port that opened it the other way (`low - delta`) drops the candidate. The four cases at growing capsule distances pin the sweep budget: the narrowphase hands the solver a motion of one, and the solver gives up when the sweep fraction it computes reaches the motion, so one of those distances puts the fraction between one and one-and-a-half - the window where a budget of one and a budget of one-and-a-half answer differently.",
+    "The mesh shape's entry keeps its type-3 byte in the runtime cases. The client never reads that entry there (the shape's own index at +0x14 names the runtime entry), so a port that read the wrong entry - `shape[+0x14] / 0xc0` instead of `shape[+0x14] * 0xc0` - would take the mesh path and answer from a different world."
   ],
   "acknowledgedGaps": [
     "This unit verifies the narrowphase itself. The resolve 0x142cd4610 that consumes its factor, the pair build 0x142cd4d90 and the solver's fixed point 0x142cf3f80 remain open."
+  ],
+  "knownEquivalentMutants": [
+    {
+      "kind": "cmp-flip <=to<",
+      "line": 853,
+      "rationale": "This is the narrowphase's own loop guard, the client's `movsxd r15, dword ptr [r15 + 0x30]; jle` at 0x142cfc281 and 0x142cfc2e6: a non-positive count skips the loop. The port's guard is the same test, and the line is only reached with a count that is already known to be non-zero: the client's first test at 0x142cfc0f3 (`cmp dword ptr [r15 + 0x30], 0; jne 0x142cfc101`) leaves only a non-zero count, and the port mirrors it at collide.rs:804 (`if context.count == 0 { return false; }`). Nothing writes the count between the two, so the guard is reached with count != 0, and for every non-zero count `count <= 0` and `count < 0` agree. What would observe a difference: a count of exactly zero reaching this line, which the first test returns on - so the state is unreachable through this entry."
+    }
   ]
 }

@@ -370,7 +370,10 @@ Domino aftermath.
 
 ## The client's viewer fallbacks
 
-1. `--free-cam`: the previous inspector camera (WASD fly, no collision).
-2. `--chunks`: one section's chunks at a time, no coherent range; always free
-   camera.
-3. `--shot`/`--tour`: the headless image dump and the camera tour, unchanged.
+1. `--chunks`: one section's chunks at a time, no coherent range; the view is
+   static (the eye does not move), because there is no mover to stand on.
+2. `--shot`/`--tour`: the headless image dump and the camera tour.
+
+The old `--free-cam` (WASD fly, no collision) was **removed** on 2026-11-16:
+the client has no free camera, and an invented one is movement the client does
+not have. The only movement is the read mover over the map's collision.

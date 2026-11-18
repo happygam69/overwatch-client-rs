@@ -289,21 +289,70 @@ the mode's own script, not in a table and not in the page:
   `STUConfigVarEntityID` (`0xB5A0CAF0`). The body graph has no such node.
 - The state is a runtime component type: stub `0x140402690` registers
   `RegisterComponentTypeDescriptor` class `0x91428992`, size `0xF0`, handle
-  `0x2CFABF7924BC00A5`, ctor `0x1417afc20`, field adapter `0x1417b0250`
-  (`0x176ED263` -> the controller, `0xA228776` -> an int) and interface table
-  `0x14404EEC0`.
+  `0x2CFABF7924BC00A5`, ctor `0x1417afc20`, field adapter `0x1417b0250` and
+  interface table `0x14404EEC0`. **The adapter's body is read** (2026-11-15,
+  96 bytes): it matches exactly **one** field hash, `0x176ED263` (the
+  controller), resolves that reference through `0x1421CD960` with type `0x12`
+  and returns the object only if the resolved thing answers its own query; any
+  other hash falls through to the shared requester `0x1416B84C0`. So the
+  runtime component carries **one** field, not two - an earlier reading of this
+  page claimed `0xA228776 -> an int` as a second field, which the adapter does
+  not implement and which does not occur anywhere in the image.
 - **Install survey (whole install, one walk):** 137 type-`0x0C5` modes name 35
-  distinct team controller graphs; 13 modes have a hero-setting node; **12
-  nodes read runtime variable 940** and exactly one writes its hero into the
-  graph instead ("Assault" `0x023000000000016b`, hero `0x02E0000000000009`).
+  distinct team controller graphs; **13 of those graphs** carry exactly one
+  hero-setting node, and 88 modes run one of them. **12 graphs read runtime
+  variable 940** and exactly one writes its hero into the graph instead
+  ("Assault" `0x023000000000016b`, hero `0x02E0000000000009` = Winston, which is
+  on that mode's own roster).
+
+> **Correction (2026-11-15).** This section used to say "13 modes have a
+> hero-setting node". 13 is the number of *graphs*: the survey visits each
+> controller graph once, so a graph shared by twenty modes is counted once. The
+> per-mode numbers are **87 modes read runtime variable 940, 1 names its hero,
+> 49 set no hero** - pinned exhaustively by
+> `crates/ow-tank/tests/hero_pick_real.rs::every_mode_reports_one_hero_rule` and
+> returned per mode by `ow_tank::hero_select::mode_applied_hero`.
 
 So the mode never looks its hero up in `m_availableHeroes` and the selector
 never hands the mode a value directly: the script reads **one runtime
-variable**. What binds variable 940 to a hero — the client's dynamic-variable
-table and the store that writes it — is the remaining read, and that store is
-the pick. Read and pinned by `ow_tank::graph::hero_states_of` and
-`ow_tank::hero_select::mode_team_scripts`, tests in
+variable**. What binds variable 940 to a hero is **the runtime variable pool**,
+and it is now read ([`statescript-vars.md`](statescript-vars.md)): a 16-bucket
+table keyed by `identifier & 0xF`, one entry per identifier, and a *read that
+creates the binding*. The number 940 is **never an immediate in the code** - it
+arrives as `STUConfigVarDynamic+0x10` - so "the store that writes 940" is not a
+store this image can be searched for. What hands the graph that config var is
+the remaining read, and that is the pick.
+
+Read and pinned by `ow_tank::graph::hero_states_of`,
+`ow_tank::hero_select::mode_team_scripts` (per-team scripts),
+`ow_tank::hero_select::mode_applied_hero` (one answer per mode: `Unset`,
+`Runtime(id)` or `Literal(hero)`) and `ow_tank::hero_select::modes` (every mode
+with its own display name); tests in
 `crates/ow-tank/tests/hero_pick_real.rs`.
+
+**Anchors added 2026-11-15** (registration stubs and the interface seam; no
+conclusion changed, no body behind the seam is read yet):
+
+- `0x140402690` registers the hero state: class `0x91428992`, size `0xF0`,
+  handle `0x2CFABF7924BC00A5`, ctor `0x1417AFC20`, field adapter `0x1417B0250`,
+  interface-fill `0x1417ADE10`, extra callbacks `0x14176B3C0` /
+  `0x14174A2E0`, destructor `0x1417AEFA0`, descriptor out `0x14404EF60`,
+  interface table out `0x14404EEC0` (BSS, so the file read is zeros; the
+  registrar fills it at startup). Its vtable is `0x143247B80`.
+- The interface table's source is the dispatch blob at `0x1417ADE10`, which
+  names **23** interfaces (`0x176ED263` plus 22 others, listed in
+  [`../hero-plan.md`](../hero-plan.md) section 3). Three shapes occur: an
+  object-identity check, a forward to `0x143D30D00` / `0x143D01B50`, and an
+  asset-id compare on `[rcx+8]`.
+- `0x140184AA0` registers `STUConfigVarDynamic` (`0x4B093107`, size `0x18`):
+  ctor `0x1411358F0`, vtable `0x143177FA8`, field adapter `0x140FD9670`,
+  interface-fill `0x14064FEC0`, interface table out `0x143D04610` (BSS).
+- The hero state's vtable slots are table getters and the same generic
+  visit/name/serialize helpers the dynamic-variable class uses, so **the state's
+  own behaviour is not in its vtable**: it is one of the 23 interfaces or one of
+  the two extra callbacks. That is the seam read 2 starts from.
+- The queue, the four open reads and their order are in
+  [`../hero-plan.md`](../hero-plan.md).
 
 ## 4c. The hero asset's own fields: name, playable marker, movement row (read 2026-11-14)
 

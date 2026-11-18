@@ -14,6 +14,7 @@ operator's install; behaviour comes from the complete current-build
 | see every system and its state | [`systems-coverage.md`](systems-coverage.md) |
 | **pick the next thing to work on** | **[`open-questions.md`](open-questions.md)** |
 | **implement movement** | **[`movement-plan.md`](movement-plan.md)** |
+| **implement hero loading and selection** | **[`hero-plan.md`](hero-plan.md)** |
 | know how evidence is classified | [`provenance.md`](provenance.md) |
 | work in the decompiler | [`ghidra-project.md`](ghidra-project.md) |
 | read how the clean Ghidra image was built (done) | [`ghidra-migration.md`](ghidra-migration.md) |
@@ -45,6 +46,9 @@ operator's install; behaviour comes from the complete current-build
   `formats/materials.md` -> `crates/ow-scene/src/lib.rs` ->
   `crates/ow-client/src/main.rs`.
 - **View model:** `formats/animation.md` → `crates/ow-tank/src/blendtree.rs`.
+- **Front end / hero select:** `formats/frontend-pipeline.md` → `hero-plan.md` →
+  `formats/statescript-vars.md` (the runtime variable table) →
+  `crates/ow-tank/src/hero_select.rs` → `crates/ow-client/src/hero.rs`.
 - **Data:** `formats/casc.md` → `formats/stu.md` → `formats/materials.md`.
 
 ## Conventions

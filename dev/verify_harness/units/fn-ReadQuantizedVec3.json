@@ -1,0 +1,62 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/ReadQuantizedVec3",
+ "title": "the three-component quantized vector reader, 0x140cadd80",
+ "address": {
+  "v2b": "0x7ff7c59cdd80"
+ },
+ "entry": "quant_vec3",
+ "returns": "void",
+ "args": [
+  {
+   "name": "reader",
+   "kind": "ptr"
+  },
+  {
+   "name": "input",
+   "kind": "ptr",
+   "ptr_len": 12
+  },
+  {
+   "name": "out",
+   "kind": "ptr",
+   "ptr_len": 12
+  },
+  {
+   "name": "flags",
+   "kind": "u64"
+  },
+  {
+   "name": "has_delta",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "quant_vec3_fixture",
+ "options": {
+  "iterations": 60,
+  "coverageThreshold": 100,
+  "mutationCount": 40,
+  "mutationKillRate": 1.0,
+  "seed": 91303,
+  "allowedImageReads": [
+   "0x7ff7c7e30768-0x7ff7c7e30770",
+   "0x7ff7c8592c80-0x7ff7c8592c8c",
+   "0x7ff7c8592c90-0x7ff7c8592c9c"
+  ]
+ },
+ "notes": [
+  "Read from the body. The caller's byte (`[rsp+0x60]` in the frame, the first stack argument) gates the whole vector: zero jumps straight to the three decodes (`je 0x140cade09`), non-zero reads one bit first and, when it is clear (`jne 0x140cade09`), copies the three input floats to the out vector unchanged.",
+  "The one-bit read is the client's own inlined copy of the bit reader with count 1 (`0x140cadda0`..`0x140cadde0`): `pos >= total` answers the copy path, the advance is unconditional, and the window reloads only when the word changed and the new index is still inside `ceil(total/64)`.",
+  "All three decodes pass `has_delta = 1` explicitly (`mov byte ptr [rsp+0x20],1`), so a component whose own flag bit is clear keeps its input value even though the group moved. The first two are calls (`0x140cade25`, `0x140cade3f`); the third writes the byte into the outgoing argument slot, restores the frame and tail-jumps (`jmp 0x140cadba0` at `0x140cade6e`), which is the same call.",
+  "`flags` (`r9b`) is handed to every component untouched - the vector reader never tests it, so the 7/8-bit table and the 1/1024 or 1/256 scale come from the caller's word alone. Likely callers: `0x140cade80` (six field reads of one record) and `0x140c9b8b0`/`0x140c9bdd0`.",
+  "The candidate is crates/ow-sim/src/bitstream.rs (read_quantized_vec3) over the verified read_quantized_float. The fixture spells every component stream out bit for bit, so the copy path, both gate paths, all four buckets, both table shapes and both scales are covered without the fixture knowing the tables.",
+  "`allowedImageReads` lists the two scale slots and the two width tables the callee (`0x140cadba0`) reads; this body reads no image data of its own."
+ ],
+ "acknowledgedGaps": [
+  "Which record this vector belongs to, and what the group bit means in the stream's own terms (a whole-vector reset?), is not read: the unit pins the arithmetic, the stream position and the copy path.",
+  "The scale and width tables are read by the callee (`fn/ReadQuantizedFloat`), so this unit does not declare them; its own extents are the bit window and nothing else."
+ ]
+}

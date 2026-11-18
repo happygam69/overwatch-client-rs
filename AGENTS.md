@@ -80,10 +80,35 @@ tested.
 
 ```sh
 cargo xtask verify --fast        # fmt, doc checks, clippy, lib tests  ← every change
-python dev/verify_changed.py     # only what the change can affect     ← every change
+python dev/verify_harness/cli.py <unit>        # the unit you touched  ← every unit
 python dev/queue.py              # progress per tier, and --next
-python dev/verify_harness/cli.py all   # the full ladder, nightly only
+python dev/queue.py --stale      # is any recorded verdict out of date, and why
 ```
+
+**There is no "verify everything" command, by operator decision (2026-11-20).**
+`cli.py all` refuses and exits 2. A verdict is bound to the oracle bytes, the
+candidate artifact, the options, the surfaces, the harness version and the
+equivalent-mutant declarations; a unit is re-proven only when one of those
+moved, which `dev/queue.py --stale` answers per unit in seconds. Editing a
+harness file does not sweep units either: if a change can alter a verdict, that
+is what `HARNESS_VERSION` in `dev/verify_harness/ledger.py` is for - bump it,
+and every entry goes stale visibly as one number to work down.
+
+**A unit is proved in isolation, and that is the whole rule.** Its verdict binds
+its own address, its own source files and the probe that calls it - never a
+caller, a sibling, or another unit. So editing a caller does *not* re-open the
+callee, and there is no sweep to run: `python dev/queue.py --stale` names the few
+verdicts whose own bindings moved, and each is re-proved with
+`python dev/verify_harness/cli.py <unit>`. `dev/verify_changed.py` was retired by
+the operator on 2026-11-20 for that reason - it selected by *uncommitted files*
+rather than by what a verdict binds, so it re-proved clean units.
+
+One coupling is real and stays visible: `crates/ow-sim/src/bin/verify_probe.rs`
+holds every tier-A entry and each cargo unit's digest covers the whole file, so
+editing it lists every cargo unit as stale. That is a bookkeeping staleness, not
+a behavioural one - re-prove the units whose arms you touched, and when a shared
+probe helper moves, re-prove the entries that call it. The structural fix is one
+probe file per entry.
 
 The unscoped `cargo xtask verify` is **suspended by the operator**: over an hour,
 98% of it in seven install suites. Do not run it, do not queue it, do not
@@ -93,6 +118,11 @@ plainly, never imply a green full gate.
 ## How to work
 
 - **Read before writing.** No read, no implementation.
+- **A fixture is optional.** A tier-A unit with no `argFactory` runs on the
+  harness's generator (edge pools plus seeded draws over the declared `args`).
+  Write one only for float math that the NaN pools make incomparable, for a
+  linked/self-referential input, for a state snapshot, or for one structural
+  case the mutation gate needs - `docs/port-playbook.md` §1 lists them.
 - **One revertable step at a time.** Ask before a large refactor.
 - **Keep notes as you go.** Address and conclusion go into
   `docs/formats/<system>.md` immediately.

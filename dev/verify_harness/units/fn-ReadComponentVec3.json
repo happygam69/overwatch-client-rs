@@ -1,0 +1,87 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/ReadComponentVec3",
+ "title": "the quantized vec3 with a per-component flag mask, 0x140cade80",
+ "address": {
+  "v2b": "0x7ff7c59cde80"
+ },
+ "entry": "component_vec3",
+ "returns": "void",
+ "args": [
+  {
+   "name": "reader",
+   "kind": "ptr"
+  },
+  {
+   "name": "input",
+   "kind": "ptr",
+   "ptr_len": 12
+  },
+  {
+   "name": "out",
+   "kind": "ptr",
+   "ptr_len": 12
+  },
+  {
+   "name": "flags",
+   "kind": "u64"
+  },
+  {
+   "name": "has_group",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "component_vec3_fixture",
+ "options": {
+  "iterations": 60,
+  "coverageThreshold": 100,
+  "mutationCount": 40,
+  "mutationKillRate": 1.0,
+  "seed": 91307,
+  "allowedImageReads": [
+   "0x7ff7c7e30768-0x7ff7c7e30770",
+   "0x7ff7c8592c80-0x7ff7c8592c8c",
+   "0x7ff7c8592c90-0x7ff7c8592c9c"
+  ],
+  "unreachableBranches": [
+   {
+    "site": "0x7ff7c59cdfc2",
+    "edge": "0x7ff7c59cdfe4",
+    "why": "the `test r9b,0x40; je 0x140cadfe4` at the end of the single-component chain can never fall into the all-three path: reaching it requires the earlier `test r9b,0x70; je` to have NOT taken (so one of 0x10/0x20/0x40 is set) and both of the 0x10 and 0x20 tests to have failed, which leaves 0x40 set - so the `je` is never taken. The all-three entry at 0x140cadfe4 is reached from the two earlier gates instead."
+   }
+  ]
+ },
+ "notes": [
+  "Read from the body. arg0 is the stream, arg1 the 12-byte input vector, arg2 the 12-byte out, arg3 (`r9b`) the selector word and arg4 the caller's byte on the stack (`[rsp+0x70]`).",
+  "The selector word is per-component as well as per-stream. `and r11d,3`, `and ebp,5`, `and r14d,9` build the three sub-words passed to `0x140cadba0`: bit 0 is the scale every component shares, and bits 1/2/3 are each component's own table bit. So `flags & 3` reaches component 0, `flags & 5` component 1, `flags & 9` component 2.",
+  "The caller's byte gates the whole vector exactly as `fn/ReadQuantizedVec3` does - one bit, and a clear bit copies the three inputs - except that the copy path here writes the 12 bytes with three `mov` rather than one vector store.",
+  "`test r9b,0x70` then reads a second bit: when it is set and the bit is set, only ONE component travels. The tests are `0x10` then `0x20` then `0x40` in that order, so a word with several of those bits set takes the first. The other two lanes are zeroed with a `xor eax,eax` store (one qword for the x and z paths, two dwords for the y path) - a positive `0.0`, not a copy of the input.",
+  "The second gate is a `pos >= total` test before the bit as well (`jae 0x140cadfe4`), so a spent stream falls into the all-three path.",
+  "Every one-bit read is again the client's inlined copy of `0x1406232f0` with count 1, and the third component's read in the all-three path is an ordinary `call` here (not a tail jump as in `0x140cadd80`).",
+  "The candidate is crates/ow-sim/src/bitstream.rs (read_component_vec3) over the verified read_quantized_float. The fixture spells every component stream out, so each mask combination, both single-component gates, a word-boundary pair for each of the two inline reads and every bucket is covered."
+ ],
+ "acknowledgedGaps": [
+  "Which record member this vector is, and what the per-component table bits mean to the stream's producer, is not read - the sibling caller `0x140ca28c0` sets the selector from its own state (`or r9d,4`, `and`-masked bytes) and that read is still open.",
+  "The one declared dead edge is the compiler's redundant `0x40` test fall-through; the same code path is exercised through the two earlier gates, so no coverage is lost by declaring it."
+ ],
+ "knownEquivalentMutants": [
+  {
+   "kind": "boundary +1",
+   "line": 246,
+   "rationale": "`has_delta` 1 -> 2 on the call: the callee tests its fifth argument as a byte, `cmp byte ptr [rsp+0x70],0`, so 1 and 2 take the same path (only zero differs). No width or scale depends on the value."
+  },
+  {
+   "kind": "boundary +1",
+   "line": 250,
+   "rationale": "the same: 1 -> 2 on the second call's `has_delta`, which the callee only tests for zero."
+  },
+  {
+   "kind": "boundary +1",
+   "line": 255,
+   "rationale": "the same: 1 -> 2 on the third call's `has_delta`, which the callee only tests for zero."
+  }
+ ]
+}

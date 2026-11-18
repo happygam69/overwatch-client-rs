@@ -1,0 +1,42 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/SetDepth",
+ "title": "the depth stamp over a sibling chain, 0x142005ec0",
+ "address": {
+  "v2b": "0x7ff7c6d25ec0"
+ },
+ "entry": "set_depth",
+ "returns": "void",
+ "args": [
+  {
+   "name": "node",
+   "kind": "ptr"
+  },
+  {
+   "name": "depth",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "set_depth_fixture",
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71070
+ },
+ "notes": [
+  "Read from the body: `rbx = [rcx+0x2a8]` (the first child), `(u16)[rcx+0x2e8] = dx` - the node ITSELF is stamped before any child is visited - then `test rbx,rbx; je` and `lea edi, [rdx+1]` once; the loop is `mov edx,edi; mov rcx,rbx; call self; mov rbx,[rbx+0x2a0]; test rbx,rbx; jne loop`.",
+  "So `+0x2a8` is the first child and `+0x2a0` the child's next sibling: the loop walks sideways and the recursion walks down, and every sibling of a level receives the same incremented depth because it is computed once in `edi`.",
+  "The depth is a u32 in the register and a u16 in memory: `lea edi,[rdx+1]` wraps at 32 bits and `mov word ptr` truncates, so a call at 0xffffffff stores 0xffff and recurses at 0. The fixture's 0xffff, 0x1_0007, 0x8000_0000 and 0xffffffff cases pin both.",
+  "The candidate is crates/ow-sim/src/hierarchy.rs (set_depth), called through the probe's set_depth entry; the tree is one pointee with relative links declared as relocs, and the mutated tree is the channel.",
+  "**Fixture, not the generator**: the input is self-referential and the chain shapes have to be built, not drawn."
+ ],
+ "acknowledgedGaps": [
+  "What the depth at `+0x2e8` means to the owner, and what reads it, is not read: the unit pins the walk and the two stores.",
+  "The client's recursion is expressed as recursion here; the corpus stops at four levels."
+ ]
+}

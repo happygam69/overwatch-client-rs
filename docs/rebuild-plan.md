@@ -122,10 +122,10 @@ placeholder is a diagnostic, never a silent material.
 
 **Done.** `cargo run --release -p ow-client` opens the practice range by
 header name and mode display name. It draws only the resolver's requested
-chunk set; there is no first-N chunk default, proximity cluster or sandbox
-default. `--practice-range` is an explicit alias; `--chunks`,
-`--chunks-from`, `--chunk-file` and `--cluster` are diagnostics; `--no-map`
-is an explicit stand-in course.
+chunk set; there is no first-N chunk default, proximity cluster or stand-in
+course. `--practice-range` is an explicit alias; `--chunks`, `--chunks-from`,
+`--chunk-file` and `--cluster` are diagnostics; `--hero-only` draws one hero's
+model on an empty scene.
 
 Reported launch:
 

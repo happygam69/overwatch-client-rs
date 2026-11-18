@@ -733,6 +733,11 @@ pub struct HeroParts {
     /// blend items name the first-person clips per slot (the idle set for
     /// hero 3 = `0x0040000000000004` with 23 items naming 40+ clips).
     pub view_model_anim_set: u64,
+    /// The **character** model's animation blend-tree set: the same field hash
+    /// on the character model component, a different asset (hero 3 =
+    /// `0x0040000000000002`). This is where the body's own clips live; the
+    /// view model's set is the first-person half.
+    pub anim_set: u64,
     /// The view-model entity's model component look (the same field hash the
     /// character model component carries). Which textures a view model gets is
     /// decided by *its* look, not the character's.
@@ -824,6 +829,9 @@ pub fn hero_parts(data: &GameData, hero_index: u32) -> Result<HeroParts> {
                 }
                 if let Some(l) = field_of(&mut entity_stu, i, hero_part::MODEL_LOOK) {
                     parts.look = l;
+                }
+                if let Some(a) = field_of(&mut entity_stu, i, hero_part::ANIM_BLEND_TREE_SET) {
+                    parts.anim_set = a;
                 }
             }
             hero_part::FIRST_PERSON_COMPONENT => {

@@ -176,6 +176,215 @@ pub fn mode_team_scripts(
     Ok(out)
 }
 
+/// One game mode the install ships: the asset, its index and its own name.
+///
+/// A mode is a type-`0x0C5` asset carrying one `STUGameMode` instance. Its
+/// display name is the `displayName` field (`0x5DB91CE2`)'s `teString`, read
+/// through the client's own open ([`crate::mapresolve::game_mode_display_name`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModeEntry {
+    /// The mode asset GUID (type `0x0C5`).
+    pub guid: u64,
+    /// The asset index ([`crate::guid::index_of`]), which is the number a
+    /// `--mode` argument may name.
+    pub index: u32,
+    /// The mode's own display name, when its string asset reads.
+    pub name: Option<String>,
+}
+
+impl ModeEntry {
+    /// The label a selector shows: the name, or the index when no name reads.
+    pub fn label(&self) -> String {
+        match &self.name {
+            Some(name) => name.clone(),
+            None => format!("mode {}", self.index),
+        }
+    }
+}
+
+/// Every game mode the install ships, in asset-index order.
+///
+/// The set is the client's own type registry: every `0x0C5` asset, with no
+/// hand-picked list. A mode asset that does not open, or that carries no
+/// `STUGameMode` instance, is an error rather than a silently shorter list -
+/// a selector that drops a mode it cannot read has faked its own roster.
+pub fn modes(data: &GameData) -> Result<Vec<ModeEntry>, Error> {
+    let mut guids = data.guids_of_type(types::GAME_MODE);
+    guids.sort_unstable();
+    guids.dedup();
+    let mut out = Vec::with_capacity(guids.len());
+    for guid in guids {
+        let stu = data
+            .stu_of(guid)
+            .map_err(|e| Error::NotFound(format!("mode asset 0x{guid:016x} does not open: {e}")))?;
+        if stu.instance(STU_GAME_MODE).is_none() {
+            return Err(Error::NotFound(format!(
+                "mode asset 0x{guid:016x} carries no STUGameMode instance"
+            )));
+        }
+        drop(stu);
+        out.push(ModeEntry {
+            guid,
+            index: guid::index_of(guid),
+            name: crate::mapresolve::game_mode_display_name(data, guid),
+        });
+    }
+    Ok(out)
+}
+
+/// Resolve a selector's text to one mode.
+///
+/// `spec` is a mode asset index in decimal (what [`ModeEntry::label`]'s index
+/// prints), a `0x`-prefixed asset GUID, or the mode's display name in any
+/// spelling [`normalize_name`] folds. A value that matches nothing, and a name
+/// two modes share, are each an error naming the candidates: a mode is never
+/// guessed.
+pub fn resolve_mode<'a>(modes: &'a [ModeEntry], spec: &str) -> Result<&'a ModeEntry, Error> {
+    let trimmed = spec.trim();
+    if trimmed.is_empty() {
+        return Err(Error::NotFound("empty mode name".into()));
+    }
+    let hex = trimmed
+        .strip_prefix("0x")
+        .or_else(|| trimmed.strip_prefix("0X"));
+    if let Some(hex) = hex {
+        let guid = u64::from_str_radix(hex, 16)
+            .map_err(|_| Error::NotFound(format!("{trimmed:?} is not a hexadecimal mode GUID")))?;
+        return modes.iter().find(|m| m.guid == guid).ok_or_else(|| {
+            Error::NotFound(format!(
+                "no mode asset 0x{guid:016x}; --list-modes names them all"
+            ))
+        });
+    }
+    if let Ok(index) = trimmed.parse::<u32>() {
+        if let Some(mode) = modes.iter().find(|m| m.index == index) {
+            return Ok(mode);
+        }
+        return Err(Error::NotFound(format!(
+            "no mode with asset index {index}; --list-modes prints the indexes"
+        )));
+    }
+    let wanted = normalize_name(trimmed);
+    let hits: Vec<&ModeEntry> = modes
+        .iter()
+        .filter(|m| m.name.as_deref().map(normalize_name).as_deref() == Some(wanted.as_str()))
+        .collect();
+    match hits.as_slice() {
+        [one] => Ok(one),
+        [] => Err(Error::NotFound(format!(
+            "no mode is named {trimmed:?}; --list-modes names them all"
+        ))),
+        many => {
+            let pairs: Vec<String> = many
+                .iter()
+                .map(|m| format!("0x{:016x} ({})", m.guid, m.index))
+                .collect();
+            Err(Error::NotFound(format!(
+                "{trimmed:?} names {} modes ({}); use the GUID or the index",
+                many.len(),
+                pairs.join(", ")
+            )))
+        }
+    }
+}
+
+/// What a mode's own controller scripts say about the hero it applies.
+///
+/// The hero is never looked up in `m_availableHeroes` and never handed to the
+/// mode directly: the mode's `STUStatescriptStateHero` node reads
+/// [`STUConfigVarDynamic`](crate::classes::config_var_dynamic) identifier 940
+/// in twelve of the install's thirteen hero-setting modes, and names a hero
+/// asset in the one exception. The value of a runtime variable is the player's
+/// pick and is not in the mode's data, so a client that has no server cannot
+/// resolve it - it can only say which variable the mode reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AppliedHero {
+    /// No controller graph of the mode sets a hero.
+    Unset,
+    /// The mode's graph names the hero asset directly.
+    Literal(u64),
+    /// The mode's graph reads runtime variable `id`; the value arrives at
+    /// runtime and is the pick.
+    Runtime(u32),
+}
+
+impl AppliedHero {
+    /// A one-line description for a selector's output.
+    pub fn describe(&self) -> String {
+        match self {
+            AppliedHero::Unset => "no hero is applied by the mode's script".to_string(),
+            AppliedHero::Literal(hero) => {
+                format!("the mode applies hero 0x{hero:016x} directly")
+            }
+            AppliedHero::Runtime(id) => {
+                format!("the mode reads runtime variable {id}; the value is the player's pick")
+            }
+        }
+    }
+}
+
+/// The hero a mode's own scripts apply, as one answer.
+///
+/// Every team's controller graph is walked once; a graph is read once even when
+/// two teams share it. Teams that disagree, a hero input of a class this reader
+/// does not know, and a state with no hero input at all are each an error: the
+/// mode's rule is read, never chosen.
+pub fn mode_applied_hero(
+    data: &GameData,
+    mode: u64,
+    reg: &ClassRegistry,
+) -> Result<AppliedHero, Error> {
+    let teams = mode_team_scripts(data, mode, reg)?;
+    let mut graphs: Vec<u64> = Vec::new();
+    let mut seen: Vec<AppliedHero> = Vec::new();
+    for team in &teams {
+        let Some(graph) = team.controller else {
+            continue;
+        };
+        if graphs.contains(&graph) {
+            continue;
+        }
+        graphs.push(graph);
+        let stu = data.stu_of(graph).map_err(|e| {
+            Error::NotFound(format!(
+                "mode 0x{mode:016x} team {:?} controller graph 0x{graph:016x} does not open: {e}",
+                team.team
+            ))
+        })?;
+        for state in crate::graph::hero_states_of(&stu) {
+            let applied = match state.hero {
+                crate::graph::HeroInput::Literal(hero) => AppliedHero::Literal(hero),
+                crate::graph::HeroInput::Dynamic(id) => AppliedHero::Runtime(id),
+                crate::graph::HeroInput::Other(hash) => {
+                    return Err(Error::NotFound(format!(
+                        "mode 0x{mode:016x} graph 0x{graph:016x} takes its hero from config-var class 0x{hash:08X}, which this reader does not know"
+                    )))
+                }
+                crate::graph::HeroInput::Missing => {
+                    return Err(Error::NotFound(format!(
+                        "mode 0x{mode:016x} graph 0x{graph:016x} carries a hero state with no hero input"
+                    )))
+                }
+            };
+            if !seen.contains(&applied) {
+                seen.push(applied);
+            }
+        }
+    }
+    match seen.len() {
+        0 => Ok(AppliedHero::Unset),
+        1 => Ok(seen[0]),
+        _ => Err(Error::NotFound(format!(
+            "mode 0x{mode:016x} applies {} different heroes across its team graphs: {}",
+            seen.len(),
+            seen.iter()
+                .map(AppliedHero::describe)
+                .collect::<Vec<_>>()
+                .join("; ")
+        ))),
+    }
+}
+
 /// The per-team hero pools of one `STUGameMode` asset.
 pub fn mode_team_pools(
     data: &GameData,
@@ -583,5 +792,78 @@ mod tests {
     fn an_unnamed_hero_still_has_a_label_and_an_index_pick() {
         let roster = roster();
         assert_eq!(resolve_hero(&roster, "221").unwrap().label(), "hero 221");
+    }
+
+    fn mode_fixture() -> Vec<ModeEntry> {
+        vec![
+            ModeEntry {
+                guid: 0x0230_0000_0000_0018,
+                index: 0x18,
+                name: Some("Practice Range".into()),
+            },
+            ModeEntry {
+                guid: 0x0230_0000_0000_0014,
+                index: 0x14,
+                name: Some("Assault".into()),
+            },
+            ModeEntry {
+                guid: 0x0230_0000_0000_016B,
+                index: 0x16B,
+                name: Some("Assault".into()),
+            },
+            ModeEntry {
+                guid: 0x0230_0000_0000_0074,
+                index: 0x74,
+                name: None,
+            },
+        ]
+    }
+
+    #[test]
+    fn a_mode_is_named_by_its_index_its_guid_or_its_name() {
+        let modes = mode_fixture();
+        assert_eq!(resolve_mode(&modes, "24").unwrap().index, 0x18);
+        assert_eq!(
+            resolve_mode(&modes, "0x023000000000016b").unwrap().guid,
+            0x0230_0000_0000_016B
+        );
+        assert_eq!(resolve_mode(&modes, "practice range").unwrap().index, 0x18);
+        assert_eq!(
+            resolve_mode(&modes, "  PRACTICERANGE ").unwrap().index,
+            0x18
+        );
+        assert_eq!(resolve_mode(&modes, "116").unwrap().label(), "mode 116");
+    }
+
+    #[test]
+    fn two_modes_on_one_name_are_an_error_naming_both() {
+        let modes = mode_fixture();
+        let message = resolve_mode(&modes, "Assault").unwrap_err().to_string();
+        assert!(message.contains("names 2 modes"), "{message}");
+        assert!(message.contains("0x0230000000000014"), "{message}");
+        assert!(message.contains("0x023000000000016b"), "{message}");
+    }
+
+    #[test]
+    fn an_unknown_mode_is_an_error_not_a_default() {
+        let modes = mode_fixture();
+        for spec in ["Escort", "999", "0x0230000000000999", "not a guid", ""] {
+            let message = resolve_mode(&modes, spec).unwrap_err().to_string();
+            assert!(
+                message.contains("no mode") || message.contains("empty mode"),
+                "{spec:?}: {message}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_applied_hero_describes_itself_without_inventing_a_hero() {
+        assert!(AppliedHero::Unset.describe().contains("no hero"));
+        let runtime = AppliedHero::Runtime(940).describe();
+        assert!(runtime.contains("940"), "{runtime}");
+        assert!(runtime.contains("pick"), "{runtime}");
+        assert!(AppliedHero::Literal(0x02E0_0000_0000_0009)
+            .describe()
+            .contains("0x02e0000000000009"));
     }
 }

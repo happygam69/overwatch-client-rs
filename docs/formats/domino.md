@@ -663,3 +663,46 @@ at `count == 0` the loop runs zero times and `best` stays `-1`).
 
 Open: what the records and key fields *mean* is not read — the unit pins the
 arithmetic, not the vocabulary.
+
+## The node-type registry's visited walk (`0x141c57ba0`) - read and verified
+
+The registry that owns node types (`NodeTypeRegistryLookup`, `0x141c57970`)
+allocates a visited array - one `u32` per 32 node types - and hands it to this
+leaf, which marks the node it starts at and walks the children. It is its own
+callee: the recursion is the client's, and the visited bit is what stops a
+cycle.
+
+```text
+mark(bits, nodes, index):
+    word = bits[index >> 5]                 # a u32 per 32 node types
+    if (word >> (index & 0x1f)) & 1:         # already marked
+        return
+    bits[index >> 5] = word | (1 << (index & 0x1f))
+    node = nodes + index * 0x18              # the record
+    for i in 0 .. node.count:                # the count at +0x08
+        mark(bits, nodes, node.data[i])      # the child index is a BYTE
+```
+
+Three details the shape explains and a decompiler would not:
+
+1. The **child index is a byte** (`movzx r8d, byte ptr [rax + rdi]`), so the
+   walk can only reach the first 256 node types.
+2. The record's stride is `0x18` (`lea rcx, [rax + rax*2]` then `rcx * 8`) and
+   its **data pointer is absolute**, so the port is given the table's base and
+   subtracts it - the same translation one step earlier than the client's
+   dereference.
+3. The `and ecx, 0x1f` is **redundant on x86**: `shr eax, cl` masks the shift
+   amount to five bits anyway. The port keeps the client's own expression, and
+   the widened mask is declared an equivalent mutant for the same reason.
+
+Unit: `fn/NodeTypeMarkVisited` (`ow_sim::domino::mark_visited`) - 264
+differential cases, 100% branch coverage (3/3 sites), 11/11 mutants killed with
+the twelfth declared equivalent (the widened `& 0x1f`, which the release
+build's shift masking makes unobservable). The declared cases reach every
+branch: the empty loop, the loop's exit, the `already marked` exit (a child
+marked before the walk starts), the two-node cycle, the self-child, the nested
+chain and a node at index 100, whose bit lands in the fourth word.
+
+Open: the registry that allocates the visited array and chooses the start node
+(`0x141c57970`) is not ported, and what a node type *means* is not read - the
+unit pins the walk, not the vocabulary.
