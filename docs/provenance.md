@@ -36,8 +36,8 @@ data test that walks through a camera formula does not prove the camera. Only ti
 A proves operation-by-operation equality.
 
 A function with no system tag takes the tier of the crate whose unit cites it
-(`ow-sim`/`ow-engine` A, `ow-tank`/`ow-casc`/`ow-stu` B, `ow-client`/`ow-scene`/
-`ow-render` C); failing that it stays `unclassified`, and **unclassified is never
+(`ow-sim`/`ow-engine` A, `ow-tank`/`ow-casc`/`ow-stu` B, `ow-scene`/`ow-render`
+C); failing that it stays `unclassified`, and **unclassified is never
 counted as done**. The assignment is derived, not stored: `python dev/queue.py
 --assign-tiers` prints the table, so this page and the tool cannot drift apart.
 

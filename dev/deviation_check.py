@@ -3,7 +3,7 @@
     python dev/deviation_check.py            # report
     python dev/deviation_check.py --check    # report and exit non-zero
 
-The rule (`AGENTS.md`): gameplay is 1 to 1 or not implemented. The `FIT-*`
+The rule (`CONTRIBUTING.md`): gameplay is 1 to 1 or not implemented. The `FIT-*`
 ids below are the legacy exceptions that predate the rule. They must be
 removed, and no new one may be introduced: an id in the code that is not in
 the frozen set is a failure even if a ledger row was added for it.
@@ -23,9 +23,8 @@ CODE_SUFFIXES = (".rs", ".wgsl")
 # The only deviations allowed to exist. This set is frozen: removing a row is
 # progress; adding one is a violation of the 1-to-1 rule.
 KNOWN = {
-    "FIT-ANI-02", "FIT-ANI-04", "FIT-ANI-07",
-    "FIT-CAM-03", "FIT-CAM-05", "FIT-CAM-06",
-    "FIT-PRE-01", "FIT-PRE-02",
+    "FIT-ANI-04", "FIT-ANI-07",
+    "FIT-CAM-05", "FIT-CAM-06", "FIT-PRE-01",
 }
 
 

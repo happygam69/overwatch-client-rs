@@ -226,7 +226,7 @@ Those strides are the client's own mesh record strides (`mesh_world`: `VERTEX_LE
 
 So the body is a prebuilt `MeshArrays` in the client's exact layout, in world coordinates, with its BVH already built. **The consumer function is still not read**; the interpretation (a
 world-space triangle mesh swept by the type-3 leaf `0x142caed30`) is the one the data supports, and it is confirmed by the result: sweeping it reproduces the surfaces the render shows, and
-the walk in `ow-client` stands on the map's floors (`ow-tank::collision_level`, `crates/ow-tank/tests/collision_level_real.rs`). Before this, the movement world carried only the per-model
+the verified sweep stands on the map's floors (`ow-tank::collision_level`, `crates/ow-tank/tests/collision_level_real.rs`). Before this, the movement world carried only the per-model
 `STU_537E56E4` holder meshes — the coarse blocking volumes of props (a tower model's collider is 12 triangles) — so most of a map's floors, walls and stairs had no collision at all.
 
 ## 5. What is implemented, and how it is proven

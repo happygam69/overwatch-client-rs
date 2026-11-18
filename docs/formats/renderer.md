@@ -11,8 +11,8 @@ be used on **our own** implementation only. The D3D12 detail is in
 
 This is the map of the client's own renderer, read from the complete
 `Overwatch.exe` image (base `0x140000000`). It is **not** an implementation and
-makes no gameplay claim. The `ow-client` viewer is our own `wgpu` renderer; its
-shading is `FIT-PRE-02` in [`deviations.md`](../deviations.md). The native
+makes no gameplay claim. The retired `ow-client` viewer used our own `wgpu`
+renderer; its shading was viewer-only, never client behaviour. The native
 `ow-render` crate implements **D1-D4 and the D5 clear / draw / viewport /
 render-target handlers**.
 
@@ -773,8 +773,6 @@ cargo test -p ow-render
 cargo run -p ow-render --example d3d11_smoke
 cargo xtask verify
 cargo test --release -p ow-scene --test practice_launch -- --nocapture
-cargo run --release -p ow-client
-cargo run --release -p ow-client -- --renderer d3d11 --d3d11-frames 2
 ```
 
 The smoke path prints the adapter, feature level, flag word, the swap-chain

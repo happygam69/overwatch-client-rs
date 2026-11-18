@@ -21,17 +21,15 @@ read-only. See [CREDITS.md](CREDITS.md).
 
 ```sh
 export OW_INSTALL='E:\Overwatch'           # the folder with .build.info
-cargo run --release -p ow-client           # the practice range; WASD walks
-cargo run --release -p ow-client -- --walk-test       # movement trace + assertions
-cargo run --release -p ow-client -- --shot out.png --width 1280 --height 720
+cargo xtask verify                         # the gate: fmt, doc checks, clippy, lib tests
+cargo test --release --workspace --tests   # the install-reading suites, on their own
 ```
 
-A local Overwatch install is required, and the toolchain is pinned by
-`rust-toolchain.toml`. [`docs/img/range.png`](docs/img/range.png) is this
-project's own render of the range, produced by `--shot`. The client opens the
-range by header name, resolves the scene map through the chunk resolver and draws
-only that chunk set. Without `OW_OWLIB` it launches without a hero and says so;
-`--hero` and `--list-heroes` need it.
+This tree has no launchable client: the `ow-client` viewer was removed. The
+read and verified code lives in the libraries, and the install-reading suites
+need a local Overwatch install. The toolchain is pinned by
+`rust-toolchain.toml`. [`docs/img/range.png`](docs/img/range.png) is a render
+from the retired viewer.
 
 ## What works
 
@@ -43,9 +41,9 @@ divergence, done is `linked`.
 
 | system | state |
 |---|---|
-| practice-range launch: header → variation → scene map → chunk loader | works: 34/34 chunks, 229 models, 872 draws |
-| hero selection: the mode's own roster and the hero it applies | works with `OW_OWLIB`: all 137 mode assets, per-team `m_availableHeroes`, the controller graph's hero rule (87 modes read runtime variable 940, 1 names Winston, 49 set none) |
-| walking on the map's level collider | works: `ow-sim::walk`, swept by the verified type-3 mesh leaf with the client's capsule (`radius 0.5`, height `1.5`) |
+| practice-range resolution: header → variation → scene map → chunk set | read and install-tested: 34/34 chunks, 229 models; 872 draws measured with the retired viewer |
+| hero selection: the mode's own roster and movement rows | read and install-tested with `OW_OWLIB`: all 137 mode assets, per-team `m_availableHeroes`, the controller graph's hero rule (87 modes read runtime variable 940, 1 names Winston, 49 set none) |
+| walking on the map's level collider | verified arithmetic in `ow-sim::walk`, swept by the verified type-3 mesh leaf with the client's capsule (`radius 0.5`, height `1.5`); no live viewer |
 | movement arithmetic: ramp, command, state transform, per-frame velocity law | verified, differential units against the client's bytes |
 | jump and the airborne arc | verified: `ow-sim::jump`, `ow-sim::air` |
 | CASC, STU, entities, weapon graphs, models, textures, maps | read and exercised on the install (tier B) |
@@ -62,7 +60,7 @@ the gaps are [`docs/not-1-to-1.md`](docs/not-1-to-1.md); the queue is
 
 | if you want to… | read |
 |---|---|
-| work on the project | [AGENTS.md](AGENTS.md) — the contract — then [CONTRIBUTING.md](CONTRIBUTING.md) |
+| work on the project | [CONTRIBUTING.md](CONTRIBUTING.md) — the contract |
 | see the docs index | [`docs/README.md`](docs/README.md) |
 | know how evidence and proof work | [`docs/provenance.md`](docs/provenance.md) |
 | port a function | [`docs/port-playbook.md`](docs/port-playbook.md) |
@@ -88,19 +86,13 @@ the gaps are [`docs/not-1-to-1.md`](docs/not-1-to-1.md); the queue is
 
 ```sh
 export OW_INSTALL='E:\Overwatch'                        # folder with .build.info
-export OW_OWLIB='path/to/OWLib'                         # STU class names; hero select needs it
+export OW_OWLIB='path/to/OWLib'                         # STU class names; hero-select tests need it
 export OW_TACTLIB='path/to/TACTLib'                     # older-build manifest key tables
 export OW_SUPPORT_KEYRING='path/to/Overwatch.keyring'   # optional
 
 cargo xtask verify                                      # the gate: fmt, 4 doc checks, clippy, lib tests (~5 s warm)
 cargo test --release --workspace --tests                # the install-reading suites, on their own
 
-cargo run --release -p ow-client -- --list-maps          # headers and variation modes
-cargo run --release -p ow-client -- --list-heroes        # the practice range's roster
-cargo run --release -p ow-client -- --hero tracer        # spawn with a hero from the roster
-cargo run --release -p ow-client -- --walk-column X Z --render-column   # every floor in one column
-cargo run --release -p ow-client -- --tour out --count 4
-cargo run --release -p ow-client -- --renderer d3d11 --d3d11-frames 2  # D1–D4 views + step log
 cargo run -p ow-render --example d3d11_smoke             # D1–D5 smoke: views, step log, resize
 cargo run -p ow-tank --bin look -- --why 0x0790000000000688  # the practice header
 ```
@@ -122,7 +114,6 @@ crates/ow-casc   container: build info, config, keyring, buckets, page cache, BL
 crates/ow-stu    structured data, typed STU reads, class registry
 crates/ow-tank   game semantics: GUIDs, manifests, entities, weapons, graphs, animation, maps
 crates/ow-scene  map geometry from the resolver's chunks and the models they place
-crates/ow-client the one launchable client: renderer, mover, camera
 crates/ow-render native D3D11 backend, stages D1-D5, engine batch records
 crates/ow-sim    verified mover ramp/command, jump/air, the per-frame velocity law, the swept
                  collision query, the wish fan solver, Domino body and camera arithmetic

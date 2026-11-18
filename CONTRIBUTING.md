@@ -2,8 +2,8 @@
 
 This is a clean-room gameplay reconstruction: every claim about the client is
 written down with its evidence, and one command decides whether a change is done.
-Read `AGENTS.md` first — it is the project's working contract and applies to human
-contributors the same as to tooling.
+Start with [`docs/README.md`](docs/README.md) for the docs map; the rules below
+are the working contract for human contributors and tooling alike.
 
 ## The gate
 
@@ -51,7 +51,7 @@ normal ignore list.
 The next thing to work on is `python dev/queue.py --next`; the derived progress
 table is `python dev/queue.py`. `docs/open-questions.md` is the record — one line
 per open question with its next anchor — `docs/systems-coverage.md` owns the
-per-system state, and `AGENTS.md` is the loop a session runs.
+per-system state, and this file is the loop a session runs.
 
 ## Files every change keeps updated
 

@@ -4,8 +4,8 @@
     python dev/frame_check.py             # report only
     python dev/frame_check.py --selftest  # prove the detector detects
 
-Rule 9 of AGENTS.md: an address is `0x140000000 + RVA` in the current image, or
-a function name from `docs/function-names.csv`. This tool enforces it
+One address frame (`docs/ghidra-project.md`): an address is `0x140000000 + RVA`
+in the current image, or a function name from `docs/function-names.csv`. This tool enforces it
 mechanically on the markdown docs (and the name table), with three detectable
 defects:
 

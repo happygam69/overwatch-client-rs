@@ -33,14 +33,13 @@ claim is established and proved is [`provenance.md`](provenance.md).
 - **Combat:** `formats/weapons.md` → `formats/statescript-vars.md` →
   `open-questions.md` (the fire loop is open).
 - **Camera:** `formats/camera.md` → `formats/animation.md` (first person) →
-  `crates/ow-client/src/main.rs`.
+  `crates/ow-sim/src/camera.rs`.
 - **Map/client:** `formats/maps.md` → `formats/chunk-kinds.md` →
   `formats/model.md` → `formats/materials.md` → `formats/texture.md` →
   `crates/ow-scene/src/lib.rs`.
 - **View model:** `formats/animation.md` → `crates/ow-tank/src/blendtree.rs`.
 - **Front end / hero select:** `formats/frontend-pipeline.md` →
-  `formats/statescript-vars.md` → `crates/ow-tank/src/hero_select.rs` →
-  `crates/ow-client/src/hero.rs`.
+  `formats/statescript-vars.md` → `crates/ow-tank/src/hero_select.rs`.
 - **Data:** `formats/casc.md` → `formats/stu.md` → `formats/asset-types.md` →
   `formats/materials.md`.
 

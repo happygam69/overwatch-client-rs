@@ -201,10 +201,7 @@ The client uses the same table on both sides of the upload:
   the only overrides are the depth/video plane ids (renderer formats 131..136 →
   plane views), never an sRGB retag.
 
-So the asset's own DXGI id is the rule: the client neither promotes a linear texture to sRGB nor drops an sRGB one at the view. The viewer carries the predicate through `SceneTexture::srgb`
-and, on the 8-bit path, uploads `Rgba8UnormSrgb` when true and `Rgba8Unorm` when false (`ow-client/src/surface.rs::upload_format`); exact-half formats take the `Rgba16Float` substitution
-below. The 1×1 white slot and the UV checker are viewer-generated and stay sRGB so the grey checker does not shift. The viewer's upload is **not** the client's D3D12 call — it writes RGBA8,
-or `Rgba16Float` for the exact-half formats, through wgpu with no client sampler — but it uploads every decoded subresource (mip levels, array layers) in the client's copy order.
+So the asset's own DXGI id is the rule: the client neither promotes a linear texture to sRGB nor drops an sRGB one at the view. The scene carries the predicate through `SceneTexture::srgb`; the retired viewer's upload chose `Rgba8UnormSrgb` when true and `Rgba8Unorm` when false on the 8-bit path, with the `Rgba16Float` substitution below for exact-half formats. The 1×1 white slot and the UV checker are viewer-generated and stay sRGB so the grey checker does not shift. That upload was **not** the client's D3D12 call — it wrote RGBA8, or `Rgba16Float` for the exact-half formats, through wgpu with no client sampler — but it uploaded every decoded subresource (mip levels, array layers) in the client's copy order.
 
 For the install's material lists the stored bytes used are 30, 73, 76, 79 and 100 (the five non-BGRA ones); the predicate also accepts 0x5C/0x5E, which no sampled material texture uses. The
 material side derives its colour-format test through this mapping instead of keeping a second list.
@@ -227,9 +224,8 @@ object `+0x3c` is non-zero, or when `0x143357d60`'s row has bit `0x20` set and t
 `0x14348f500[pm]` for the default colour SRV too, with special cases only for PM `0x83..0x88`. `0x142e372b0` maps PM 7 to family 0 at 16 bpp, and `0x142e36ec0` sizes each level as `(width *
 16 >> 3) * height`. The copy path is a byte copy: no CPU R16 conversion or format switch was found.
 
-Decoding and the upload resource are the viewer's: BC6H (95/96), R16G16B16A16_FLOAT (10) and R16_FLOAT (54) decode to exact half words, four per pixel in `r, g, b, a` order
-(`Texture::rgba16`), R16_FLOAT padded `(r, 0, 0, 1.0)` (`0x0C000000000009C1`) — a D3D one-channel float view supplies exactly that; no value is rounded or clamped. `ow-client/src/surface.rs`
-uploads those levels as `Rgba16Float` (eight bytes per pixel, 256-byte row pitch) — a **viewer substitution** for DXGI 10/54/95/96, not a claim the client creates that resource; it has the
+Decoding and the upload resource were the retired viewer's: BC6H (95/96), R16G16B16A16_FLOAT (10) and R16_FLOAT (54) decode to exact half words, four per pixel in `r, g, b, a` order
+(`Texture::rgba16`), R16_FLOAT padded `(r, 0, 0, 1.0)` (`0x0C000000000009C1`) — a D3D one-channel float view supplies exactly that; no value is rounded or clamped. The viewer uploaded those levels as `Rgba16Float` (eight bytes per pixel, 256-byte row pitch) — a **viewer substitution** for DXGI 10/54/95/96, not a claim the client creates that resource; it has the
 same four 16-bit float channels and is filterable without an optional feature. R16_UNORM (56) keeps the stored words exactly as well as the rounded 8-bit view, uploaded unchanged as
 `R16Unorm` when the device has `TEXTURE_FORMAT_16BIT_NORM`; absent the feature the uploader keeps the clamped `Rgba8Unorm` view. The single channel is not splatted: the client's D3D view
 returns `(r, 0, 0, 1)` and WebGPU's `R16Unorm` sampling has the same defaults. The staged bytes are tested; **no test performs a live GPU upload or readback**.

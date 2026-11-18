@@ -4,7 +4,6 @@ members = [
     "crates/ow-casc",
     "crates/ow-engine",
     "crates/ow-scene",
-    "crates/ow-client",
     "crates/ow-render",
     "crates/ow-sim",
     "crates/ow-stu",
@@ -33,7 +32,6 @@ needless_range_loop = "allow"
 ow-casc = { path = "crates/ow-casc" }
 ow-engine = { path = "crates/ow-engine" }
 ow-scene = { path = "crates/ow-scene" }
-ow-client = { path = "crates/ow-client" }
 ow-render = { path = "crates/ow-render" }
 ow-sim = { path = "crates/ow-sim" }
 ow-stu = { path = "crates/ow-stu" }

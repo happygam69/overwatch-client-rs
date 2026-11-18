@@ -279,7 +279,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Compare the body's readings against the rendered surfaces at a column:
     // model 0x0334b's roof sits at 10.096/10.373, 0x078c's floors at 30.411 and
     // 31.411, 0x03401's at 30.778/40.123/40.291 (the render column of
-    // `ow-client --walk-column 52.54 10.98 --render-column`).
+    // the retired `ow-client` viewer's `--walk-column 52.54 10.98
+    // --render-column`).
     for (name, base, stride) in [("vec4 @0x40", 0x40usize, 16usize), ("vec3 @0x40", 0x40, 12)] {
         let mut heights = Vec::new();
         let count = (body_end - base) / stride;

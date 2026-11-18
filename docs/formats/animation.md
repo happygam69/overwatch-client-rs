@@ -436,7 +436,7 @@ model); and a **selector animation cannot be finished before the
 reference-skeleton stage is read** (`anim.EnableFinalRetarget`, `FUN_140d41750`'s
 retarget case, and the bone-set asset `0xC76044CD` that names the reference rig).
 Playing an animation clip into a selector today would be a stand-in, and
-`AGENTS.md` forbids adding one.
+the project rules forbid adding one ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 
 ## Open
 
@@ -469,6 +469,6 @@ cargo run -p ow-tank --example bonemap_probe              # the four pinned rigs
 cargo run -p ow-tank --example bonemap_probe -- --all     # every model asset
 ```
 
-`ow-client` is built and draws the resolved practice range; it does not claim the
-client's animation runtime. The paths above remain read or open as marked, not a
-posed-character result.
+The retired `ow-client` viewer drew the resolved practice range; it never claimed
+the client's animation runtime. The paths above remain read or open as marked,
+not a posed-character result.

@@ -144,4 +144,4 @@ The clean import is created directly as project `owmod_clean` with program
 `Overwatch.exe` (import the copied file under that name, so no rename is needed).
 Keep `owmod` as the pre-clean backup for comparison; `owmod_clean` is the working
 ground truth — open it in the GUI and save. `docs/ghidra-project.md`,
-`docs/tools.md` and `AGENTS.md` point at `dev/ghidra_run/owmod_clean`.
+`docs/tools.md` and `docs/ghidra-project.md` point at `dev/ghidra_run/owmod_clean`.

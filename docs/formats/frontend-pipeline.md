@@ -354,31 +354,16 @@ Tests: `crates/ow-tank/tests/hero_select_real.rs` reads the whole roster of
 four modes, checks every playable hero's name, marker and mover row, and pins
 Tracer at 6.0 m/s plus the Training Bot as a named non-playable hero.
 
-### The viewer's select stage (`ow-client`, 2026-11-14)
+### The viewer's select stage (retired 2026-11-18)
 
 The client's pick is a page value and nothing in the image turns it into a
-spawned character (section 4b). `ow-client` therefore adds a **declared viewer
-default**, in the same class as its spawn volume:
-
-- `--list-heroes` prints the practice mode's roster: the mode's own pool, the
-  playable marker's filter, each hero's name and forward speed.
-- On a live launch with a terminal and no `--hero`, the roster is printed and
-  one line is read: a hero name (case, spaces and punctuation folded, so
-  `D.Va` and `DVA` match), an asset index, or empty for no hero.
-  `--hero <name|index>` names the pick directly; `--no-hero` skips the prompt;
-  a name or index outside the mode's roster is an error, never a default.
-- The read consequences are applied: the scene places the picked hero's **own
-  first-person model and weapons** (the hero asset's view-model entity, via
-  the scene's `--hero <index> --view-model --first-person`), the walk's wish
-  magnitude is the hero's forward base speed, and the fall clamp is the hero's
-  terminal fall. The view model is re-placed at the camera's own transform
-  every frame (the unit test
-  `camera_tests::the_view_model_frame_is_the_camera_frame_at_every_pose`
-  pins that frame), and its weapons by the FP skin's bind-pose bone frame.
-  The client's first-person **animation** is not read, so the arms are drawn
-  in bind pose (`FIT-ANI-02`/`FIT-CAM-06` still apply to the framing).
-- The pick itself is not claimed: what the client does with the hero id after
-  the spawn, and what writes runtime variable 940, remain open.
+spawned character (section 4b). The former `ow-client` viewer applied the read
+roster as a **declared viewer default**: it listed the practice mode's heroes,
+took a name or asset index at launch, and used that hero's forward speed and
+fall clamp. The crate was removed; the details are in
+[`archive/hero-plan-2026-11-21.md`](archive/hero-plan-2026-11-21.md). The
+client's own pick, what writes runtime variable 940 and the spawn write remain
+open.
 
 ## 5. Stage verdicts
 
@@ -387,7 +372,7 @@ default**, in the same class as its spawn volume:
 | menu shell | CEF page + callback table (`0x142ec6cb0`, names at `0x143616040`) + the 50-type router `0x142ed1be0` | **contract read in full.** No native menu behaviour to port; the page ships in the install. `start_url` producer **open** |
 | mode selector | UI + bnet gateway protos (`0x143146e60`) + lobby systems; the mode's data contract is `CustomGame.proto` | **out of scope as network** (`systems-coverage.md`); the *schema* is read, the lobby protocol is not, the client-side consumer of `CGGameRuleset` is **open** |
 | practice range (map load) | `0x14054fbe0` -> `0x14055a0f0` -> `0x14055abc0` / `0x14055a8c0` | **sequence read**, entry body read and documented; the two follow-up bodies read only by their callees, tail obfuscated, so **partly open** |
-| character selector | the roster is the mode's `m_team[]`.`m_availableHeroes` (`0x59C86C8D`): empty marker (`0xD1DC7C55`) = every hero, whitelist (`0x3C14F504`/`0xC45DE560`, `m_heroes` `0x056D3E39`) = those heroes; the hero asset names itself (`m_0EDCE350`, type `0x07C`), marks itself playable (`m_64DC571F`) and carries its movement row through `m_gameplayEntity`; the mode applies the hero through `STUStatescriptStateHero` (`0x91428992`) from runtime variable `940` | **roster, names, marker and movement row read and tested** (`ow_tank::hero_select`, `ow_tank::entity::MoverRow`, `ow_tank::graph::hero_states_of`); the viewer stage is `ow-client --hero`/prompt; what writes variable 940 is **open** |
+| character selector | the roster is the mode's `m_team[]`.`m_availableHeroes` (`0x59C86C8D`): empty marker (`0xD1DC7C55`) = every hero, whitelist (`0x3C14F504`/`0xC45DE560`, `m_heroes` `0x056D3E39`) = those heroes; the hero asset names itself (`m_0EDCE350`, type `0x07C`), marks itself playable (`m_64DC571F`) and carries its movement row through `m_gameplayEntity`; the mode applies the hero through `STUStatescriptStateHero` (`0x91428992`) from runtime variable `940` | **roster, names, marker and movement row read and tested** (`ow_tank::hero_select`, `ow_tank::entity::MoverRow`, `ow_tank::graph::hero_states_of`); the former viewer's select stage is retired; what writes variable 940 is **open** |
 | character spawn | `GetPlayerComponentByIndex 0x14214dcc0` + the hero->entity path (row 16) + the map's start position | **open** on the position/hero producer; the *entities* and the *movement* halves are read and implemented |
 
 ## 6. What is still open
@@ -402,8 +387,8 @@ default**, in the same class as its spawn volume:
 3. The write side of the player component array - who sets a player's position
    and hero - is not found. The accessor is inlined at 640 sites, so caller
    filtering cannot find it; the work is a store census.
-4. The character selector's rules are read as data (section 4a) and `ow-client`
-   applies them as a declared viewer default; the **pick** itself is still a page
+4. The character selector's rules are read as data (section 4a); the retired
+   viewer applied them as a declared default, never the client's; the **pick** itself is still a page
    value and the write that turns it into a spawned character is not found. The
    UI is still not faked.
 
@@ -441,6 +426,6 @@ default**, in the same class as its spawn volume:
    hero), starting from store sites rather than calls.
 4. The selector's roster, names, playable marker and movement rows are read
    (sections 4a/4c, `ow_tank::hero_select`, `ow_tank::entity::MoverRow`), and
-   `ow-client` applies them as a declared viewer default. What is left is the
+   the retired viewer applied them as a declared default. What is left is the
    component's consumer, the page pick's binding (variable 940's writer), and
    the spawn write.

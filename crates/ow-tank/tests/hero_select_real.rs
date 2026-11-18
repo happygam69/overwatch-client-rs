@@ -566,7 +566,7 @@ fn every_hero_declares_step_limits() {
 /// offset mapping is proved separately by the terminal fall
 /// (`+0xec` -> `body+0x614`, which `ApplyStateModifiers` reads).
 ///
-/// The value is **not consumed** by `ow-client`: the per-frame resolve of that
+/// The value is **not consumed** by the verified layer: the per-frame resolve of that
 /// vector is unread, so there is no arc to put it in. This test only pins that
 /// the install supplies the field for every playable hero.
 #[test]
