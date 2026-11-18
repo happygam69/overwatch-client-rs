@@ -8,8 +8,11 @@
 //! unread, so consumers must treat the numbers as data and the mapping as
 //! open (`docs/deviations.md`).
 //!
-//! This module only parses the component. The viewer exposes the mapping as
-//! explicit flags (`--fp-fov`, `--fp-eye`) until the consumer is read.
+//! This module only parses the component. Nothing here consumes it yet: there
+//! is no flag that exposes the mapping, because which scalar drives which FP
+//! value is not read (`docs/formats/camera.md` - `UpdateFirstPersonCameraPose`
+//! `0x140997b90` and `ApplyFirstPersonCamera` `0x14096c5b0` read the FP camera
+//! from the animation node, not from this component).
 
 use ow_stu::types::{ClassRegistry, DefaultValue, Prim, TypedField, Value};
 

@@ -135,7 +135,7 @@ class Index:
         hops from an import.
         """
         from capstone import CS_ARCH_X86, CS_MODE_64, Cs
-        from capstone.x86 import X86_OP_IMM, X86_OP_MEM
+        from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
 
         size = self.size.get(fn) or 0
         if not size:
@@ -187,12 +187,24 @@ class Index:
                     return verdict, f"via {BASE + r:#x}: {why}"
                 continue
             if op.type == X86_OP_MEM and not op.mem.base:
-                return "blocked", f"register call at {ins.address:#x}"
+                return "blocked", f"indirect call [disp] at {ins.address:#x}"
             if op.type == X86_OP_MEM:
                 base = ins.reg_name(op.mem.base)
                 if base == "rip":
                     return "blocked", f"import thunk at {ins.address:#x}"
                 return "blocked", f"virtual slot [{base}+{op.mem.disp:#x}] at {ins.address:#x}"
+            if op.type == X86_OP_REG:
+                # `call rax`: the target is whatever the register held. Its last
+                # write decides whether the site is resolvable - a `lea`/`mov`
+                # constant resolves it, a load from an image slot resolves it
+                # through that slot's writer (the walk `_add_slot_resolution`
+                # does for the hot-patch guard), a copy from a parameter does
+                # not. Labelled apart from the opaque case so the class can be
+                # counted; measured 2026-11-20, 1 site per 200 candidates in the
+                # queue window is this shape.
+                return "blocked", (
+                    f"indirect call {ins.reg_name(op.reg)} at {ins.address:#x}"
+                )
             return "blocked", f"unclassified call at {ins.address:#x}"
         return "ok", ""
 

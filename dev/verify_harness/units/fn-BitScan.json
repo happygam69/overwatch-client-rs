@@ -1,0 +1,58 @@
+{
+ "id": "fn/BitScan",
+ "title": "the bit-array scan: the first set (or clear) bit, 0x141b621a0",
+ "address": {
+  "v2b": "0x7ff7c68821a0"
+ },
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "entry": "bit_scan",
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "args": [
+  {
+   "name": "object",
+   "kind": "ptr",
+   "ptr_len": 16
+  },
+  {
+   "name": "want_set",
+   "kind": "u64"
+  },
+  {
+   "name": "words",
+   "kind": "ptr",
+   "ptr_len": 16
+  }
+ ],
+ "returns": "u64",
+ "argFactory": "bit_scan_fixture",
+ "options": {
+  "iterations": 240,
+  "coverageThreshold": 100,
+  "mutationCount": 12,
+  "mutationKillRate": 1.0,
+  "seed": 3311,
+  "coverageWindow": 201,
+  "unreachableBranches": [
+   {
+    "site": "0x7ff7c68821f3",
+    "edge": "0x7ff7c68821f5",
+    "why": "`bsf r9d, ecx` leaves a result in 0..31, so the client's `cmp r9d, -1` can never be equal: the JNE is always taken and the fall-through (the next word) is dead. This is the client's own dead test, kept in the port as the client's flow."
+   },
+   {
+    "site": "0x7ff7c6882227",
+    "edge": "0x7ff7c6882254",
+    "why": "the same `bsf` result reaches the tail's `cmp ecx, -1`, and `bsf` answers 0..31, so the client's `je` to the `-1` return is never taken."
+   }
+  ]
+ },
+ "notes": [
+  "Read from the body: the object is 16 bytes - the word array's pointer at `+0x00`, the number of valid bits at `+0x08` and the enabled flag at `+0x0c` - and the second argument's low byte (`dl`) says which bit the scan wants: non-zero finds the first SET bit, zero the first CLEAR bit.",
+  "The client's own flow: `if (obj[0x0c] == 0) return -1;` then `mask = dl ? 0 : ~0u32`, `full = ((count + 0x1f) >> 5) - 1`, and a loop over words `0..full` that xors each word with the mask and stops at the first non-zero word with `word * 32 + bsf(x)`. The last word is read separately and masked with `~0u32 >> (0x1f - ((count - 1) & 0x1f))`, so the bits past the count never answer.",
+  "Three quirks the port reproduces and the fixture pins: the mask is an XOR and not a test, so a clear-bit scan is the same code with `~0`; only the LAST word is masked to the count; and a count of zero still reads `array[0]` (the client's `full` is -1, the loop is skipped, and the tail masks with all 32 bits), so an empty array answers a bit index.",
+  "The two `cmp r9d, -1` tests are dead in the client (`bsf` answers 0..31); they are declared unreachable rather than ported as behaviour, and the port's flow is the client's.",
+  "Compared channels: the return value and the two pointees. The client only reads the object and the array, so a candidate that wrote either would diverge.",
+  "The fixture puts the words at `ARENA + 0` and the object at `ARENA + 0x2000`, and the object's `+0x00` names the words with the arena address the oracle maps - the same plumbing `fn/BuildBvh` uses for its node array."
+ ]
+}

@@ -1,6 +1,14 @@
 //! The archive page cache on real stored records.
 //!
-//! proof-covers: 0x1424f48d0 0x1424fcd20
+//! proof-covers: 0x1424f48d0 0x1424fcd20 0x1424faa20 0x1424fa440 0x1424fa540
+//! proof-covers: 0x1424f9bf0 0x1424fb1c0 0x1424f8790
+//!
+//! The ports the read path is made of: `pagecache::Plan::new` is the client's
+//! `PageReadPlan` (`0x1424faa20`), `PageCache::slot_find` is `PageSlotFind`
+//! (`0x1424fa440`), `PageCache::load_fragment` is `PageLoad` (`0x1424fa540`),
+//! `PageCache::load` is `PageSlotPublish` (`0x1424f9bf0`), `PageCache::read` is
+//! `PageCacheRead` (`0x1424fb1c0`) and `PageCache::new` leaves the slots as
+//! `PageCacheInit` (`0x1424f8790`) leaves them.
 //!
 //! `DynamicContainerRead` (`0x1424f48d0`) asks the key state for
 //! `(0x1e, size - 0x1e)` and passes the resolved absolute range to

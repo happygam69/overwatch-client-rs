@@ -1,0 +1,48 @@
+{
+ "id": "fn/ZeroFill",
+ "title": "the two-step zero fill: len & ~3 bytes then len & 3, 0x141c23430",
+ "address": {
+  "v2b": "0x7ff7c6943430"
+ },
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "entry": "zero_fill",
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "args": [
+  {
+   "name": "dst",
+   "kind": "ptr"
+  },
+  {
+   "name": "len",
+   "kind": "u64"
+  }
+ ],
+ "returns": "void",
+ "argFactory": "zero_fill_fixture",
+ "notes": [
+  "Read from the body: `edi = edx & 3`; `eax = edx >> 2`; `rsi = rcx`; if `eax != 0` then `rbx = rax*4`, `r8 = rbx & ~3`, `rdx = 0`, `call memset` with `rcx = rsi`, and `rcx = rbx + rsi`; then if `edi != 0`, `r8d = edi`, `rdx = 0`, `call memset`; `rax = rsi`. The length is 32-bit: the shift is `shr eax, 2` on the low half of `rdx`.",
+  "So the two steps are `len & ~3` bytes and then the low two bits, with the second call's pointer at `dst + head` - not the same argument twice. `head + tail == len`, so the pair writes exactly `len` bytes.",
+  "The client returns `dst` in `rax`; a pointer return cannot be compared across the two address frames, so the return channel is void and the destination pointee carries the result - including the bytes past `len`, which must be untouched.",
+  "`0x142efe950` is the client's own `memset` (a jump table at `0x143619530` relative to the image base); the oracle executes it, and the port is `slice::fill` with the same lengths. The callee's internals are not the unit's claim.",
+  "The candidate is crates/ow-sim/src/mem.rs (zero_fill), called through the probe's zero_fill entry.",
+  "**Fixture, not the generator**: the lengths have to straddle the `len & 3` boundary, and the pointee must stay inside the declared buffer so the second step's `dst + head` is a representable slice.",
+  "The CRT `memset` at 0x142efe950 reads a jump table at image base + 0x3619530 for lengths up to 15 and a 32-byte constant at 0x7ff7c87e5f90; those reads are the callee's, not the port's, so they are declared as allowed image reads rather than reimplemented."
+ ],
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71049,
+  "allowedImageReads": [
+   "0x7ff7c8339530-0x7ff7c83395d7",
+   "0x7ff7c87e5f90-0x7ff7c87e5faf"
+  ]
+ },
+ "acknowledgedGaps": [
+  "What the caller zeroes is not read: the unit pins the two-step fill and the return.",
+  "The callee `0x142efe950` is executed by the oracle but not ported - this crate does not reimplement the client's CRT."
+ ]
+}

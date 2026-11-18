@@ -1,0 +1,52 @@
+{
+  "id": "fn/ShapeBoxBounds",
+  "title": "tier-2 shipped code: a box's two corners as an AABB in a matrix frame, 0x142ccf460",
+  "address": {
+    "v2b": "0x7ff7c79ef460"
+  },
+  "image": "dev/data/offline_recover/module_offline.bin",
+  "entry": "shape_box_bounds",
+  "candidateLoader": "cargo",
+  "candidateCrate": "ow-sim",
+  "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+  "args": [
+    {
+      "name": "corners",
+      "kind": "ptr",
+      "ptr_len": 48
+    },
+    {
+      "name": "out",
+      "kind": "ptr",
+      "ptr_len": 32
+    },
+    {
+      "name": "matrix",
+      "kind": "ptr",
+      "ptr_len": 64
+    }
+  ],
+  "returns": "void",
+  "argFactory": "shape_box_bounds_fixture",
+  "options": {
+    "iterations": 200,
+    "coverageThreshold": 0,
+    "mutationCount": 10,
+    "mutationKillRate": 1.0,
+    "seed": 90211,
+    "coverageWindow": 130
+  },
+  "notes": [
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-sim/src/aabb.rs (shape_box_bounds), called through the probe's shape_box_bounds entry.",
+    "Read from the body, not the C: the record's corners at +0x10 and +0x20 are each transformed as ((c.x*m0 + t) + c.y*m1) + c.z*m2 (mulps on the shufps 0x00/0x55/0xaa broadcasts, addps [r8+0x30] at 0x142ccf48f before the y and z terms), then minps/maxps pick the pair's low and high corners into [rdx] and [rdx+0x10].",
+    "The picks are the instruction's, not f32::min/f32::max: minps/maxps keep the *second* operand when the compare is false, so a tie (including -0.0 against +0.0) yields the second corner. The Rust keeps that as `if a < b { a } else { b }`.",
+    "The body reads no image data and no global: it is its three arguments only, which is why no allowedImageReads are declared.",
+    "coverageThreshold is 0 because the body has no conditional branch. Every byte of the 32-byte output and both input buffers are compared.",
+    "NaN inputs are excluded: where two NaNs meet the emulator clears the sign of the one it returns while minps/maxps keep the destination's, so the two engines are not comparable there (same measurement as fn/SegmentAabbTransform)."
+  ],
+  "acknowledgedGaps": [
+    "The client returns its second argument in rax (mov rax, rdx at 0x142ccf468, never overwritten). The Rust entry returns nothing and the harness compares the output buffer; a pointer return cannot be compared across the two address frames.",
+    "What the caller at 0x142cb9030 does with the corners is only partly read: it is ShapeBoundsDispatch, which selects a shape record by type. The record's own header (slots 0..4 of the input) is never read here, so its meaning is open at this function.",
+    "A NaN operand pair cannot be compared across the two engines (see the notes); a NaN reaching this function is already a broken transform, so no gameplay path depends on the sign."
+  ]
+}

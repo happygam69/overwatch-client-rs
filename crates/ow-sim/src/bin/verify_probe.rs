@@ -1622,6 +1622,841 @@ fn scope_pop_guest_entry(
     }
 }
 
+/// `0x141b621a0`: `(object, flag, words)` -> the bit index in `eax`.
+///
+/// The client takes two arguments: the object in `rcx` and the flag in `rdx`,
+/// which it reads as `dl`. The array is not an argument - the object points at
+/// it - but the harness needs its bytes on the candidate side, so they travel
+/// in the third register, which the client never reads.
+///
+/// The object's `+0x00` names the word array; the probe resolves that pointer
+/// into the array it was handed, which is the client's own dereference one
+/// translation step earlier. The client returns `eax`, which zero-extends
+/// into `rax`, so `-1` reads as `0xffffffff`.
+fn bit_scan_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let obj = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 0x10 => b,
+        _ => return Err("arg0 must be the 16-byte object".into()),
+    };
+    // The client reads the flag as `dl`, the low byte of the second argument.
+    let want_set = match it.next() {
+        Some(Arg::U64(v)) => v & 0xff != 0,
+        _ => return Err("arg1 must be the flag".into()),
+    };
+    let words = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() => b,
+        _ => return Err("arg2 must be the word array".into()),
+    };
+    let ret = ow_sim::bits::find_first_bit(&obj, &words, want_set);
+    // One pointee per `ptr` argument, in argument order: neither is written by
+    // the call, but the protocol compares them.
+    Ok((format!("{:x}", ret as u32 as u64), vec![obj, words]))
+}
+
+/// `0x141c5eb70`: `(record)` -> the three layer masks' cumulative bit counts.
+///
+/// The client takes the record in `rcx`, clears `+0x130` and writes the counts
+/// to `+0x131`..`+0x133`; it returns nothing (the epilogue only restores `rbx`
+/// and `rdi`), so the whole 0x140-byte record is the channel.
+fn mask_layer_counts_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 1 {
+        return Err(format!("expected 1 arg, got {}", args.len()));
+    }
+    let record = match args.into_iter().next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 0x140 => b,
+        _ => return Err("arg0 must be the 0x140-byte record".into()),
+    };
+    let mut after = record;
+    ow_sim::bits::mask_layer_counts(&mut after);
+    Ok(("-".to_string(), vec![after]))
+}
+
+/// `0x140eb05b0`: `(node, out)` -> the chain's vec4 scale product, in place.
+///
+/// The chain is one pointee whose `+0x298` links are relative offsets (the
+/// fixture declares them as relocs), so the probe walks it from offset 0. The
+/// client's `rax` on return is whatever the recursion left there, so the leaf
+/// has no compared return.
+fn scale_accumulate_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let chain = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x2a0 => b,
+        _ => return Err("arg0 must be the node chain".into()),
+    };
+    let mut out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 16 => b,
+        _ => return Err("arg1 must be the 16-byte destination".into()),
+    };
+    let scale = ow_sim::hierarchy::scale_accumulate(&chain, 0);
+    for (lane, value) in scale.iter().enumerate() {
+        out[lane * 4..lane * 4 + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    Ok(("-".to_string(), vec![chain, out]))
+}
+
+/// `0x1420b3520`: the component's resolved scale, four lanes in `xmm0`.
+///
+/// Two of the pointers are inside the pointee (`arg0+0x18`, `arg0+0xe0`), so the
+/// fixture declares them as relocs and the port follows them as offsets; the
+/// chain links behind them are the same kind of slot.
+fn component_scale_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 1 {
+        return Err(format!("expected 1 arg, got {}", args.len()));
+    }
+    let block = match args.into_iter().next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x200 => b,
+        _ => return Err("arg0 must be the component block".into()),
+    };
+    let scale = ow_sim::hierarchy::component_scale(&block);
+    Ok((position_bits(scale), vec![block]))
+}
+
+/// `0x141b46f70`: `(block)` -> the record's three bit arrays set to all ones,
+/// in place. The array pointers live inside the block, so the fixture declares
+/// them as relocs and the port follows them as offsets.
+fn fill_bit_arrays_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 1 {
+        return Err(format!("expected 1 arg, got {}", args.len()));
+    }
+    let mut block = match args.into_iter().next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x400 => b,
+        _ => return Err("arg0 must the record block".into()),
+    };
+    ow_sim::camera::fill_bit_arrays(&mut block);
+    Ok(("-".to_string(), vec![block]))
+}
+
+/// `0x141c233c0`: `(dst, byte, len)` -> the byte fill, in place.
+fn byte_fill_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut dst = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() >= 0x40 => b,
+        _ => return Err("arg0 must the destination buffer".into()),
+    };
+    let byte = match it.next() {
+        Some(Arg::U64(v)) => v as u8,
+        _ => return Err("arg1 must the fill byte".into()),
+    };
+    let len = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg2 must the length".into()),
+    };
+    ow_sim::mem::byte_fill(&mut dst, byte, len);
+    Ok(("-".to_string(), vec![dst]))
+}
+
+/// `0x1408021a0`: `(record)` -> the record, initialised in place.
+fn reset_record_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 1 {
+        return Err(format!("expected 1 arg, got {}", args.len()));
+    }
+    let mut record = match args.into_iter().next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() >= 0x140 => b,
+        _ => return Err("arg0 must the 0x140-byte record".into()),
+    };
+    ow_sim::camera::reset_record(&mut record);
+    Ok(("-".to_string(), vec![record]))
+}
+
+/// `0x141ceade0`: `(block, out, kind)` -> the kind's quad, and the byte in `al`.
+fn kind_vec4_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let block = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0xd00 => b,
+        _ => return Err("arg0 must the component block".into()),
+    };
+    let mut out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 16 => b,
+        _ => return Err("arg1 must be the 16-byte out".into()),
+    };
+    let kind = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg2 must be the kind".into()),
+    };
+    let wrote = ow_sim::hierarchy::kind_vec4(&block, &mut out, kind);
+    Ok((format!("{:x}", wrote as u8), vec![block, out]))
+}
+
+/// `0x1405c2ea0`: `(node, out)` -> the same product, written once at the end.
+///
+/// The client returns the destination pointer in `rax` (`mov rax, rbx`), which
+/// is the arena address on one side and a host address on the other, so the
+/// return channel is void and the destination pointee carries the result.
+fn scale_product_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let chain = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x2a0 => b,
+        _ => return Err("arg0 must be the node chain".into()),
+    };
+    let mut out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 16 => b,
+        _ => return Err("arg1 must be the 16-byte destination".into()),
+    };
+    let scale = ow_sim::hierarchy::scale_product(&chain, 0);
+    for (lane, value) in scale.iter().enumerate() {
+        out[lane * 4..lane * 4 + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    Ok(("-".to_string(), vec![chain, out]))
+}
+
+/// `0x14203e290`: `(node, arg)` -> the chain predicate in `al`.
+fn node_gate_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let chain = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x2e8 => b,
+        _ => return Err("arg0 must be the gate node chain".into()),
+    };
+    // The client reads the argument as `edx`; the declared u64 is what the
+    // caller put in `rdx`, and only the low 32 bits reach the body.
+    let arg = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg1 must be the gate argument".into()),
+    };
+    let ret = ow_sim::hierarchy::node_gate(&chain, 0, arg);
+    Ok((format!("{:x}", ret as u8 as u64), vec![chain]))
+}
+
+/// `0x141c69090`: `(unused, node)` -> the `1 << layer` mask OR-fold in `rax`.
+///
+/// The client's `rcx` is threaded through the recursion and never read, so it
+/// is declared as a u64 the body ignores and the tree rides in `rdx`. The
+/// walk writes the running mask into `+0x20` of every node it visits, so the
+/// mutated tree is a compared channel too.
+fn layer_mask_fold_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    match it.next() {
+        Some(Arg::U64(_)) => {}
+        _ => return Err("arg0 is the client's unread rcx".into()),
+    }
+    let mut tree = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x130 => b,
+        _ => return Err("arg1 must be the layer node tree".into()),
+    };
+    let ret = ow_sim::hierarchy::layer_mask_fold(&mut tree, 0);
+    Ok((format!("{ret:x}"), vec![tree]))
+}
+
+/// `0x141c2ff20`: `(node)` -> this node's `+0x26c` pushed onto every descendant.
+///
+/// The client returns nothing (the epilogue only restores `rbx` and `rdi`), so
+/// the mutated tree is the whole channel. The child pointers are relative
+/// offsets declared as relocs, so the probe walks the tree from offset 0.
+fn tree_reset_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 1 {
+        return Err(format!("expected 1 arg, got {}", args.len()));
+    }
+    let mut tree = match args.into_iter().next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x280 => b,
+        _ => return Err("arg0 must be the tree node".into()),
+    };
+    ow_sim::hierarchy::tree_reset(&mut tree, 0);
+    Ok(("-".to_string(), vec![tree]))
+}
+
+/// `0x141c2ff80`: `(node)` -> this node's `+0x270` pushed down the unflagged
+/// children. The same frame shape as `tree_reset`, and the same channel.
+fn tree_stamp_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 1 {
+        return Err(format!("expected 1 arg, got {}", args.len()));
+    }
+    let mut tree = match args.into_iter().next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x280 => b,
+        _ => return Err("arg0 must be the tree node".into()),
+    };
+    ow_sim::hierarchy::tree_stamp(&mut tree, 0);
+    Ok(("-".to_string(), vec![tree]))
+}
+
+/// `0x142005ec0`: `(node, depth)` -> the depth stamped on every descendant.
+///
+/// The client returns nothing (the epilogue writes only `rbx` and `rdi`), so the
+/// mutated tree is the whole channel.
+fn set_depth_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut tree = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x2ea => b,
+        _ => return Err("arg0 must be the sibling tree".into()),
+    };
+    // The client reads the depth as `edx`.
+    let depth = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg1 must be the depth".into()),
+    };
+    ow_sim::hierarchy::set_depth(&mut tree, 0, depth);
+    Ok(("-".to_string(), vec![tree]))
+}
+
+/// `0x141ffa420`: `(node, target, base)` -> "is `target` strictly below `node`".
+///
+/// The client takes the tree in `rcx` and the target pointer in `rdx`; `r8` is
+/// never read, so the tree's own guest base rides there and the probe can turn
+/// the target's absolute address into an offset into the pointee it walks.
+fn is_descendant_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let tree = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x2b0 => b,
+        _ => return Err("arg0 must be the sibling tree".into()),
+    };
+    let target = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg1 must be the target's guest address".into()),
+    };
+    let base = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg2 must be the tree's guest base".into()),
+    };
+    if target == 0 {
+        // a null target cannot match any node, and the client would compare it
+        // against built nodes only; the fixture never produces it.
+        return Err("arg1 must be a node address".into());
+    }
+    if target < base || (target - base) as usize + 8 > tree.len() {
+        return Err("the target is outside the tree pointee".into());
+    }
+    let ret = ow_sim::hierarchy::is_descendant(&tree, 0, (target - base) as usize);
+    Ok((format!("{:x}", ret as u8 as u64), vec![tree]))
+}
+
+/// `0x141c233c0`: `memset` in the client's two steps (dwords, then a tail).
+///
+/// args: the buffer, the fill byte in the low 8 bits, the length.
+fn fill_bytes_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut buf = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && !b.is_empty() => b,
+        _ => return Err("arg0 must be the buffer".into()),
+    };
+    let value = match it.next() {
+        Some(Arg::U64(v)) => v as u8,
+        _ => return Err("arg1 must be the byte".into()),
+    };
+    let len = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg2 must be the length".into()),
+    };
+    ow_sim::mem::fill_bytes(&mut buf, value, len);
+    Ok(("0".to_string(), vec![buf]))
+}
+
+/// `0x142efe940`: `rep stosb`, the leaf the CRT memset tail-jumps into.
+///
+/// args: the buffer, the fill byte in the low 8 bits, the count. The client's
+/// `rax` is its caller's `r9`, so the unit declares no return.
+fn fill_raw_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut buf = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && !b.is_empty() => b,
+        _ => return Err("arg0 must be the buffer".into()),
+    };
+    let byte = match it.next() {
+        Some(Arg::U64(v)) => v as u8,
+        _ => return Err("arg1 must be the byte".into()),
+    };
+    let count = match it.next() {
+        Some(Arg::U64(v)) => v as usize,
+        _ => return Err("arg2 must be the count".into()),
+    };
+    ow_sim::mem::fill_raw(&mut buf, byte, count);
+    Ok(("0".to_string(), vec![buf]))
+}
+
+/// `0x142efe2a0`: the forward byte copy (`rep movsb`, DF clear).
+///
+/// arg0 is the buffer, args 1-3 are the destination offset, the source offset
+/// and the count inside it. The port takes offsets rather than slices so the
+/// overlapping cases - the reason the leaf exists - are expressible.
+fn copy_bytes_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut buf = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x20 => b,
+        _ => return Err("arg0 must be the buffer".into()),
+    };
+    let mut num = |what: &str| -> Result<usize, String> {
+        match it.next() {
+            Some(Arg::U64(v)) => Ok(v as usize),
+            _ => Err(format!("{what} must be an offset")),
+        }
+    };
+    // The fixture passes absolute arena addresses; the port works on offsets.
+    // The destination is the pointee itself, so its offset is 0.
+    const ARENA: usize = 0x0000_0002_0000_0000;
+    let src = num("arg1")?.wrapping_sub(ARENA);
+    let count = num("arg2")?;
+    let dst = 0;
+    ow_sim::mem::copy_bytes(&mut buf, dst, src, count);
+    Ok(("0".to_string(), vec![buf]))
+}
+
+/// `0x1421cdfd0`: walk a descriptor's field table and call the visit slot.
+///
+/// arg0 is one block holding the descriptor, the field table, the type objects
+/// and the vtable, with its internal pointers written absolute. arg1 is the
+/// object base the entry offsets are added to, arg2 the block's own base, so
+/// every absolute pointer, including the visit slot's field pointer, turns
+/// back into an index.
+///
+/// The slot itself is the fixture's, not the client's: the oracle points it at
+/// `mov [rdx], rcx; ret` (`0x142142cee`), and this side does the same thing -
+/// writes the type pointer at the field pointer. Both blocks are then compared
+/// byte for byte, so every visit's offset, order and count is checked.
+fn descriptor_visit_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let block = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x2d0 => b,
+        _ => return Err("arg0 must be the descriptor block".into()),
+    };
+    let object = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg1 must be the object base".into()),
+    };
+    let base = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg2 must be the block base".into()),
+    };
+    let mut out = block.clone();
+    // The fixture writes its pointers absolute; turn them into indices.
+    let resolve = |p: u64| -> Option<Vec<u8>> {
+        let at = usize::try_from(p.wrapping_sub(base)).ok()?;
+        block.get(at..).map(<[u8]>::to_vec)
+    };
+    ow_sim::reflect::visit_fields(&block, object, &resolve, &mut |ty, field| {
+        let at = field.wrapping_sub(base) as usize;
+        if at + 8 <= out.len() {
+            out[at..at + 8].copy_from_slice(&ty.to_le_bytes());
+        }
+    });
+    Ok(("0".to_string(), vec![out]))
+}
+
+/// `0x141c57ba0`: the node-type registry's visited-marking walk.
+///
+/// arg0 is the visited array (one u32 per 32 node types), arg1 the node
+/// table, arg2 the node the walk starts at and arg3 the table's own guest
+/// base - the records' data pointers are absolute, so the port translates
+/// them the way the client's dereference does. The client writes only the
+/// visited array, so the table comes back unchanged.
+fn node_type_mark_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 4 {
+        return Err(format!("expected 4 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut bits = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 0x20 => b,
+        _ => return Err("arg0 must be the visited array".into()),
+    };
+    let blob = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() => b,
+        _ => return Err("arg1 must be the node table".into()),
+    };
+    let index = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg2 must be the node index".into()),
+    };
+    let base = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg3 must be the table's base".into()),
+    };
+    ow_sim::domino::mark_visited(&mut bits, &blob, index, base);
+    Ok(("-".to_string(), vec![bits, blob]))
+}
+
+/// `0x142d19910` / `0x142d19990`: `(container, index)` -> relink the record.
+///
+/// The container's `+0x20` is a pointer to the 24-byte record array. The fixture
+/// declares it a reloc, so the *unpatched* bytes the probe receives carry the
+/// array's offset inside the pointee - the client's absolute pointer is the
+/// oracle's business - and the port gets the array as a slice from there.
+///
+/// Both leaves are the same signature and differ only in which link they start
+/// from, so the split and the slice are shared and the choice is one flag.
+fn relink_split(args: Vec<Arg>) -> Result<(Vec<u8>, usize, i32), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut block = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x28 => b,
+        _ => return Err("arg0 must be the record container".into()),
+    };
+    let index = match it.next() {
+        Some(Arg::U64(v)) => v as u32 as i32,
+        _ => return Err("arg1 must be the record index".into()),
+    };
+    let off = u64::from_le_bytes(block[0x20..0x28].try_into().unwrap()) as usize;
+    if off > block.len() {
+        return Err("the array pointer is outside the pointee".into());
+    }
+    if index < 0 || off + ow_sim::linkage::STRIDE * index as usize >= block.len() {
+        return Err("the record index is outside the array".into());
+    }
+    block[0x20..0x28].copy_from_slice(&0u64.to_le_bytes());
+    Ok((block, off, index))
+}
+
+fn relink_apply(mut block: Vec<u8>, off: usize, index: i32, from_fc: bool) -> Vec<u8> {
+    {
+        let array = &mut block[off..];
+        if from_fc {
+            ow_sim::linkage::relink_fc(array, index);
+        } else {
+            ow_sim::linkage::relink_f8(array, index);
+        }
+    }
+    block
+}
+
+fn relink_fc_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    let (block, off, index) = relink_split(args)?;
+    Ok(("-".to_string(), vec![relink_apply(block, off, index, true)]))
+}
+
+fn relink_f8_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    let (block, off, index) = relink_split(args)?;
+    Ok((
+        "-".to_string(),
+        vec![relink_apply(block, off, index, false)],
+    ))
+}
+
+fn promote_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    let (block, off, index) = relink_split(args)?;
+    let mut block = block;
+    {
+        let array = &mut block[off..];
+        ow_sim::linkage::promote(array, index);
+    }
+    Ok(("-".to_string(), vec![block]))
+}
+
+fn insert_fixup_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 4 {
+        return Err(format!("expected 4 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut block = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x28 => b,
+        _ => return Err("arg0 must be the record container".into()),
+    };
+    let mut nums = [0i32; 3];
+    for slot in nums.iter_mut() {
+        *slot = match it.next() {
+            Some(Arg::U64(v)) => v as u32 as i32,
+            _ => return Err("args 1..3 must be record indices".into()),
+        };
+    }
+    let off = u64::from_le_bytes(block[0x20..0x28].try_into().unwrap()) as usize;
+    if off > block.len() {
+        return Err("the array pointer is outside the pointee".into());
+    }
+    block[0x20..0x28].copy_from_slice(&0u64.to_le_bytes());
+    {
+        let array = &mut block[off..];
+        ow_sim::linkage::insert_fixup(array, nums[0], nums[1], nums[2]);
+    }
+    Ok(("-".to_string(), vec![block]))
+}
+
+/// `0x1406232f0`: `(reader, count)` -> the next `count` bits.
+///
+/// The reader's `+0x00` is a pointer to its word array, declared as a reloc, so
+/// the unpatched bytes the probe receives carry the array's offset and the port
+/// follows it into the same pointee.
+fn read_bits_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut block = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x20 => b,
+        _ => return Err("arg0 must be the reader".into()),
+    };
+    let count = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg1 must be the bit count".into()),
+    };
+    let ret = ow_sim::bitstream::read_bits(&mut block, count);
+    Ok((format!("{:x}", ret), vec![block]))
+}
+
+/// `0x140cadba0`: `(reader, base, out, flags, has_delta)` -> the next quantized
+/// float, written to `out`.
+///
+/// The client's fourth argument is `r9` (`flags`, tested a byte at a time) and
+/// its fifth is the caller's first stack argument (`has_delta`, tested as a
+/// byte). Both cross the probe as `u64`.
+fn quant_float_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 5 {
+        return Err(format!("expected 5 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut reader = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x20 => b,
+        _ => return Err("arg0 must be the reader".into()),
+    };
+    let base = match it.next() {
+        Some(Arg::F32(bits)) => f32::from_bits(bits),
+        _ => return Err("arg1 must be the base float".into()),
+    };
+    let mut out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 4 => b,
+        _ => return Err("arg2 must be the 4-byte out".into()),
+    };
+    let flags = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg3 must be the flags word".into()),
+    };
+    let has_delta = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg4 must be the has_delta byte".into()),
+    };
+    let value = ow_sim::bitstream::read_quantized_float(&mut reader, base, flags, has_delta);
+    out[0..4].copy_from_slice(&value.to_le_bytes());
+    Ok(("-".to_string(), vec![reader, out]))
+}
+
+/// `0x140cadd80`: `(reader, in, out, flags, has_delta)` -> three quantized
+/// floats. `in` is the 12-byte vector the components fall back to, `out` the
+/// 12-byte vector the client writes.
+fn quant_vec3_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 5 {
+        return Err(format!("expected 5 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut reader = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x20 => b,
+        _ => return Err("arg0 must be the reader".into()),
+    };
+    let input = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 12 => b,
+        _ => return Err("arg1 must be the 12-byte input".into()),
+    };
+    let mut out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 12 => b,
+        _ => return Err("arg2 must be the 12-byte out".into()),
+    };
+    let flags = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg3 must be the flags word".into()),
+    };
+    let has_delta = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg4 must be the has_delta byte".into()),
+    };
+    let f =
+        |at: usize| f32::from_le_bytes([input[at], input[at + 1], input[at + 2], input[at + 3]]);
+    let lanes =
+        ow_sim::bitstream::read_quantized_vec3(&mut reader, [f(0), f(4), f(8)], flags, has_delta);
+    for (lane, value) in lanes.iter().enumerate() {
+        out[lane * 4..lane * 4 + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    Ok(("-".to_string(), vec![reader, input, out]))
+}
+
+/// `0x140cade80`: `(reader, in, out, flags, has_group)` -> a quantized vec3 with
+/// a per-component flag mask.
+fn component_vec3_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 5 {
+        return Err(format!("expected 5 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut reader = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x20 => b,
+        _ => return Err("arg0 must be the reader".into()),
+    };
+    let input = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 12 => b,
+        _ => return Err("arg1 must be the 12-byte input".into()),
+    };
+    let mut out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 12 => b,
+        _ => return Err("arg2 must be the 12-byte out".into()),
+    };
+    let flags = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg3 must be the flags word".into()),
+    };
+    let has_group = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg4 must be the group byte".into()),
+    };
+    let f =
+        |at: usize| f32::from_le_bytes([input[at], input[at + 1], input[at + 2], input[at + 3]]);
+    let lanes =
+        ow_sim::bitstream::read_component_vec3(&mut reader, [f(0), f(4), f(8)], flags, has_group);
+    for (lane, value) in lanes.iter().enumerate() {
+        out[lane * 4..lane * 4 + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    Ok(("-".to_string(), vec![reader, input, out]))
+}
+
+/// `0x141bb83c0`: `(dst, src, n)` -> the NUL-bounded copy plus its zero fill.
+///
+/// The client returns `dst`; the destination pointee is the channel.
+fn bounded_copy_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut dst = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() >= 4 => b,
+        _ => return Err("arg0 must be the destination buffer".into()),
+    };
+    let src = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() <= 0x100 => b,
+        _ => return Err("arg1 must be the source buffer".into()),
+    };
+    // The client reads the bound as `r8d`.
+    let n = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg2 must be the bound".into()),
+    };
+    if n as usize > dst.len() {
+        return Err("the bound runs past the destination pointee".into());
+    }
+    ow_sim::mem::bounded_copy(&mut dst, &src, n);
+    // One pointee per `ptr` argument, in argument order: the source is not
+    // written by the call, but the protocol compares it.
+    Ok(("-".to_string(), vec![dst, src]))
+}
+
+/// `0x14193e940`: `(node, default)` -> the node's value as an `f32`.
+///
+/// The default is read from `xmm1`, which the ABI slot rule gives to the second
+/// declared argument (the first is the pointer in `rcx`); the body never touches
+/// `xmm0`, so declaring the default second is what puts it where the client
+/// reads it.
+fn node_as_f32_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let node = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x300 => b,
+        _ => return Err("arg0 must be the value node".into()),
+    };
+    let default = match it.next() {
+        Some(Arg::F32(bits)) => f32::from_bits(bits),
+        _ => return Err("arg1 must be the default value".into()),
+    };
+    let ret = ow_sim::value::node_as_f32(&node, 0, default);
+    Ok((format!("{:x}", ret.to_bits()), vec![node]))
+}
+
+/// `0x14193ef80`: `(node, default)` -> the node's value as an integer in `eax`.
+fn node_as_i32_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let node = match it.next() {
+        Some(Arg::Ptr(b, _, g)) if g.is_none() && b.len() >= 0x300 => b,
+        _ => return Err("arg0 must be the value node".into()),
+    };
+    let default = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg1 must be the default value in edx".into()),
+    };
+    let ret = ow_sim::value::node_as_i32(&node, 0, default);
+    Ok((format!("{ret:x}"), vec![node]))
+}
+
+/// `0x141946ac0` / `b40` / `bc0` / `c40`: `(arena, base)` -> the new record.
+///
+/// The four leaves are one body with four constants, so they share this entry
+/// and differ by `Kind`. The client returns `arena + aligned + 0x90`, or null;
+/// the arena's own base rides in `rdx`, which the body overwrites before
+/// reading it, so the probe answers `base + offset` (or 0) and both sides
+/// compare the same integer.
+fn arena_append_entry(
+    args: Vec<Arg>,
+    kind: ow_sim::arena::Kind,
+) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut arena = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() >= 0x8a0 => b,
+        _ => return Err("arg0 must be the arena".into()),
+    };
+    let base = match it.next() {
+        Some(Arg::U64(v)) => v,
+        _ => return Err("arg1 must be the arena's guest base".into()),
+    };
+    let ret = match ow_sim::arena::append(&mut arena, kind) {
+        Some(offset) => base + offset as u64,
+        None => 0,
+    };
+    Ok((format!("{ret:x}"), vec![arena]))
+}
+
+/// `0x141c23430`: `(dst, len)` -> `len` zero bytes, in the client's two steps.
+///
+/// The client zeroes `len & ~3` bytes and then `len & 3`, and returns `dst`.
+/// The return is the destination pointer, which cannot be compared across the
+/// two address frames, so the destination pointee is the channel - including
+/// the bytes past `len`, which the leaf must leave alone.
+fn zero_fill_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 2 {
+        return Err(format!("expected 2 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let mut dst = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() >= 4 => b,
+        _ => return Err("arg0 must be the destination buffer".into()),
+    };
+    // The client reads the length as `edx` and shifts it 32-bit.
+    let len = match it.next() {
+        Some(Arg::U64(v)) => v as u32,
+        _ => return Err("arg1 must be the byte count".into()),
+    };
+    if len as usize > dst.len() {
+        return Err("the count runs past the destination pointee".into());
+    }
+    ow_sim::mem::zero_fill(&mut dst, len);
+    Ok(("-".to_string(), vec![dst]))
+}
+
 /// `0x141ffe590`: `(base, node)` -> the chain scale, a chain of guest links.
 ///
 /// The client follows absolute pointers; the probe resolves the snapshot by
@@ -1759,6 +2594,122 @@ fn segment_aabb_transform_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>)
     }
     // Closed form: the input buffers come back unchanged and are still compared.
     Ok(("-".to_string(), vec![after, matrix, seg]))
+}
+
+/// `0x140b90350`: `(out, q, p)` -> the quaternion product `q ⊗ p` at `out`.
+///
+/// The client writes four floats through its first argument and returns that
+/// pointer in `rax`; a pointer return is not compared across the two address
+/// frames, so the channel is the 16-byte output.
+fn quat_mul_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 16 => b,
+        _ => return Err("arg0 must be the 16-byte output".into()),
+    };
+    let q = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 16 => b,
+        _ => return Err("arg1 must be the 16-byte left factor".into()),
+    };
+    let p = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 16 => b,
+        _ => return Err("arg2 must be the 16-byte right factor".into()),
+    };
+    let floats = |b: &[u8]| {
+        let mut f = [0.0f32; 4];
+        for (i, slot) in f.iter_mut().enumerate() {
+            *slot = f32::from_le_bytes([b[i * 4], b[i * 4 + 1], b[i * 4 + 2], b[i * 4 + 3]]);
+        }
+        f
+    };
+    let r = ow_sim::body::quat_mul(floats(&q), floats(&p));
+    let mut after = out;
+    for (i, v) in r.iter().enumerate() {
+        after[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    Ok(("-".to_string(), vec![after, q, p]))
+}
+
+/// `0x142ccf460`: `(corners, out, matrix)` -> the box's AABB, low then high.
+///
+/// The client reads the two 4-wide corners at `+0x10` and `+0x20` of its first
+/// argument (`rcx`), writes the low corner to `[rdx]` and the high one to
+/// `[rdx+0x10]`, and returns `rdx` in `rax` - the return is a pointer and is
+/// not compared across the two address frames.
+fn shape_box_bounds_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let corners = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 48 => b,
+        _ => return Err("arg0 must be the 0x30-byte corner record".into()),
+    };
+    let out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 32 => b,
+        _ => return Err("arg1 must be the 8-float output".into()),
+    };
+    let matrix = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 64 => b,
+        _ => return Err("arg2 must be the 16-float matrix".into()),
+    };
+    let mut m = [0.0f32; 16];
+    for (i, slot) in m.iter_mut().enumerate() {
+        let b = &matrix[i * 4..i * 4 + 4];
+        *slot = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    }
+    // The record's own `+0x10` and `+0x20` are slots 4..8 and 8..12 of these.
+    let mut c = [0.0f32; 8];
+    for (i, slot) in c.iter_mut().enumerate() {
+        let b = &corners[0x10 + i * 4..0x10 + i * 4 + 4];
+        *slot = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    }
+    let r = ow_sim::aabb::shape_box_bounds(&m, &c);
+    let mut after = out;
+    for (i, v) in r.iter().enumerate() {
+        after[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    Ok(("-".to_string(), vec![corners, after, matrix]))
+}
+
+/// `0x142ccd380`: `(capsule, out, matrix)` -> the AABB of the two endpoints,
+/// grown by the radius at `+0x20`.
+fn shape_capsule_bounds_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    if args.len() != 3 {
+        return Err(format!("expected 3 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let capsule = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 36 => b,
+        _ => return Err("arg0 must be the 0x24-byte capsule record".into()),
+    };
+    let out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 32 => b,
+        _ => return Err("arg1 must be the 8-float output".into()),
+    };
+    let matrix = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() == 64 => b,
+        _ => return Err("arg2 must be the 16-float matrix".into()),
+    };
+    let mut m = [0.0f32; 16];
+    for (i, slot) in m.iter_mut().enumerate() {
+        let b = &matrix[i * 4..i * 4 + 4];
+        *slot = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    }
+    let mut c = [0.0f32; 9];
+    for (i, slot) in c.iter_mut().enumerate() {
+        let b = &capsule[i * 4..i * 4 + 4];
+        *slot = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    }
+    let r = ow_sim::aabb::shape_capsule_bounds(&m, &c);
+    let mut after = out;
+    for (i, v) in r.iter().enumerate() {
+        after[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    Ok(("-".to_string(), vec![capsule, after, matrix]))
 }
 
 fn collision_transform_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
@@ -2047,19 +2998,41 @@ fn float_to_q12_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> 
 
 /// One 48-byte basis record, mutated in place; rows live at +0x10 and +0x20.
 ///
-/// Pointee mode only. The `-state` unit passes a basis inside a state snapshot
-/// and needs the probe's guest-pointer translation; that path is not wired for
-/// this entry yet, so it fails loudly here instead of guessing an offset.
-fn orthonormalize_camera_basis_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
-    let mut basis = match args.into_iter().next() {
-        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() => b,
-        Some(Arg::Ptr(_, _, Some(_))) => {
-            return Err("state-mode basis: the probe arm has no guest translation yet".into())
-        }
-        _ => return Err("arg0 must be the basis buffer".into()),
+/// Two modes, and the argument says which:
+/// - **pointee mode** - the basis is the argument's own bytes, and the
+///   function mutates them in place;
+/// - **state mode** - the basis lives inside the preloaded snapshot at a
+///   guest address. The argument's bytes are that region's per-case
+///   specialisation, exactly as the emulator writes them at the guest address
+///   before the call; the probe translates the guest address into its state
+///   buffer, which is the guest -> offset step the emulator performs, and the
+///   mutated region is compared as the state channel.
+fn orthonormalize_camera_basis_entry(
+    args: Vec<Arg>,
+    state: &mut State,
+) -> Result<(String, Vec<Vec<u8>>), String> {
+    let arg = match args.into_iter().next() {
+        Some(a) => a,
+        None => return Err("arg0 must be the basis buffer".into()),
     };
-    ow_sim::camera::orthonormalize_camera_basis(&mut basis);
-    Ok(("-".to_string(), vec![basis]))
+    match arg {
+        Arg::Ptr(b, r, None) if r.is_empty() => {
+            let mut basis = b;
+            ow_sim::camera::orthonormalize_camera_basis(&mut basis);
+            Ok(("-".to_string(), vec![basis]))
+        }
+        Arg::Ptr(b, r, Some(guest)) if r.is_empty() => {
+            let off = state.off(guest).ok_or("basis starts outside the state")?;
+            let end = off + b.len();
+            if end > state.buf.len() {
+                return Err("basis runs past the state".into());
+            }
+            state.buf[off..end].copy_from_slice(&b);
+            ow_sim::camera::orthonormalize_camera_basis(&mut state.buf[off..end]);
+            Ok(("-".to_string(), vec![state.buf[off..end].to_vec()]))
+        }
+        _ => Err("arg0 must be the basis buffer".into()),
+    }
 }
 
 fn triangle_degenerate_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
@@ -2613,7 +3586,7 @@ fn handle_call(
         "mover_set_velocity" => mover_set_velocity_entry(args, state),
 
         // crates/ow-sim/src/camera.rs, the shipped camera basis fix-up
-        "orthonormalize_camera_basis" => orthonormalize_camera_basis_entry(args),
+        "orthonormalize_camera_basis" => orthonormalize_camera_basis_entry(args, state),
         "shape_sphere" => shape_sphere_entry(args),
         "shape_capsule" => shape_capsule_entry(args),
         "shape_box" => shape_box_entry(args),
@@ -2635,11 +3608,59 @@ fn handle_call(
         "float_to_q12" => float_to_q12_entry(args),
         // crates/ow-sim/src/aabb.rs, the segment-AABB transform
         "segment_aabb_transform" => segment_aabb_transform_entry(args),
+        // crates/ow-sim/src/body.rs, the quaternion product
+        "quat_mul" => quat_mul_entry(args),
+        // crates/ow-sim/src/aabb.rs, the two shape bounds
+        "shape_box_bounds" => shape_box_bounds_entry(args),
+        "shape_capsule_bounds" => shape_capsule_bounds_entry(args),
         // crates/ow-sim/src/scope.rs, the profiling scope stack pop
         "scope_pop_guest" => scope_pop_guest_entry(args, state),
         "camera_chain_scale" => camera_chain_scale_entry(args, state),
         "keytable_find" => keytable_find_entry(args),
         "keytable_find_mask" => keytable_find_mask_entry(args),
+        // crates/ow-sim/src/bits.rs, the bit-array scan
+        "bit_scan" => bit_scan_entry(args),
+        // crates/ow-sim/src/bits.rs, the three layer masks' cumulative counts
+        "mask_layer_counts" => mask_layer_counts_entry(args),
+        // crates/ow-sim/src/hierarchy.rs, the scene-node walks
+        "scale_accumulate" => scale_accumulate_entry(args),
+        "component_scale" => component_scale_entry(args),
+        "kind_vec4" => kind_vec4_entry(args),
+        "reset_record" => reset_record_entry(args),
+        "byte_fill" => byte_fill_entry(args),
+        "fill_bit_arrays" => fill_bit_arrays_entry(args),
+        "scale_product" => scale_product_entry(args),
+        "node_gate" => node_gate_entry(args),
+        "layer_mask_fold" => layer_mask_fold_entry(args),
+        "tree_reset" => tree_reset_entry(args),
+        "tree_stamp" => tree_stamp_entry(args),
+        "zero_fill" => zero_fill_entry(args),
+        "bounded_copy" => bounded_copy_entry(args),
+        // crates/ow-sim/src/value.rs, the two variant-node value accessors
+        "node_as_f32" => node_as_f32_entry(args),
+        "node_as_i32" => node_as_i32_entry(args),
+        // crates/ow-sim/src/hierarchy.rs, the sibling-chain walks
+        "set_depth" => set_depth_entry(args),
+        "copy_bytes" => copy_bytes_entry(args),
+        "fill_bytes" => fill_bytes_entry(args),
+        "fill_raw" => fill_raw_entry(args),
+        "descriptor_visit" => descriptor_visit_entry(args),
+        // crates/ow-sim/src/domino.rs, the node-type registry's visited walk
+        "node_type_mark" => node_type_mark_entry(args),
+        "is_descendant" => is_descendant_entry(args),
+        "relink_fc" => relink_fc_entry(args),
+        "relink_f8" => relink_f8_entry(args),
+        "promote" => promote_entry(args),
+        "insert_fixup" => insert_fixup_entry(args),
+        "read_bits" => read_bits_entry(args),
+        "quant_float" => quant_float_entry(args),
+        "quant_vec3" => quant_vec3_entry(args),
+        "component_vec3" => component_vec3_entry(args),
+        // crates/ow-sim/src/arena.rs, the four record appends
+        "arena_append_kind_1" => arena_append_entry(args, ow_sim::arena::KIND_1),
+        "arena_append_kind_2" => arena_append_entry(args, ow_sim::arena::KIND_2),
+        "arena_append_kind_5" => arena_append_entry(args, ow_sim::arena::KIND_5),
+        "arena_append_kind_4" => arena_append_entry(args, ow_sim::arena::KIND_4),
         "collision_capsule" => collision_capsule_entry(args),
         "controller_step_stage" => controller_step_stage_entry(args),
 

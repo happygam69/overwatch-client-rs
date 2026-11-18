@@ -33,7 +33,8 @@ cargo run --release -p ow-client -- --shot docs/img/range.png --width 1280 --hei
 
 A local Overwatch install is required — the tools read it in place and never
 write to it — and the Rust toolchain is pinned by `rust-toolchain.toml`. The
-gate is `cargo xtask verify` (`--fast` skips the install-reading tests); the
+gate is `cargo xtask verify --fast` (`--fmt`, clippy, doc checks, install-free
+tests); the unscoped `cargo xtask verify` is suspended by the operator; the
 full flag list is under [Running it](#running-it).
 
 ## What works today
@@ -55,6 +56,7 @@ are tier A; the renderer, the engine object and the frame loop are tier C.
 | system | state |
 |---|---|
 | practice-range launch: header → variation → scene map → chunk loader | works, 34/34 chunks (a viewer default: the image has no mode→variation selector) |
+| hero selection: the mode's own roster, its rules and the hero it applies | works: `ow_tank::hero_select` reads all **137** mode assets (`--list-modes`), each mode's per-team `m_availableHeroes` and its controller graph's hero rule (87 modes read runtime variable 940, 1 names its hero = Winston, 49 set none), `--mode <name\|index\|0xguid> --list-heroes` offers that mode's roster, and a mode that names a hero defaults to it with no prompt (`docs/hero-plan.md` P1) |
 | walking on the map's own level collider | works: `ow-sim::walk`, swept by the verified type-3 mesh leaf with the **client's own capsule** (`radius 0.5`, height `1.5`) |
 | movement arithmetic: ramp, command, state transform, per-frame velocity law | verified, differential units against the client's bytes |
 | jump and the airborne arc | verified: `ow-sim::jump`, `ow-sim::air` |
@@ -100,26 +102,30 @@ export OW_TACTLIB='path/to/TACTLib/TACTLib'             # older-build manifest k
 export OW_OWLIB='path/to/OWLib'                         # optional, STU class names
 export OW_SUPPORT_KEYRING='path/to/Overwatch.keyring'   # optional
 
-cargo xtask verify                                      # fmt, clippy, tests, tool tables, deviations, addresses
-cargo xtask verify --fast                               # without the install-reading tests
+cargo xtask verify --fast                               # the gate: fmt, clippy, doc checks, install-free tests
+cargo xtask verify                                      # suspended by the operator (install suites, >1 h)
 cargo xtask verify -p ow-casc                           # one crate (iteration only)
 
 cargo run --release -p ow-client                        # the practice range; WASD walks
 cargo run --release -p ow-client -- --walk-test         # the movement trace and its assertions
-cargo run --release -p ow-client -- --free-cam          # the old free camera
 cargo run --release -p ow-client -- --walk-column X Z --render-column   # every floor in one column, collision vs render
 cargo run --release -p ow-client -- --list-maps         # headers and variation modes
+cargo run --release -p ow-client -- --list-modes        # every game mode and the hero it applies
+cargo run --release -p ow-client -- --mode 286 --list-heroes   # that mode's roster (Escort, 29 heroes)
+cargo run --release -p ow-client -- --mode 363 --hero winston   # a mode that names its hero: no prompt
+cargo run --release -p ow-client -- --hero tracer       # spawn with a hero from the mode's roster
 cargo run --release -p ow-client -- --shot out.png --width 1280 --height 720
 cargo run --release -p ow-client -- --tour out --count 4
-cargo run --release -p ow-client -- --renderer d3d11 --no-map --d3d11-frames 2  # D1-D4 views + step log
+cargo run --release -p ow-client -- --renderer d3d11 --d3d11-frames 2  # D1-D4 views + step log
 cargo run -p ow-render --example d3d11_smoke            # D1-D5 smoke: views, step log, resize
 cargo run -p ow-tank --bin look -- --why 0x0790000000000688  # the practice header
 cargo run -p ow-tank --bin look -- --why 0x080000000f69002e  # its scene map
 ```
 
 `--chunks`/`--chunks-from` remain explicit chunk diagnostics; they are not the
-default and a chunk list is not a map. `--no-map` is the explicit stand-in
-course for viewer work.
+default and a chunk list is not a map. `--hero-only` draws one hero's model on
+an otherwise empty scene, which is how a model is inspected without loading a
+map.
 
 Data probes — everything that reads the install, with the question each one
 answers, is in [`docs/tools.md`](docs/tools.md). Some starting points:
@@ -137,7 +143,7 @@ crates/ow-casc   container: build info, config, keyring, buckets, page cache, BL
 crates/ow-stu    structured data, typed STU reads, class registry
 crates/ow-tank   game semantics: GUIDs, manifests, entities, weapons, graphs, animation, maps, mapresolve
 crates/ow-scene  map geometry from the resolver's chunks and the models they place
-crates/ow-client the one launchable client: renderer, HUD, free camera
+crates/ow-client the one launchable client: renderer, mover, camera
 crates/ow-render native D3D11 backend, stages D1-D4 + D5 handlers, engine batch records
 crates/ow-sim    workspace member: verified mover ramp/command and the jump/air laws, the read per-frame velocity law, the swept collision query and the wish fan solver, Domino body and camera arithmetic
 crates/xtask     the project's own commands; `cargo xtask verify` is the gate

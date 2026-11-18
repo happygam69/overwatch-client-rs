@@ -24,7 +24,9 @@ a table by hand.
 | check that the tree is healthy | [The gate](#the-gate-cargo-xtask) |
 | prove a Rust function equals the client's bytes | [Differential verification](#differential-verification-devverify_harness) |
 | read or decompile one client function | [`dev/fn.py`](#the-workhorses) |
+| run a second, independent decompiler over the image | [`dev/rea_session.py`](#a-session-that-survives-the-wait-devre_sessionpy) |
 | search the whole image | [`dev/corpus.py`](#the-workhorses) |
+| find a config variable's name or an error string | [`dev/strscan.py`](#the-workhorses) |
 | ask a question of the install | [Data probes](#data-probes-cratesow-tank) |
 | look at the running client | [The client](#the-client-cratesow-client) |
 | work in the decompiler | [Ghidra](#decompilation-ghidra) |
@@ -62,7 +64,7 @@ fails, so the log names every failure.
 The install-reading suites can also be run on their own:
 `cargo test --release -p ow-casc -p ow-stu -p ow-tank -p ow-scene` (the data
 layer, the map resolver and the scene) and `cargo test --release -p ow-client`
-(the client's own unit tests: camera, movement, HUD, surface).
+(the client's own unit tests: camera, CLI, movement, surface).
 
 ## Differential verification: `dev/verify_harness/`
 
@@ -74,24 +76,26 @@ entry. `selftest` proves the verifier still detects injected defects.
 
 | command | what it does |
 |---|---|
-| `python dev/verify_harness/cli.py all` | every unit; stays red while any unit is inconclusive, divergent or invalid (`list` names them) |
+| `python dev/queue.py --stale` | which verdicts are out of date and why (`stale`, `open: <status>`, `never verified`); runs nothing |
 | `python dev/verify_harness/cli.py casc` | the verified CASC subset — the green CASC gate |
 | `python dev/verify_harness/cli.py fn/<Name>` | one unit, always re-run: naming it is the request to re-prove it |
 | `python dev/verify_harness/cli.py fn/A fn/B fn/C` | a batch of units, verified in parallel |
 | `python dev/verify_harness/cli.py list` | the unit names and their recorded verdicts |
 | `python dev/verify_harness/cli.py selftest` | the verifier's own proof that it catches a defect |
-| `python dev/verify_harness/cli.py all --force` | re-prove everything instead of replaying a matching ledger entry |
-| `python dev/verify_harness/cli.py all --unit-jobs N` | units verified at once (default `min(4, cpus)`; a unit is never split) |
+| `python dev/verify_harness/cli.py fn/A fn/B --unit-jobs N` | units verified at once (default 1: each process compiles; a unit is never split) |
+| `python dev/verify_harness/cli.py fn/X --force` | re-prove instead of replaying a matching ledger entry |
 | `python dev/verify_harness/cli.py fn/X --jobs N` | mutant probes at once per unit (default 4) |
 | `python dev/verify_harness/cli.py fn/X --slots N` | cargo build slots per crate (default 4; env `VERIFY_MUTANT_SLOTS`) |
 | `python dev/verify_harness/cli.py fn/X --mutation-timeout S` | per-call budget for a mutant probe (default 10 s; the baseline candidate keeps 300 s) |
 | `python dev/verify_harness/scaffold_unit.py <address> --name <Name>` | a scaffold for a new client function (autoCorpus on; a hand-written fixture is needed only for linked structures) |
 
-`all` and `casc` replay a ledger entry whose every bound digest still matches
+`casc` and a named batch replay a ledger entry whose every bound digest still matches
 (the oracle window, the candidate, the options, the surfaces, the harness
 version and the unit's declared equivalent mutants) and report it as
 `(cached)`; anything else, and every unit under `--force`, runs the full
-ladder. None of the knobs skips a stage or weakens a gate — they only change
+ladder. `cli.py all` does not exist: the operator banned verifying every unit at
+once (2026-11-20), because its cost followed the unit count rather than the
+change. None of the knobs skips a stage or weakens a gate — they only change
 *when* work runs. A unit without an `argFactory` can set `options.autoCorpus`
 and the runner grows the seeded corpus until the branch-coverage gate is met
 or the cap (default 1200 cases) is reached. A mutant the harness cannot build,
@@ -124,6 +128,7 @@ mutation stage's measured wall time and its quality proof are in
 | `dev/verify_harness/test_batch.py` | The batch build: one crate build for a unit's whole mutant set. |
 | `dev/verify_harness/test_cache_and_parallel.py` | Fresh-verdict cache, unit-level parallelism, and the ledger lock. |
 | `dev/verify_harness/test_cargo_mutant_builds.py` | The cargo candidate path: real crate builds, mutant slots, no staleness. |
+| `dev/verify_harness/test_finite_operands.py` | The `finiteOperands` option: the fixture-free corpus for flat float units. |
 | `dev/verify_harness/test_harness_smoke.py` | Smoke tests for the verify_harness fixes. |
 | `dev/verify_harness/test_run_unit_e2e.py` | End-to-end test: run the full five-stage ladder on synthetic bytes. |
 <!-- harness-tools:end -->
@@ -140,12 +145,17 @@ One fixture per unit that cannot be driven from a flat corpus: deterministic
 | `dev/verify_harness/apply_character_move_fixture.py` | Inputs for the `fn/ApplyCharacterControllerMove` unit (no-shape path). |
 | `dev/verify_harness/apply_character_move_steps_fixture.py` | `ApplyCharacterControllerMove` (`0x142cd5370`) as a **steps** trace: the |
 | `dev/verify_harness/archive_set_contains_fixture.py` | Deterministic (reader, archive) cases for `fn/ArchiveSetContains`. |
+| `dev/verify_harness/arena_append_fixture.py` | Inputs for the four arena appends (`0x141946ac0`, `b40`, `bc0`, `c40`). |
+| `dev/verify_harness/bit_scan_fixture.py` | Inputs for `fn/BitScan` (`0x141b621a0`). |
+| `dev/verify_harness/bitstream_fixture.py` | Inputs for `fn/ReadBits` (`0x1406232f0`). |
 | `dev/verify_harness/blte_block_read_stored_fixture.py` | Deterministic cases for `fn/BlteBlockReadStored`. |
+| `dev/verify_harness/bounded_copy_fixture.py` | Inputs for `fn/BoundedCopy` (`0x141bb83c0`). |
 | `dev/verify_harness/box_triangle_fixture.py` | Inputs for the `box_triangle_overlap` unit (`0x142cd58a0`). |
 | `dev/verify_harness/build_info_select_row_fixture.py` | Deterministic (rows, flavor) cases for `fn/BuildInfoSelectRow`. |
 | `dev/verify_harness/bundle_directory_fixture.py` | Deterministic synthetic bundle directories for the `fn/BundleDirectoryLookup` |
 | `dev/verify_harness/bundle_lookup_fixture.py` | Deterministic synthetic bundle payloads for the `fn/BundleLookup` unit. |
 | `dev/verify_harness/bvh_fixture.py` | Inputs for the BVH builder unit (`0x142ccb1b0`). |
+| `dev/verify_harness/byte_fill_fixture.py` | Inputs for `fn/ByteFill` (`0x141c233c0`). |
 | `dev/verify_harness/camera_chain_fixture.py` | Inputs for `fn/CameraChainScale` (`0x141ffe590`), and its snapshot. |
 | `dev/verify_harness/cdn_index_file_parse_fixture.py` | Deterministic (key, file, len, out) cases for `fn/CdnIndexFileParse`. |
 | `dev/verify_harness/cdn_index_footer_fixture.py` | Deterministic inputs for the `fn/CdnIndexFooterParse` unit. |
@@ -170,9 +180,13 @@ One fixture per unit that cannot be driven from a flat corpus: deterministic
 | `dev/verify_harness/collision_sphere_fixture.py` | Inputs for the `collision_sphere` unit (`0x142ccdf40`, type 0). |
 | `dev/verify_harness/collision_sweep_bounds_fixture.py` | Inputs for the `collision_sweep_bounds` unit (`0x142cd5540`). |
 | `dev/verify_harness/collision_transform_fixture.py` | Inputs for the `collision_transform` unit (`0x142cb8b80`). |
+| `dev/verify_harness/component_scale_fixture.py` | Inputs for `fn/ComponentScale` (`0x1420b3520`). |
+| `dev/verify_harness/component_vec3_fixture.py` | Inputs for `fn/ReadComponentVec3` (`0x140cade80`). |
 | `dev/verify_harness/config_key_entry_parse_fixture.py` | Deterministic (key span, value span, vector) cases for |
+| `dev/verify_harness/copy_bytes_fixture.py` | Inputs for `fn/CopyBytes` (`0x142efe2a0`). |
 | `dev/verify_harness/crc32_fixture.py` | Deterministic byte/initial inputs for `fn/Crc32NameHash`. |
 | `dev/verify_harness/curve_fixture.py` | Structured input factory for fn/CurveKeySampleDual. |
+| `dev/verify_harness/descriptor_visit_fixture.py` | Inputs for `fn/DescriptorVisitFields` (`0x1421cdfd0`). |
 | `dev/verify_harness/dynamic_index_append_interval_fixture.py` | Deterministic (object, events, entry, resident) cases for |
 | `dev/verify_harness/dynamic_index_decode_entries_fixture.py` | Deterministic (entries, indirect, contiguous, initial state) cases for |
 | `dev/verify_harness/dynamic_index_entry_sink_fixture.py` | Deterministic (kind, found, chosen, entry, existing events) cases for |
@@ -186,10 +200,18 @@ One fixture per unit that cannot be driven from a flat corpus: deterministic
 | `dev/verify_harness/encoding_header_parse_fixture.py` | Deterministic inputs for the `fn/EncodingHeaderParse` unit. |
 | `dev/verify_harness/encoding_page_index_search_fixture.py` | Deterministic inputs for the `fn/EncodingPageIndexSearch` unit. |
 | `dev/verify_harness/encoding_unnamed_498a70_fixture.py` | Deterministic inputs for the `fn/EncodingEspecStringIndex` unit. |
+| `dev/verify_harness/fill_bit_arrays_fixture.py` | Inputs for `fn/FillBitArrays` (`0x141b46f70`). |
+| `dev/verify_harness/fill_fixture.py` | Inputs for `fn/FillBytes` (`0x141c233c0`) and `fn/FillRaw` (`0x142efe940`). |
 | `dev/verify_harness/gjk_closest_fixture.py` | Inputs for the `closest_point` unit (`0x142cc9460`). |
 | `dev/verify_harness/hex_pair_decode_fixture.py` | Deterministic (out, count, text, len) cases for `fn/HexPairDecode`. |
+| `dev/verify_harness/insert_fixup_fixture.py` | Inputs for `fn/InsertFixup` (`0x142d167e0`). |
+| `dev/verify_harness/is_descendant_fixture.py` | Inputs for `fn/IsDescendant` (`0x141ffa420`); the trees live in |
 | `dev/verify_harness/keytable_find_fixture.py` | Inputs for the `fn/KeyTableFind` unit (`0x141b331f0`). |
 | `dev/verify_harness/keytable_mask_fixture.py` | Inputs for `fn/KeyTableFindMask` (`0x141b330c0`). |
+| `dev/verify_harness/kind_value_fixture.py` | Inputs for `fn/NodeAsF32` (`0x14193e940`) and `fn/NodeAsI32` (`0x14193ef80`). |
+| `dev/verify_harness/kind_vec4_fixture.py` | Inputs for `fn/KindVec4` (`0x141ceade0`). |
+| `dev/verify_harness/layer_mask_fixture.py` | Inputs for `fn/LayerMaskFold` (`0x141c69090`). |
+| `dev/verify_harness/linkage_fixture.py` | Inputs for `fn/RelinkFc` (`0x142d19910`) and `fn/RelinkF8` (`0x142d19990`). |
 | `dev/verify_harness/map_chunk_header_fixup_fixture.py` | `MapChunkHeaderFixup` (`0x142e49360`) inputs: a pathing chunk's header |
 | `dev/verify_harness/md5_final_fixture.py` | Deterministic context inputs for the `fn/Md5Final` unit. |
 | `dev/verify_harness/md5_init_fixture.py` | Deterministic context inputs for the `fn/Md5Init` unit. |
@@ -225,6 +247,10 @@ One fixture per unit that cannot be driven from a flat corpus: deterministic
 | `dev/verify_harness/mrnm_fixup_fixture.py` | `MrnmFixup` (`0x141b893e0`) inputs: a structurally valid MRNM payload with |
 | `dev/verify_harness/mrnm_load_fixture.py` | `MrnmHandler` (`0x141b88f10`) inputs: payload (with its relocation slots |
 | `dev/verify_harness/mrnm_size_fixture.py` | `MrnmRuntimeSize` (`0x141b89390`) inputs: the same synthetic payloads the |
+| `dev/verify_harness/node_as_f32_fixture.py` | Inputs for `fn/NodeAsF32` (`0x14193e940`). |
+| `dev/verify_harness/node_as_i32_fixture.py` | Inputs for `fn/NodeAsI32` (`0x14193ef80`). |
+| `dev/verify_harness/node_gate_fixture.py` | Inputs for `fn/NodeGate` (`0x14203e290`). |
+| `dev/verify_harness/node_type_mark_fixture.py` | Inputs for `fn/NodeTypeMarkVisited` (`0x141c57ba0`). |
 | `dev/verify_harness/orthonormalize_basis_fixture.py` | Structured input factory for fn/OrthonormalizeCameraBasis. |
 | `dev/verify_harness/orthonormalize_state_fixture.py` | State-mode fixture for fn/OrthonormalizeCameraBasis-state. |
 | `dev/verify_harness/page_slot_find_fixture.py` | Deterministic (slots, clock, query) cases for `fn/PageSlotFind`. |
@@ -232,21 +258,29 @@ One fixture per unit that cannot be driven from a flat corpus: deterministic
 | `dev/verify_harness/parse_hex_key_fixture.py` | Deterministic (text, len, out, flag) cases for `fn/ParseHexKey`. |
 | `dev/verify_harness/parse_hex_key_id_fixture.py` | Deterministic (text, len, out, flag) cases for `fn/ParseHexKeyId`. |
 | `dev/verify_harness/perspective_matrix_fixture.py` | Structured input factory for fn/BuildPerspectiveMatrix. |
+| `dev/verify_harness/promote_fixture.py` | Inputs for `fn/Promote` (`0x142d19690`), the promote loop. |
 | `dev/verify_harness/q12_fixture.py` | Inputs for the Q12 scaler unit (`0x141c6c830`). |
+| `dev/verify_harness/quant_float_fixture.py` | Inputs for `fn/ReadQuantizedFloat` (`0x140cadba0`). |
+| `dev/verify_harness/quant_vec3_fixture.py` | Inputs for `fn/ReadQuantizedVec3` (`0x140cadd80`). |
 | `dev/verify_harness/query_driver_fixture.py` | Inputs for the `query_driver` unit (`0x142cbd510`). |
 | `dev/verify_harness/rigid_position_fixture.py` | Inputs for the `fn/RigidPosition` unit. |
 | `dev/verify_harness/salsa20_fixture.py` | Deterministic Salsa20 inputs for the `fn/Salsa20Xor` unit. |
 | `dev/verify_harness/salsa20_state_fixture.py` | Deterministic key/nonce/counter inputs for the `fn/Salsa20StateInit` unit. |
+| `dev/verify_harness/scale_chain_fixture.py` | Inputs for `fn/ScaleAccumulate` (`0x140eb05b0`) and `fn/ScaleProduct` |
 | `dev/verify_harness/scope_pop_steps_fixture.py` | Inputs for the `fn/ScopePop-steps` unit (`0x142cee300`), and its snapshot. |
 | `dev/verify_harness/segment_aabb_fixture.py` | Inputs for the `fn/SegmentAabbTransform` unit (`0x142697ac0`). |
+| `dev/verify_harness/set_depth_fixture.py` | Inputs for `fn/SetDepth` (`0x142005ec0`); the trees live in |
 | `dev/verify_harness/set_velocity_fixture.py` | Inputs for the `fn/SetCharacterControllerVelocity` unit (character path). |
+| `dev/verify_harness/shape_box_bounds_fixture.py` | Inputs for the `fn/ShapeBoxBounds` unit (`0x142ccf460`). |
 | `dev/verify_harness/shape_box_fixture.py` | Inputs for the `shape_box` shape-bounds unit. |
+| `dev/verify_harness/shape_capsule_bounds_fixture.py` | Inputs for the `fn/ShapeCapsuleBounds` unit (`0x142ccd380`). |
 | `dev/verify_harness/shape_capsule_fixture.py` | Inputs for the `shape_capsule` shape-bounds unit. |
 | `dev/verify_harness/shape_dispatch_fixture.py` | Inputs for the `fn/ShapeDispatch` unit. |
 | `dev/verify_harness/shape_points_fixture.py` | Inputs for the `shape_points` shape-bounds unit. |
 | `dev/verify_harness/shape_pool_alloc_fixture.py` | `ShapePoolAlloc` (`0x142cb00c0`) inputs: a shape pool's record and its |
 | `dev/verify_harness/shape_pool_alloc_steps_fixture.py` | `ShapePoolAlloc` (`0x142cb00c0`) as a **steps** trace: the free list walked |
 | `dev/verify_harness/shape_sphere_fixture.py` | Inputs for the `shape_sphere` shape-bounds unit. |
+| `dev/verify_harness/sibling_tree_fixture.py` | Inputs for `fn/SetDepth` (`0x142005ec0`) and `fn/IsDescendant` (`0x141ffa420`). |
 | `dev/verify_harness/step_stage_fixture.py` | Inputs for the `controller_step_stage` unit (`0x142cf5020`). |
 | `dev/verify_harness/texture_count_bits_fixture.py` | Structured inputs for fn/TextureCountBitsShifted. |
 | `dev/verify_harness/texture_descriptor_fixture.py` | Structured inputs for fn/TextureDescriptor. |
@@ -254,9 +288,11 @@ One fixture per unit that cannot be driven from a flat corpus: deterministic
 | `dev/verify_harness/texture_format_fixture.py` | Structured inputs for fn/TextureFormatFamilyBpp. |
 | `dev/verify_harness/texture_payload_fixture.py` | Structured inputs for fn/TexturePayloadGuid. |
 | `dev/verify_harness/texture_request_fixture.py` | Structured inputs for fn/TextureRequestCount. |
+| `dev/verify_harness/tree_node_fixture.py` | Inputs for `fn/TreeReset` (`0x141c2ff20`) and `fn/TreeStamp` |
 | `dev/verify_harness/triangle_fixture.py` | Inputs for the `triangle_degenerate` unit (`0x142cd56e0`). |
 | `dev/verify_harness/variant_position_fixture.py` | Inputs for the `fn/VariantPosition` unit. |
 | `dev/verify_harness/world_position_fixture.py` | Inputs for the `fn/WorldPosition` unit. |
+| `dev/verify_harness/zero_fill_fixture.py` | Inputs for `fn/ZeroFill` (`0x141c23430`). |
 <!-- harness-fixtures:end -->
 
 ## Analysis scripts: `dev/`
@@ -265,6 +301,18 @@ One Python script per question, all read-only. The table is the complete list,
 and the housekeeping rules at the bottom of this page keep it honest.
 
 ### The workhorses
+
+- **`dev/strscan.py`** — the image's obfuscated strings, decoded and searchable.
+  Config-variable names, their descriptions and the `AnimGameData …` errors are
+  stored XOR-encrypted with a **per-record** key, so `fn.py find` cannot see
+  them and neither can any byte scan. The tool decodes every record of the shape
+  `[8-byte key][length | flag][ciphertext]` whose plaintext is printable —
+  **55,420** of them, in about four seconds — and either dumps the lot to the
+  git-ignored `dev/data/strings.txt` or prints the ones a regex matches. The
+  address it prints is the ciphertext, which is a stable citation: feed it to
+  `dev/rip_refs.py` to reach the registrar. It is how `anim.EnableProxyRetarget`
+  (`0x1439a82ac`) and the three bind-pose error strings were located.
+  `dev/fn.py names` applies the same loop to asset-type names only.
 
 - **`dev/fn.py`** — find and read the client's functions in one command.
   `read <addr>` prints everything known about one function: its name and role
@@ -466,6 +514,7 @@ and the housekeeping rules at the bottom of this page keep it honest.
 | `dev/queue.py` | The work queue and the progress number, by tier (`docs/tiers.md`). |
 | `dev/rd.py` | Disassemble or hex-dump a virtual-address range of the local image. |
 | `dev/rdc.py` | Disassemble a VA range, resolving RIP-relative operands to their float quads. |
+| `dev/rea_session.py` | A persistent REA session, so a 65 MB image is analysed once, not per question. |
 | `dev/reach.py` | Which client functions a unit's differential actually executes. |
 | `dev/read.py` | One command that prepares a reading session: the evidence pack for a function. |
 | `dev/remove_fns.py` | Remove a named set of functions from Rust files. |
@@ -477,9 +526,11 @@ and the housekeeping rules at the bottom of this page keep it honest.
 | `dev/static_model_schema.py` | Decode a class's field table from its field-table installer function. |
 | `dev/static_rva_tables.py` | The image-base-relative 4-byte RVA dispatch tables, and what they select. |
 | `dev/static_slots.py` | What a set of client functions read and call, by displacement. |
+| `dev/strscan.py` | Decode the image's XOR-obfuscated strings, and search them by regex. |
 | `dev/tex_oracle.py` | Cross-check our texture decoders against an independent implementation. |
 | `dev/throughput.py` | How much verified behaviour one unit buys, and what it costs per function. |
-| `dev/verify_changed.py` | The fast loop: prove only what a change can affect (~30 s, not an hour). |
+| `dev/vtable_census.py` | The vtable census: every run of code pointers in `.rdata`/`.data`, as a table. |
+| `dev/vtable_dispatch_probe.py` | Can the oracle execute a virtual dispatch? |
 | `dev/xref_rva.py` | Scan a session image for code references to given rvas. |
 <!-- dev-tools:end -->
 
@@ -558,7 +609,6 @@ non-interactive path takes a flag.
 | `cargo run --release -p ow-client -- --hero tracer` | spawn with a hero of the mode's roster (name or asset index) |
 | `cargo run --release -p ow-client -- --no-hero` | skip the hero prompt |
 | `cargo run --release -p ow-client -- --renderer d3d11` | the client's production backend (default is the wgpu viewer) |
-| `cargo run --release -p ow-client -- --free-cam` (or `--chunks`) | free camera, no live mover |
 | `cargo run --release -p ow-client -- --shot out.png --width 1280 --height 720` | one screenshot, then exit |
 | `cargo run --release -p ow-client -- --tour [dir] --count 16` | many viewpoints from one load (three yaws each), then exit |
 | `cargo run --release -p ow-client -- --collision level\|models\|both` | which collision world the walker uses (default `level`) |
@@ -570,8 +620,8 @@ non-interactive path takes a flag.
 | `cargo run --release -p ow-client -- --walk-column X Z` | walk a column at `(X, Z)`; add `--render-column` to render it too |
 | `cargo run --release -p ow-client -- --frames N` | exit after N rendered frames, printing the frame count and the walker position |
 | `cargo run --release -p ow-client -- --d3d11-frames N` | the same limit on the D3D11 backend (presented frames) |
-| `cargo run --release -p ow-client -- --no-map` (or `--hero-only`) | the explicit stand-in course: no map; `--hero-only` draws the hero model and nothing else |
-| `cargo run --release -p ow-client -- --chunks-from <file>` | an explicit chunk list (one GUID per line, `#` comments); a chunk list is not a map |
+| `cargo run --release -p ow-client -- --hero-only` | the hero model on an empty scene and nothing else |
+| `cargo run --release -p ow-client -- --chunks-from <file>` | an explicit chunk list (one GUID per line, `#` comments); a chunk list is not a map, so the view does not move |
 
 `cargo test --release -p ow-tank --test hero_select_real` checks the roster,
 names, marker and movement rows against the install.
@@ -584,6 +634,164 @@ gives the base, the address rule and the workflow. A clean analysis PE (the
 install's headers plus the recovered `.text`) is built with
 `python dev/patch_clean_pe.py`; the output stays under the git-ignored
 `dev/data/offline_recover/`.
+
+### The `ghidra` MCP entry is a bridge, not an analyzer
+
+The `ghidra` server in `~/.pi/agent/mcp.json` forwards to `GHIDRA_MCP_URL`
+(`127.0.0.1:8089`) and otherwise scans ports 8089-8104. Something must host
+GhidraMCP there: the GUI with the plugin, or the standalone
+`com.xebyte.headless.GhidraMCPHeadlessServer --port 8089` from
+`E:\ghidra\ghidra-mcp\build\libs\GhidraMCP-7.0.0.jar`. With neither running the
+bridge still answers, but every tool says `No instance connected`.
+
+Measured 2026-11-16, no Ghidra open: no 8089 listener, `list_instances` empty,
+`list_tool_groups` `No instance connected`. In the same session REA answered
+`open_binary` (0.8 s) and `rea analyze --provider ghidra` returned Ghidra
+12.1.4 Evidence carrying `process_launch: official-headless-script-v1` - REA
+spawns `analyzeHeadless.bat` itself and needs no GUI. Run from a plain shell
+rather than from pi, `rea` also misses the three `mcp.json` variables: a
+230 KB PE then dies at the default 330 s deadline.
+
+### REA's own Ghidra provider (`rea`, `npx rea-agents`)
+
+REA can drive a **second, independent** Ghidra analysis of the same bytes, which
+is worth having when the working project's bodies are cut (see the
+chained-continuation section of [`ghidra-project.md`](ghidra-project.md)). It
+reads environment variables from **its own process** and nothing else - there
+is no config file:
+
+| variable | value on this machine |
+|---|---|
+| `GHIDRA_INSTALL_DIR` | `E:\ghidra\ghidra_12.1.4_PUBLIC` |
+| `JAVA_HOME` | `E:\ghidra\jdk-21` |
+| `REA_GHIDRA_STARTUP_TIMEOUT_MS` | `10800000` (3 h; default 330 000) |
+| `GHIDRA_HEADLESS_MAXMEM` | `12G` (Ghidra's default is `-Xmx2G`) |
+| `REA_GHIDRA_DISABLED_ANALYZERS` | the ten names below |
+
+The JDK one matters: without it REA finds the machine's runtime-only Java 8
+and refuses, because it requires a 64-bit full **JDK 21 or newer** - which is
+exactly the JDK Ghidra ships with. All of them are persisted at user level (the
+last three in `~/.pi/agent/mcp.json` under `mcpServers.rea`, so they reach the
+MCP server), and any *new* process sees them.
+
+```sh
+rea doctor                                   # readiness, per check
+rea decompile <exe> --procedure 0x140d42fd0 \
+    --snapshot dev/data/rea/ow_clean.snapshot # caches this one answer
+```
+
+`rea doctor` is the check that the provider is genuinely ready: it verifies the
+install, the headless launcher, the native decompiler, the JDK and the Windows
+native-authority controls. With those variables set it reports every one of
+them healthy.
+
+**A running MCP server keeps the environment it was started with.** Setting the
+variables does not reach a `rea` MCP process that is already running - its REA
+tools keep reporting `not_configured`, or keep the 330 s deadline, until the
+server (or the client that owns it) restarts.
+
+**Measured 2026-11-21.** Working, and priced. `rea decompile` on a 230 KB
+single-section PE took **6 min 20 s** end to end and returned full Evidence
+(`ev_d7dd…`, ghidra `12.1.4`, sha256-matched subject) with an analysis profile
+advertising `function_body_evidence: complete-inclusive-ranges-v1` - which is
+exactly the whole-body property the working project loses to chained
+continuations, so it is the cross-check worth having.
+
+The cost is mostly fixed startup and analysis, not input size, but it is
+**per session**: `import_mode` is `ephemeral-source-immutable` and the database
+is deleted on close, so every new session re-analyses from scratch. The working
+Ghidra project stays the day-to-day route; REA is the independent second
+opinion.
+
+#### The startup failures, and the settings that answer them
+
+**Measured 2026-11-15** on `Overwatch_clean.exe` (65 MB, 119,976 procedures,
+10.7 M instructions).
+
+| symptom | cause | setting |
+|---|---|---|
+| `provider_timeout` after 330 s; `Ghidra startup deadline elapsed` | the deadline covers **import + full auto-analysis**, not a handshake; 330 s is the default | `REA_GHIDRA_STARTUP_TIMEOUT_MS=10800000` |
+| pi cuts the tool call long before REA's deadline | pi's MCP `timeout` is **60 s** per request | `"timeout": 10800` in the `rea` entry |
+| a 1 h deadline still did not finish | `analyzeHeadless` defaults to `-Xmx2G` (the run wanted 5.4 GB), and Ghidra's default analyzers spend hours inventing function starts the `.pdata` map already has | `GHIDRA_HEADLESS_MAXMEM=12G` and `REA_GHIDRA_DISABLED_ANALYZERS` |
+
+`REA_GHIDRA_DISABLED_ANALYZERS` takes **analyzer names**, comma-separated, and
+REA applies them from a pre-script. A name Ghidra does not have makes that
+script fail while headless keeps analysing with the defaults, so a typo shows
+up as the same hours-long run, not as an error. The check is the log: with this
+list the `ClearFlowAndRepairCmd` function-body repair pass - the one that fills
+the baseline log within minutes - never starts. The list was checked against
+Ghidra 12.1.4 and is the function-start/repair set of
+[`ghidra/ConfigureQualityAnalysis.java`](ghidra/ConfigureQualityAnalysis.java):
+
+```text
+Function Start Search, Aggressive Instruction Finder, Call-Fixup Installer,
+Shared Return Calls, Subroutine References, Decompiler Parameter ID,
+Non-Returning Functions - Discovered, Non-Returning Functions - Known,
+PDB Universal, x86 Constant Reference Analyzer
+```
+
+With those, one open of the clean PE is **48 min 11 s** end to end (import,
+analysis, then the overview query), peak heap 5.4 GB; the resulting analysis
+profile records `analyzer_preset: ghidra-default+disabled:<the ten names>`. The
+provider serves many queries after that from the one session, which lasts until
+the MCP server exits or `close_binary` is called - so the server is opened once
+and left running.
+
+**The snapshot is a query cache, not an analysis database.** It stores
+`operation + parameters` → result, bound to the target digest and the analysis
+profile. A repeated identical call returns from the file without starting
+Ghidra (measured 0.5 s); a *new* procedure, or any change to the profile
+(including the disabled-analyzer list), pays the full 48 minutes again. One
+long run does not make the next question instant.
+
+#### A session that survives the wait: `dev/rea_session.py`
+
+The MCP path has two properties that fight each other: `open_binary` is
+**lazy** (measured: it returned `ok` in **145 ms** and started nothing), and the
+*first query* after it pays the whole 48 minutes **inside one tool call**. An
+agent that blocks on that call cannot do anything useful meanwhile, and a call
+the client abandons does not stop the analysis - it leaves a session nobody
+reads.
+
+So REA gets a session of its own, driven through files:
+
+```sh
+python dev/rea_session.py start        # one MCP server, detached, 3 h deadline
+python dev/rea_session.py status       # phase, pid, pending requests
+python dev/rea_session.py call function '{"procedure":"0x142153b0"}' --timeout 3600
+python dev/rea_session.py call binary_overview '{}' --timeout 7200 --no-wait
+python dev/rea_session.py stop
+```
+
+`--no-wait` is the point: the request is queued at once, the 48-minute analysis
+runs in the server, and the answer is written to `res/<id>.json` for a later
+`read`. The Ghidra session then stays warm for every later call - which is what
+makes REA a per-question tool instead of a dedicated job.
+
+Two things it records because they cost time:
+
+- `dev/data/rea/ow_clean.snapshot` does **not** match the current profile any
+  more; importing it fails with `evidence_integrity_mismatch`
+  (`profile_mismatch`), which is harmless (open without it) but means the
+  snapshot's cached answers are not reachable from a differently-configured
+  server.
+- the session's own log is `dev/data/rea/session/server.log`; state is
+  `session/state.json`, requests `session/req/`, answers `session/res/`.
+
+**Measured 2026-11-15 (later), warm session:** `analyze_function` on
+`0x1421551E0` answered in **0.64 s** with full Evidence (`ev_2b3e24…`, 106 KB,
+sha256-matched), after the one 48-minute analysis. Two limits worth knowing:
+
+- the tool names are REA's own - `analyze_function`, `procedure_pseudo_code`,
+  `read_function_instructions`, `binary_overview` - not `function`/`decompile`;
+  `python dev/rea_session.py call __tools_list__ '{}'` prints all 186.
+- **a body with no `.pdata` entry does not exist for REA either**: asking for
+  `0x1417ADE10` returns `No procedure exists at the requested address`. REA's
+  `complete-inclusive-ranges-v1` is bounded by the client's own unwind table,
+  which is exactly the bound the working project has - so a no-`.pdata` blob
+  is confirmable by neither instrument, and the earlier hope that REA would
+  close that gap is closed as a negative.
+
 
 Canonical scripts are tracked in [`ghidra/`](ghidra/) and deployed to
 `C:/Users/Happy/ghidra_scripts/` (Ghidra only loads scripts from there):

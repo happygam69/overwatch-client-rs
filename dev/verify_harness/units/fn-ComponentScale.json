@@ -1,0 +1,38 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/ComponentScale",
+ "title": "the scale a subscribed component resolves through its object's chain, 0x1420b3520",
+ "address": {
+  "v2b": "0x7ff7c6dd3520"
+ },
+ "entry": "component_scale",
+ "returns": "vec4",
+ "args": [
+  { "name": "block", "kind": "ptr" }
+ ],
+ "argFactory": "component_scale_fixture",
+ "options": {
+  "iterations": 40,
+  "coverageThreshold": 100,
+  "mutationCount": 32,
+  "mutationKillRate": 1.0,
+  "seed": 91311,
+  "allowedImageReads": [
+   "0x7ff7c7c9aae4-0x7ff7c7c9aae8"
+  ]
+ },
+ "notes": [
+  "Read from the body. `arg0+0x18` is an object whose byte `+0x138` bit 0 subscribes the component (`test byte ptr [rax+0x138],1; je`); a clear bit returns the identity at `0x142f7aae4`.",
+  "`arg0+0xe0` is a holder whose `+0x298` is the chain node; a null node returns the identity too.",
+  "The chain step is inlined: `[node+0x298] == 0` or `[node+0x230] & 0x180000000` returns the node's own `+0xe0` vec4 (`movups`). Otherwise the client passes `[node+0x298]` and a stack destination to `0x140eb05b0` (`fn/ScaleAccumulate`, verified), then `movaps` the answer and `mulps xmm0, [node+0xe0]` - the accumulator is the first operand, which is the opposite order from `0x140eb05b0`'s own recursion.",
+  "A `movss` load zeroes the register's upper bits, so the identity is `(1,0,0,0)` - not a broadcast of 1.0. The fixture's case 0 and case 1 compare all four lanes, and a broadcast transcription would answer `(1,1,1,1)` and fail.",
+  "The candidate is crates/ow-sim/src/hierarchy.rs (component_scale) over the verified scale_accumulate. The fixture lays the four regions out as separate offsets inside one pointee and declares every pointer slot as a reloc, so the two pointer hops and the chain links are all rebased on both sides."
+ ],
+ "acknowledgedGaps": [
+  "Which component's scale this is, and what the subscription byte at `arg0+0x138` means, is not read - only that bit 0 gates the whole call. The 20 call sites are the next read.",
+  "A NaN lane in a scale vec4 would be multiplied by the same helper the ported callee uses (`a * b`, not the SSE operand rule); the callee's unit owns that case, and this fixture keeps every scale finite."
+ ]
+}

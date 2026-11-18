@@ -18,8 +18,10 @@ verified, 5 inconclusive, 1 divergent, 1 invalid**, of which **19 unit files
 target `ow-tank`** and 113 verified rows cover **111 distinct client
 functions** (two carry a second tier-2 companion). Nothing in
 `cargo xtask verify` re-runs the harness - a verdict is re-proven with
-`python dev/verify_harness/cli.py <unit>`, and `cli.py all` replays the rows
-whose digests are unchanged. The units below include
+`python dev/verify_harness/cli.py <unit>`; `cli.py all` no longer exists (it
+re-proved every unit, whatever the change - banned 2026-11-20). Replay of
+unchanged rows still happens per unit, and `python dev/queue.py --stale` says
+which rows are out of date. The units below include
 `fn/ChunkGuid`, `fn/MapChunkCellBytesFixup` and `fn/BundleLookup` (section D),
 `fn/BundleDirectoryLookup` (section E, a verified consumer), the three `MRNM`
 units and six texture leaves, and `fn/CmfKey154504` / `fn/CmfIv154504`

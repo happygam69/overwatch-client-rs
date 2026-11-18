@@ -3061,3 +3061,56 @@ Ordered next reads (the per-model route):
   the two open points: a two-NaN operand pair is not comparable across the
   emulator and the host, and the callers' meaning for the endpoint lanes is not
   read.
+
+## The two shape-bounds transforms (`0x142ccf460`, `0x142ccd380`)
+
+The dispatch `ShapeBoundsDispatch` (`0x142cb9030`) selects a shape record by its
+type and gives the record its bounds; two of its arms are these leaves, and each
+one is `transform the pair, take the low and high of the result`:
+
+- **`ShapeBoxBounds` `0x142ccf460`** (130 bytes, `0x142ccf460..0x142ccf4e2`).
+  - **Shape:** `(corners, out, matrix)`; the record's corners are the two 4-wide
+    vectors at `+0x10` and `+0x20` (read with `movups` at `0x142ccf464` and
+    `0x142ccf49a`), the matrix is four 4-wide rows at `+0x00`, `+0x10`, `+0x20`
+    and the translation at `+0x30`, and the output is the low corner at `[rdx]`
+    followed by the high corner at `[rdx+0x10]`.
+  - **The expression:** `a = ((c0.x*m0 + t) + c0.y*m1) + c0.z*m2` and the same
+    for the `+0x20` corner, then `out_lo = minps(a, b)` and
+    `out_hi = maxps(a, b)`. The `shufps` masks are `0x00` (lane 0), `0x55`
+    (lane 1) and `0xaa` (lane 2); a corner's lane 3 is never a multiplier. The
+    translation is added at `0x142ccf48f` **before** the `y` (`0x142ccf494`) and
+    `z` (`0x142ccf497`) terms, which is the grouping the port keeps.
+  - **The picks are the instruction's.** `minps`/`maxps` answer the *second*
+    operand when the compare is false, so a tie (including `-0.0` against
+    `+0.0`) yields the `b` corner. The port writes `if a < b { a } else { b }`
+    rather than `f32::min` for exactly that reason, and the unit's corpus
+    contains the one matrix (`+0` row 0, `-0` rows 1 and 2, `-0` translation)
+    on which the tie is observable in the output bytes.
+  - **Return:** `rdx` in `rax` (`mov rax, rdx` at `0x142ccf468`, never
+    overwritten) - a pointer, so it is not compared across address frames.
+- **`ShapeCapsuleBounds` `0x142ccd380`** (144 bytes, `0x142ccd380..0x142ccd410`).
+  - **Shape:** `(capsule, out, matrix)`; the endpoints are the 4-wide vectors at
+    `+0x00` and `+0x10`, the radius is the scalar at `+0x20` (one `movss` plus
+    `shufps 0`, so it is broadcast to all four lanes), and the output is the low
+    corner at `[rdx]`, the high one at `[rdx+0x10]`.
+  - **The expression:** the same transform for both endpoints, `minps`/`maxps`
+    for the pair, then `out_lo = lo - r` (`subps` at `0x142ccd3fd`) and
+    `out_hi = hi + r` (`addps` at `0x142ccd3fa`).
+  - **This is the loose bound.** It grows the transformed endpoints' own box by
+    `r` on every axis; `0x142697ac0` instead projects the half-extent through
+    `|m|`, which is tighter for a rotated frame. They are not interchangeable,
+    and the client calls both.
+  - **A negative radius swaps the corners** - the growth is a plain
+    `subps`/`addps` with no clamp - and the fixture covers it, along with a `-0`
+    radius, which is the only input on which the high side's `maxps` tie is
+    observable in the output bytes (`x + (-0.0)` keeps the sign of `x`, while
+    `x + 0.0` does not).
+- **Lane 3 participates** in both: the client never masks a lane off.
+- **Verified:** `fn/ShapeBoxBounds` and `fn/ShapeCapsuleBounds`
+  (`ow_sim::aabb::shape_box_bounds`, `ow_sim::aabb::shape_capsule_bounds`), 200
+  iterations each (264 cases), every channel, 10/10 mutants. Each unit's
+  `acknowledgedGaps` records the same two open points as the segment-AABB unit:
+  the pointer return cannot be compared across address frames, and a two-NaN
+  operand pair is not comparable between the emulator and the host (the
+  emulator clears the returned NaN's sign; `minps` keeps the destination's), so
+  NaN inputs are excluded from both corpora.

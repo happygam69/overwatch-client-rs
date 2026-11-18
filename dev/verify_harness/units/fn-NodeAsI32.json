@@ -1,0 +1,53 @@
+{
+ "id": "fn/NodeAsI32",
+ "title": "the variant node's value as an integer, round half away from zero, 0x14193ef80",
+ "address": {
+  "v2b": "0x7ff7c665ef80"
+ },
+ "entry": "node_as_i32",
+ "returns": "u64",
+ "args": [
+  {
+   "name": "node",
+   "kind": "ptr"
+  },
+  {
+   "name": "default",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "node_as_i32_fixture",
+ "notes": [
+  "Read from the body: the same five-kind dispatch as 0x14193e940, with the default read from `edx`. Kind 1 answers `byte[rcx] != 0`; kind 2 returns the i32 at `[rcx]` untouched; kind 255 answers 0; an unknown kind returns `edx`.",
+  "Kind 3 is a rounding conversion, not a cast: `comiss xmm1, 0` then `addss xmm1, 0.5` on the non-negative side and `subss xmm1, 0.5` on the other (both reading the image constant at 0x142f80ff8 = 0.5), then `cvttss2si eax`. That is round-half-away-from-zero, and a NaN takes the subtraction side because `comiss` sets CF.",
+  "`cvttss2si` answers 0x80000000 for a NaN or a magnitude at or beyond 2^31; Rust's `as i32` saturates instead, so the port writes the instruction's rule out (value.rs::cvttss2si) rather than casting. The fixture's NaN, +inf and -1e30 cases pin it.",
+  "Kind 12 is the same two-dereference hop as the float leaf. Every path writes `eax`, which zero-extends into `rax`, so the return channel is compared as a u64.",
+  "The candidate is crates/ow-sim/src/value.rs (node_as_i32), called through the probe's node_as_i32 entry; the cases are shared with fn/NodeAsF32 through kind_value_fixture.",
+  "The `>=` at the rounding split is not proved by a case: the only value it distinguishes from `>` is exactly zero, and both halves truncate to 0 there. It is declared observationally equivalent in knownEquivalentMutants instead of being papered over."
+ ],
+ "acknowledgedGaps": [
+  "What the middle record at `+0x10` is, and what the integer is used for by the four kinds' callers, is not read: the unit pins the dispatch, the rounding and the hop.",
+  "The two leaves are separate addresses and separate units even though their dispatch is identical; neither unit's verdict says anything about the other's kind 3."
+ ],
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71072,
+  "allowedImageReads": [
+   "0x7ff7c7ca0ff8-0x7ff7c7ca1007"
+  ]
+ },
+ "knownEquivalentMutants": [
+  {
+   "kind": "cmp-flip >=to>",
+   "line": 149,
+   "rationale": "`if value >= 0.0` selects which half the rounding add goes on. `>` differs only when the value is exactly zero (or -0.0, which is also `>= 0.0` and not `> 0.0`): then the original computes `0.0 + 0.5 = 0.5` and the mutant `0.0 - 0.5 = -0.5`, and `cvttss2si` truncates both to 0. Every other value - NaN included, which is `false` on both sides - takes the same branch. So no input can observe the difference."
+  }
+ ]
+}

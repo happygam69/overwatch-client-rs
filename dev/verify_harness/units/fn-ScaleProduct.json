@@ -1,0 +1,43 @@
+{
+ "id": "fn/ScaleProduct",
+ "title": "the vec4 scale product up the node links, accumulated on the stack, 0x1405c2ea0",
+ "address": {
+  "v2b": "0x7ff7c52e2ea0"
+ },
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "entry": "scale_product",
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "args": [
+  {
+   "name": "node",
+   "kind": "ptr"
+  },
+  {
+   "name": "out",
+   "kind": "ptr"
+  }
+ ],
+ "returns": "void",
+ "argFactory": "scale_chain_fixture",
+ "notes": [
+  "Read from the body: the same walk as 0x140eb05b0 - link at +0x298 first, then the +0x230 flags against 0x180000000 - but the recursion is passed `rsp+0x20`, so each level builds into a stack slot and only the outermost step stores into the caller's pointer: `movaps xmm0, [rsp+0x20]; mulps xmm0, [rdi+0xe0]; movups [rdx], xmm0`. The multiply is therefore `chain * node.e0`, the other operand order from its sibling.",
+  "Multiplication is exact and commutative, so this leaf and 0x140eb05b0 agree bit for bit on every input, including both NaN operands (the mulps result is the destination operand and the two leaves put the same value there). They are separate addresses and are proved separately.",
+  "The chain is one pointee whose +0x298 links are relative offsets declared as relocs, so the oracle and the probe walk the same chain; the runner masks the reloc slots when it compares.",
+  "The client returns its destination pointer in rax (`mov rax, rbx` in both paths). A pointer return cannot be compared across the two address frames, so the return channel is void and the compared channels are the chain and the 16-byte destination.",
+  "**Fixture, not the generator**: the input is self-referential, so random bytes would build an invalid chain. The fixture is shared with fn/ScaleAccumulate."
+ ],
+ "options": {
+  "iterations": 120,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71044
+ },
+ "acknowledgedGaps": [
+  "What the +0xe0 vec4 scale multiplies in the caller is not read: the unit pins the chain arithmetic and the stop mask.",
+  "The stop mask is 0x180000000 here, the camera chain's at 0x141ffe590 is 0x400000000: neither unit says anything about the other's mask.",
+  "The client's recursion is expressed as recursion here; the corpus stops at eight nodes because both sides would exhaust the stack."
+ ]
+}

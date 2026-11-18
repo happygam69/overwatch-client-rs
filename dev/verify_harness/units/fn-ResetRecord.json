@@ -1,0 +1,43 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/ResetRecord",
+ "title": "the camera record initialiser: two zeroed 0x78 runs, two 30 counts and four identity quads, 0x1408021a0",
+ "address": {
+  "v2b": "0x7ff7c55221a0"
+ },
+ "entry": "reset_record",
+ "returns": "void",
+ "args": [
+  {
+   "name": "record",
+   "kind": "ptr",
+   "ptr_len": 352
+  }
+ ],
+ "options": {
+  "iterations": 60,
+  "coverageThreshold": 100,
+  "mutationCount": 24,
+  "mutationKillRate": 1.0,
+  "seed": 91317,
+  "allowedImageReads": [
+   "0x7ff7c7d021f0-0x7ff7c7d02200",
+   "0x7ff7c8339530-0x7ff7c83395d7",
+   "0x7ff7c87e5f90-0x7ff7c87e5faf"
+  ]
+ },
+ "notes": [
+  "Read from the body. `mov edx,0x78; call 0x141c23430` twice (`fn/ZeroFill`, verified) with the second destination `record+0x80`; `mov dword [rdi+0x78],0x1e` and `mov dword [rdi+0xf8],0x1e`; then `movdqa` of the 16 bytes at `0x142fe21f0` - `(1.0, 0, 0, 0)` - stored at `+0x100`, `+0x110`, `+0x120` and `+0x130`.",
+  "The two zero runs are `[0x00,0x78)` and `[0x80,0xf8)`, and the two dword stores cover `[0x78,0x7c)` and `[0xf8,0xfc)`. So `[0x7c,0x80)` and `[0xfc,0x100)` are not written at all, and the empty pointee region past `0x140` is untouched - the unit's 0x160-byte pointee is what proves it.",
+  "The return is the record pointer in `rax`; the compared channel is the record, and the function is declared `void` like the other pointer-returning leaves.",
+  "No fixture: the input is one opaque buffer and the body branches on nothing, so the harness generator's random bytes are the strongest input there is - every byte the client does not write stays random and is compared. The 0x160-byte pointee is 0x20 bytes longer than the record so a transcription that wrote one quad past the end would show.",
+  "The candidate is crates/ow-sim/src/camera.rs (reset_record) over the verified zero_fill in ow_sim::mem.",
+  "The two `zero_fill` calls execute the client's own `memset` (`0x142efe950`), which reads its jump table at image base + `0x3619530` and a 32-byte constant at `0x143ac5f90`; those are the callee's reads, declared the same way `fn/ZeroFill` declares them, not the port's."
+ ],
+ "acknowledgedGaps": [
+  "What the record is - two 0x78-byte halves each followed by a count of 30, then four identity quads - is not read; the 15 call sites are the next read."
+ ]
+}

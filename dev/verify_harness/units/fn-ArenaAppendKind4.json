@@ -1,0 +1,56 @@
+{
+ "id": "fn/ArenaAppendKind4",
+ "title": "the arena append, kind 4: 4-byte aligned, a 1-byte record, 0x141946c40",
+ "address": {
+  "v2b": "0x7ff7c6666c40"
+ },
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "entry": "arena_append_kind_4",
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "args": [
+  {
+   "name": "arena",
+   "kind": "ptr"
+  },
+  {
+   "name": "base",
+   "kind": "u64"
+  }
+ ],
+ "returns": "u64",
+ "argFactory": "arena_append_fixture",
+ "notes": [
+  "Read from the body: `edx = (u16)[rcx]` and an immediate null exit at `edx >= 0x20`; `ax = ((u16)[rcx+2] + 0x3) & 0xfffc` in 16-bit register arithmetic, then `movzx r8d, ax`; `eax = r8 + 0x1` compared against `0x800` (null when above); `(u16)[rcx + rdx*4 + 4] = 4`, `(u16)[rcx + rax*4 + 6] = r8w`, `(u16)[rcx] += 1`, `(u16)[rcx+2] = r8 + 0x1`, then `zero_fill(rcx + r8 + 0x90, 0x1)` and return `rcx + r8 + 0x90`.",
+  "The alignment is 16-bit and the window test is 32-bit on the zero-extended result: a cursor near 0xffff wraps to a small aligned value and passes the test, which the fixture's 0xfffe and 0xfff1 cases pin.",
+  "The callee 0x141c23430 is the client's own two-step zero fill, already verified at its own address as fn/ZeroFill (ow_sim::mem::zero_fill); this unit calls the same shipped function with the record's own size.",
+  "The client returns a pointer. The arena base rides in rdx, which the body overwrites before reading it, so the unit declares it as the second argument and the probe answers `base + offset` (or 0) - the two address frames then compare the same integer instead of losing the return channel.",
+  "The candidate is crates/ow-sim/src/arena.rs (append_kind_*), called through the probe's arena_append_kind_* entry. The four leaves are one body with four constants and share the fixture.",
+  "**Fixture, not the generator**: the header has to be a valid count/cursor pair and the cases have to sit on the alignment and window boundaries.",
+  "The zero fill's callee (`0x142efe950`) reads the CRT's own jump table at image base + 0x3619530 and a constant at 0x143ac5f90; those are the callee's reads, declared as allowed image reads exactly as fn/ZeroFill declares them.",
+  "The window test's `>` is deliberately not proved here: with a 1-byte record on a 4-byte alignment the sum can never reach 0x800 exactly, so the `>=` mutant is declared observationally equivalent in knownEquivalentMutants rather than papered over with a case that cannot exist. Kinds 1 and 5 pin the boundary."
+ ],
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71054,
+  "allowedImageReads": [
+   "0x7ff7c8339530-0x7ff7c83395d7",
+   "0x7ff7c87e5f90-0x7ff7c87e5faf"
+  ]
+ },
+ "acknowledgedGaps": [
+  "What the four record kinds mean to their owners, and who reads the header's entry table, is not read: the unit pins the append, the alignment and the window test.",
+  "The other twenty-eight leaves of the same family are not read: these four are the ones the queue offered, and each is proved at its own address."
+ ],
+ "knownEquivalentMutants": [
+  {
+   "kind": "cmp-flip >to>=",
+   "line": 116,
+   "rationale": "`aligned as u32 + kind.size as u32 > WINDOW` with `size == 1` and a 4-byte alignment: `aligned` is always a multiple of 4 (`(cursor + 3) & 0xfffc`), so `aligned + 1` is 1 mod 4 and can never equal 0x800 (which is 0 mod 4). The mutant therefore rejects nothing the original accepts, on any input."
+  }
+ ]
+}

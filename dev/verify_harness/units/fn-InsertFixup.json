@@ -1,0 +1,53 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/InsertFixup",
+ "title": "the insert repair loop over the record array, 0x142d167e0",
+ "address": {
+  "v2b": "0x7ff7c7a367e0"
+ },
+ "entry": "insert_fixup",
+ "returns": "void",
+ "args": [
+  {
+   "name": "container",
+   "kind": "ptr"
+  },
+  {
+   "name": "x",
+   "kind": "u64"
+  },
+  {
+   "name": "p",
+   "kind": "u64"
+  },
+  {
+   "name": "z",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "insert_fixup_fixture",
+ "options": {
+  "iterations": 96,
+  "coverageThreshold": 85,
+  "mutationCount": 40,
+  "mutationKillRate": 1.0,
+  "seed": 70241,
+  "coverageWindow": 480
+ },
+ "notes": [
+  "Read from the body: three index arguments (edx, r8d, r9d) and a loop. If the parent's flag is 1 it paints z, clears the parent, and relinks z through whichever link does not equal x. It then loads both of the parent's children as uncles, defaults a null uncle's flag to 0, and branches on z's own flag.",
+  "The z-black arm requires the parent and both uncles clear; otherwise it goes to the rotation group. It paints the parent, climbs (x = z, z = rec[z].f4), returns on a null parent, and picks the next p as rec[z].f8 unless that equals x, in which case rec[z].fc.",
+  "The z-red arm paints the parent and clears z when all four conditions hold, and otherwise falls into the rotation group.",
+  "The rotation group's flag target is the parent unless one of the two rotations ran, in which case it is the rotated uncle; the two arms pair the saved indices the other way round (r11 = rec[a8].f8 with r9 = p, vs r9 = rec[ac].fc with r11 = p). It then writes z's colour onto the target, clears z, and calls the leaf on the side opposite to the final rec[z].f8 == x test.",
+  "The candidate is crates/ow-sim/src/linkage.rs (insert_fixup), which calls the two verified leaves in the same module; the corpus reaches both rotations, both colour arms, the climb and the rotation group's fall-through.",
+  "The unit declares `coverageWindow` 0x1e0 - the function's own .pdata extent. Without it the tracker counts seven branch sites past the extent (0x142d169d8 upward) as this function's, which drags coverage to 74%; they belong to whatever follows the `ret` and are not this unit's business.",
+  "20 of 21 reachable edges are visited, and the one that is not is the `r9 == -1` guard before the last relink. The reason it does not run is structural, not a corpus gap: `r9` is only ever assigned `rec[p].fc`, `p`, or `rec[ac].fc`, and reaching the guard needs `rec[z].f8 == x` with `rec[p].fc == -1` - but that last condition makes the fc-uncle flag 0, which sends the body into the first rotation arm, and that arm overwrites `r9` with `p`. It is recorded here rather than declared unreachable because the declaration would need the site to run and prove its other edge, and this unit does not construct that."
+ ],
+ "acknowledgedGaps": [
+  "What the tree is and which colour the flag byte 1 means is not read; the unit pins the walk, the recolouring and the delegations. Whether this is a red-black repair is a hypothesis the fixture does not test.",
+  "The first rotation arm writes through the f8 uncle and the second through the fc uncle without the -1 test the later group has; the fixture keeps both real, and no case can express a null there because the client would write outside the array."
+ ]
+}

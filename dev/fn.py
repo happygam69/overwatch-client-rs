@@ -350,9 +350,11 @@ def cmd_read(args) -> int:
     )
     if opaque:
         print(
-            "    opaque: yes - the linear listing desyncs (a branch lands inside "
-            "its own instruction, or a code transfer points outside .text). "
-            "Read it in the decompiler."
+            "    listing opaque: the linear disassembly desyncs (a branch lands "
+            "inside its own instruction, or a code transfer points outside "
+            ".text). This says nothing about the decompiler: `FUN_140d41750` "
+            "reports opaque here and decompiles cleanly. Try the decompiler "
+            "before calling a body unread."
         )
     if addr != begin_va:
         print(f"    note: {addr:#x} is inside this function, {addr - begin_va:#x} in")
@@ -549,7 +551,10 @@ def cmd_packet(args) -> int:
     if own and own != end - begin:
         print(f"    own code: {own} bytes (the span between pieces is other bodies)")
     if opaque:
-        print("    opaque: the linear listing desyncs - a data island sits inside the body")
+        print(
+            "    listing opaque: the linear disassembly desyncs - a data island "
+            "sits inside the body. The decompiler may still be clean."
+        )
 
     callers = callers_of(begin_va)
     callees = callees_of(begin_va)

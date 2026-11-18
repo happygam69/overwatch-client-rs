@@ -1,0 +1,50 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "args": [
+  {
+   "name": "buf",
+   "kind": "ptr",
+   "ptr_len": 24
+  },
+  {
+   "name": "byte",
+   "kind": "u64"
+  },
+  {
+   "name": "len",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "fill_fixture",
+ "returns": "void",
+ "options": {
+  "iterations": 9,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 90211,
+  "allowedImageReads": [
+   "0x7ff7c8339530-0x7ff7c83395d7"
+  ]
+ },
+ "id": "fn/FillBytes",
+ "title": "memset in the client's two steps, 0x141c233c0",
+ "address": {
+  "v2b": "0x7ff7c69433c0"
+ },
+ "entry": "fill_bytes",
+ "notes": [
+  "Read from the body: `eax = r8d` (len), the byte replicated to a dword by `shl 8 / or` four times, `r8d &= 3` (tail), `eax >>= 2` (head), then `rep stosd` of head dwords and, when the tail is non-zero, a call to the CRT memset `0x142efe950` with `rcx = dst + head*4`, `dl = byte`, `r8 = tail`. Returns `rax = dst`.",
+  "The port stores in the same two spans (head four at a time, tail singly) and drops the return, as `zero_fill` drops its own.",
+  "122 callers; the candidate is `crates/ow-sim/src/mem.rs` (`fill_bytes`).",
+  "The tail call into the CRT memset reads the two ambient globals at 0x7ff7c8339534/0x7ff7c833953c (the same range `fn/BoundedCopy` declares); they are image constants, not inputs.",
+  "The tail path runs the bare `rep stosb` leaf `0x142efe940` (via the CRT memset's small-length jump), so that leaf is executed and compared inside this unit. It has no unit of its own: its whole body is one instruction, with no branch and no mutable site, so the mutation stage would have nothing to kill."
+ ],
+ "acknowledgedGaps": [
+  "What the 122 callers pass is not read; the unit pins the fill itself.",
+  "A length past the pointee cannot be expressed: the harness rejects an undeclared write."
+ ]
+}

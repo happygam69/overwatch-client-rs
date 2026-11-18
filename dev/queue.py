@@ -59,6 +59,11 @@ TIER_ORDER = {"A": 0, "B": 1, "C": 2, "unclassified": 3}
 DONE = {"A": "verified", "B": "proved", "C": "linked"}
 
 
+# Two candidates this close are usually one source region: a shared helper and
+# its caller, two accessors over the same record, or a run of sibling shapes.
+NEAR_BYTES = 0x200
+
+
 def tier_of(systems: str | None) -> str:
     """The tier a system tag list belongs to. Mixed tags take the lowest letter."""
     if not systems:
@@ -255,8 +260,17 @@ def cmd_progress(funcs, roots, units, proofs) -> int:
         f"{k or 'unrun'} {v}" for k, v in other.most_common()))
     passing = sum(1 for p in proofs.values() if p["status"] == "passed")
     need = sum(1 for p in proofs.values() if not p["covers"])
+    # `proofs.json` is a snapshot: a tier-B proof is an ordinary `cargo test`, so
+    # its status is only as fresh as the last time one was run by hand.
+    recorded = ""
+    snap = ROOT / "dev" / "verify_harness" / "proofs.json"
+    if snap.exists():
+        import datetime
+
+        when = datetime.datetime.fromtimestamp(snap.stat().st_mtime)
+        recorded = f", recorded {when:%Y-%m-%d}"
     print(f"  tier-B proofs: {len(proofs)} real-data tests, {passing} passing,"
-          f" {need} without a `proof-covers:` header")
+          f" {need} without a `proof-covers:` header{recorded}")
     return 0
 
 
@@ -293,11 +307,26 @@ def cmd_next(funcs, units, proofs, count: int, scan: int = 400) -> int:
         verdict, why = idx.classify(rva)
         (portable if verdict == "ok" else blocked).append((rva, f, why))
 
+    # Half the queue sits next to another candidate: measured 2026-11-20, 740 of
+    # 1,484 candidates have a neighbour within 0x200 bytes. Two bodies in one
+    # source region are one read and often one shape, so the neighbour is worth
+    # naming - it is what makes one read cover two units. It is named as a
+    # *candidate*, not as a portable one: the neighbour has not been screened.
+    by_addr = sorted(r for r, _ in cands)
+    near = {}
+    for a, b in zip(by_addr, by_addr[1:]):
+        if b - a <= NEAR_BYTES:
+            near.setdefault(a, []).append(b)
+
     shown = 0
     for rva, f, _why in portable[:count]:
         tier = tier_of(f["systems"])
         print(f"  {BASE + rva:#x}  PORTABLE  tier {tier:<10} {f['size']:5}B  "
               f"{(f['name'] or '')[:22]:22} {(f['systems'] or '')[:24]}")
+        if rva in near:
+            beside = ", ".join(f"0x{BASE + b:x}" for b in near[rva][:3])
+            print(f"      + neighbour candidate within {NEAR_BYTES:#x}B: {beside}"
+                  "  (one read, two units)")
         shown += 1
     short = count - shown
     if short > 0 and blocked:
@@ -334,13 +363,100 @@ def main(argv) -> int:
             count = int(argv[i + 1])
     elif "--assign-tiers" in argv:
         mode = "assign"
+    elif "--stale" in argv:
+        mode = "stale"
     funcs, roots, _callers = load_index()
     units, proofs = load_units(), load_proofs()
     if mode == "progress":
         return cmd_progress(funcs, roots, units, proofs)
     if mode == "next":
         return cmd_next(funcs, units, proofs, count)
+    if mode == "stale":
+        return cmd_stale()
     return cmd_assign(funcs)
+
+
+DESCRIPTORS = ROOT / "dev" / "verify_harness" / "units"
+
+
+def load_descriptors() -> dict:
+    """Every unit descriptor, by id - the declaration, not the verdict."""
+    out = {}
+    for p in sorted(DESCRIPTORS.glob("*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        out[d["id"]] = {"path": p, "data": d}
+    return out
+
+
+def stale_units(units: dict) -> dict[str, str]:
+    """Units whose own bound digests no longer match their recorded verdict.
+
+    The ledger defines staleness exactly (`runner._fresh_cached_entry`): a
+    verdict is bound to the oracle bytes at the address, the candidate artifact
+    (the unit's own source plus the probe that calls it), the options, the
+    surfaces, the harness version and the equivalent-mutant declarations. This
+    asks that question per unit, which is cheap - it hashes a few small files and
+    never runs the emulator.
+
+    Three states, kept apart because they mean different things and one
+    "stale" count would hide two of them:
+
+    * `stale` - a verified verdict whose bindings moved;
+    * `never verified` - no ledger entry at all;
+    * `open: <status>` - an entry that is not `verified`. That is queue work,
+      not staleness.
+
+    A verdict binds the unit's **own** address and sources, so editing a caller
+    or a sibling never makes it stale; only the unit's own artifact moving does.
+    """
+    sys.path.insert(0, str(ROOT / "dev"))
+    sys.path.insert(0, str(ROOT / "dev" / "verify_harness"))
+    from runner import _fresh_cached_entry, load_ledger, load_unit
+
+    ledger = load_ledger()
+    out: dict[str, str] = {}
+    for uid, u in units.items():
+        try:
+            unit = load_unit(str(u["path"]))
+        except ValueError as e:
+            out[uid] = f"invalid descriptor: {e}"
+            continue
+        if unit.id not in ledger:
+            out[uid] = "never verified"
+            continue
+        status = ledger[unit.id].status
+        if status != "verified":
+            out[uid] = f"open: {status}"
+            continue
+        if _fresh_cached_entry(unit) is None:
+            out[uid] = "stale"
+    return out
+
+
+def cmd_stale() -> int:
+    """Which units are stale, and why - the answer to "is my proof still good".
+
+    Nothing is run: this hashes the bindings of every declared unit and reports
+    the ones whose verdict no longer applies. Re-proving a unit is
+    `python dev/verify_harness/cli.py <id>`, one unit at a time - there is no
+    sweep, by operator decision (2026-11-20): a unit is proved in isolation, so
+    editing a caller, a sibling or another unit's arm does not make this one
+    wrong, and re-proving it would only re-pay for a verdict that still stands.
+    """
+    units = load_descriptors()
+    reasons = stale_units(units)
+    stale = {k: v for k, v in reasons.items() if v == "stale"}
+    openn = {k: v for k, v in reasons.items() if v.startswith("open:")}
+    never = {k: v for k, v in reasons.items() if v == "never verified"}
+    print(f"units: {len(units)} declared, {len(stale)} stale, "
+          f"{len(openn)} open (not verified), {len(never)} never verified")
+    for uid, why in sorted(stale.items()):
+        print(f"  stale  {uid:34s} {why}")
+    for uid, why in sorted(openn.items()):
+        print(f"  {why:24s} {uid}")
+    if stale:
+        print("re-prove these, one at a time: python dev/verify_harness/cli.py <id>")
+    return 0
 
 
 if __name__ == "__main__":

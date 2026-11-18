@@ -308,12 +308,6 @@ pub struct Scene {
     /// The instance index a hero model was placed at, so a viewer can move it
     /// (the player's own body, once animation drives it) without rebuilding.
     pub hero_instance: Option<usize>,
-    /// Where a **sandbox** scene (built with `--no-map`) puts its player
-    /// standing on the ground: `x`, the ground height, `z`. A map scene leaves
-    /// this `None`, and the harness derives a spawn from the geometry — which is
-    /// meaningless for a plane and four boxes, whose vertex median lands on a
-    /// box top instead of the floor.
-    pub sandbox_spawn: Option<[f32; 3]>,
     /// The instance a **view model** was placed at, when one was: a first-person
     /// pass moves this every frame (see [`Scene::view_model_matrix`]).
     pub view_model_instance: Option<usize>,
@@ -333,7 +327,8 @@ pub struct Scene {
     pub character_ids: Vec<u32>,
     // FIT-ANI-04: weapon attachment: read structure, chosen frame (c71 idle)
     pub character_weapon_pose: Option<ow_tank::clip::BlendPose>,
-    /// The hero model and texture that were placed, for the HUD.
+    /// The hero model and base-colour texture the placement resolved, for a
+    /// caller's report.
     pub hero_model: u64,
     pub hero_texture_guid: u64,
     /// An animation clip loaded with `--clip <guid>`, parsed as far as the
@@ -359,6 +354,13 @@ pub struct Scene {
     pub pose: Vec<(usize, char, f32)>,
     /// The skin the hero was drawn with, for a viewer that wants to pose it.
     pub skin: Option<ow_tank::skin::Skin>,
+    /// The hero mesh's skeleton bone ids, index-aligned with [`Scene::skin`].
+    /// A clip names its records by bone **id**, so the record→bone join needs
+    /// this list ([`ow_tank::skeleton::parse_model`]'s `ids`).
+    pub hero_ids: Vec<u32>,
+    /// The live animation channel, when `--anim` asked for one. It samples a
+    /// clip onto the hero's own rig every frame ([`Scene::animate`]).
+    pub animation: Option<HeroAnimation>,
     /// The **model asset GUID** the hero's skin was built from, when a
     /// hero/view-model was placed. The animation feed pairs a clip's bone IDs
     /// (`Skeleton::ids`) against this model's skeleton, so the record→bone
@@ -370,6 +372,90 @@ pub struct Scene {
 }
 
 impl Scene {
+    /// Advance the hero's animation by `dt` seconds and rewrite its joint
+    /// palette in place. Returns `true` when it wrote a palette.
+    ///
+    /// Every rule applied here is the read one (`docs/formats/animation.md`):
+    ///
+    /// * the clip is sampled at a time wrapped by the client's own
+    ///   `AnimTimeWrap` over `[0, frames]` ([`ow_tank::clip::BlendPose`]'s
+    ///   `frame_at`), with linear position keys and slerped rotation keys;
+    /// * a record names a bone **by id**, so the join is the clip's own id
+    ///   against the model skeleton's `ids` — records that name no bone on this
+    ///   rig are dropped, never re-packed;
+    /// * the pose replaces the bind's **local** matrix, `T(t)·R(q)·S(bind)`,
+    ///   and the chain composes once over the parent table
+    ///   ([`ow_tank::skin::Skin::posed_world_full`]);
+    /// * the skinning matrix is `world × inverse_bind`.
+    ///
+    /// Nothing here mixes clips: the layer machine that would is open, so a
+    /// blend-set item whose tree mixes several is played as its one selected
+    /// clip and the report says which.
+    pub fn animate(&mut self, dt: f32) -> bool {
+        let Some(skin) = self.skin.as_ref() else {
+            return false;
+        };
+        let Some(anim) = self.animation.as_mut() else {
+            return false;
+        };
+        if self.hero_ids.is_empty() {
+            return false;
+        }
+        anim.seconds += dt.max(0.0);
+        if anim.duration > 0.0 && anim.seconds > anim.duration {
+            // A loop, not a clamp: the clip's own wrap is over its frames, and
+            // this keeps the phase from growing without bound.
+            anim.seconds %= anim.duration;
+        }
+        let seconds = anim.seconds;
+        let mut rotations: Vec<Option<glam::Quat>> = vec![None; skin.local.len()];
+        let mut translations: Vec<Option<glam::Vec3>> = vec![None; skin.local.len()];
+        for record in 0..anim.source.records() {
+            let Some((bone, (rotation, translation))) =
+                anim.source.skin_pose(record, seconds, &self.hero_ids)
+            else {
+                continue;
+            };
+            if bone >= rotations.len() {
+                continue;
+            }
+            if let Some(rotation) = rotation {
+                rotations[bone] = Some(rotation);
+            }
+            if let Some(translation) = translation {
+                translations[bone] = Some(translation);
+            }
+        }
+        // A channel the clip does not name keeps the bind's own value: the pose
+        // replaces the local *matrix*, so both halves are supplied or the bone
+        // is left alone entirely.
+        let bind: Vec<(glam::Vec3, glam::Quat, glam::Vec3)> = skin
+            .local
+            .iter()
+            .map(|l| l.to_scale_rotation_translation())
+            .collect();
+        let posed = |bone: usize| -> Option<(glam::Quat, glam::Vec3)> {
+            if rotations[bone].is_none() && translations[bone].is_none() {
+                return None;
+            }
+            let (_, bind_rotation, bind_translation) = bind[bone];
+            Some((
+                rotations[bone].unwrap_or(bind_rotation),
+                translations[bone].unwrap_or(bind_translation),
+            ))
+        };
+        let palette = skin.palette_full(&posed);
+        let base = self.hero_joint_base as usize;
+        let mut wrote = false;
+        for (i, matrix) in palette.iter().enumerate() {
+            if let Some(slot) = self.joints.get_mut(base + i) {
+                *slot = matrix.to_cols_array_2d();
+                wrote = true;
+            }
+        }
+        wrote
+    }
+
     pub fn empty() -> Scene {
         Scene {
             placeholder: SceneTexture::white(),
@@ -384,7 +470,6 @@ impl Scene {
             yaw: 0.0,
             pitch: -0.1,
             hero_instance: None,
-            sandbox_spawn: None,
             view_model_instance: None,
             weapon_attachments: Vec::new(),
             view_model_ids: Vec::new(),
@@ -399,6 +484,8 @@ impl Scene {
             hero_joint_base: 1,
             pose: Vec::new(),
             skin: None,
+            hero_ids: Vec::new(),
+            animation: None,
             hero_model_guid: None,
             origins: Vec::new(),
         }
@@ -426,16 +513,13 @@ impl Scene {
     /// The first-person view model is **camera-relative**, not a world prop:
     /// it is the camera's own transform moved down to the rig's feet, so the
     /// camera's position, yaw **and pitch** carry the arms and weapon with it.
-    /// The client pitches the whole rig per bone through the first-person
-    /// animation (`camera.FirstPersonAnimationWeight`, default 1.0); the arms
-    /// model here has no legs, so rotating it about the eye is the equivalent
-    /// whole-rig attitude, and no pose translation ever reaches the camera.
-    ///
-    /// * **No half turn.** The rig's forward is its **+Z**, like the character
-    ///   model's: its weapon bone is at `(0, 1.7104, +0.40)` in the model's own
-    ///   space. An earlier version of this function added π (from a note that the
-    ///   *mesh* extends to −z), which is what pointed the arms backwards.
-    // FIT-CAM-06: first-person pitch: whole-rig rotation fitted
+    /// The client's FP camera takes the rig attitude **verbatim** from the
+    /// first-person animation node and applies no offset
+    /// (`UpdateFirstPersonCameraPose`, `0x140997b90`, zeroes the descriptor
+    /// offset; `ApplyFirstPersonCamera`, `0x14096c5b0`, copies the node's own
+    /// 4x4). The arms model here has no FP clip, so the camera's own attitude
+    /// stands in for the pose and no pose translation ever reaches the camera.
+    // FIT-CAM-06: first-person rig attitude: the FP clip is unread, so the camera's attitude stands in
     pub fn view_model_matrix(eye: Vec3, yaw: f32, pitch: f32) -> Mat4 {
         let rotation = Quat::from_rotation_y(yaw) * Quat::from_rotation_x(-pitch);
         let camera = Mat4::from_rotation_translation(rotation, eye);
@@ -493,8 +577,8 @@ impl Scene {
 
 /// Point the camera's look at a world position.
 ///
-/// Shared by the map path and the `--no-map` path: both need it, and the hero's
-/// placement turns the model to the camera's heading, so it has to run first.
+/// The hero's placement turns the model to the camera's heading, so the look
+/// has to be known first.
 fn aim(scene: &mut Scene, target: Vec3) {
     let d = target - scene.eye;
     if d.length_squared() > 1e-6 {
@@ -1275,8 +1359,15 @@ pub fn build(args: &[String]) -> Result<Scene, String> {
 
     // Which world to build. The default is the install's practice range,
     // selected through the map header (no chunk seed, no synthetic course). The
-    // chunk flags remain explicit diagnostics; `--no-map` is the explicit
-    // stand-in course for viewer work.
+    // chunk flags remain explicit diagnostics; `--hero-only` draws the hero's
+    // model and nothing else.
+    if args.iter().any(|a| a == "--no-map") {
+        return Err(concat!(
+            "--no-map was removed: the stand-in course is not client data; ",
+            "use --hero-only for a model-only scene"
+        )
+        .into());
+    }
     let one_of = |names: &[&str]| args.iter().any(|a| names.contains(&a.as_str()));
     let legacy_map = one_of(&[
         "--chunks",
@@ -1286,37 +1377,10 @@ pub fn build(args: &[String]) -> Result<Scene, String> {
         "--clusters",
         "--list",
     ]);
-    let no_map = args.iter().any(|a| a == "--no-map") || args.iter().any(|a| a == "--hero-only");
-    let practice = args.iter().any(|a| a == "--practice-range") || (!no_map && !legacy_map);
-    if no_map {
-        build_sandbox(&mut scene)?;
-        // Aim before placing the hero: the placement turns the model to the
-        // camera's heading, so the look has to be known first. (This used to be
-        // applied only on the map path, which silently ignored `--look-at` here.)
-        if let Some(target) = flag("--look-at").and_then(|v| parse_vec3(&v)) {
-            aim(&mut scene, target);
-        }
-        if let Some(hero_index) = flag("--hero").and_then(|v| v.parse::<u32>().ok()) {
-            let mut report = Vec::new();
-            let view_model = args.iter().any(|a| a == "--view-model");
-            let at = flag("--hero-at")
-                .and_then(|v| parse_vec3(&v))
-                .or(if view_model {
-                    None
-                } else {
-                    Some(Vec3::new(0.0, 0.0, -8.0))
-                });
-            match place_hero(&mut scene, &data, hero_index, at, false, args, &mut report) {
-                Ok(()) => {
-                    for line in report {
-                        println!("{line}");
-                    }
-                }
-                Err(e) => eprintln!("hero {hero_index}: {e}"),
-            }
-        }
-        return Ok(scene);
-    }
+    // `--hero-only` suppresses the map's chunks; it is not a map selector, so
+    // the practice-range default must not fire when it is present.
+    let hero_only = args.iter().any(|a| a == "--hero-only");
+    let practice = args.iter().any(|a| a == "--practice-range") || (!hero_only && !legacy_map);
 
     if practice {
         build_practice_range(&mut scene, &data, &sources, args)?;
@@ -1363,7 +1427,6 @@ pub fn build(args: &[String]) -> Result<Scene, String> {
     // `--hero-only` draws the hero model and nothing else: a map's first chunks
     // are thousands of props, and a hero placed at the origin is buried inside
     // them. This is the mode for looking at a model.
-    let hero_only = args.iter().any(|a| a == "--hero-only");
 
     // Which chunks to draw.
     let chunk_guids: Vec<u64> = if hero_only {
@@ -1977,207 +2040,6 @@ fn texture_slot_loaded(
     slot
 }
 
-/// The test course's boxes, as `(min, max)`, around a spawn.
-///
-/// `--no-map` draws these as the test course. The course runs along +z with
-/// one pillar behind the spawn.
-pub fn sandbox_boxes(spawn: [f32; 3], ground: f32) -> Vec<([f32; 3], [f32; 3])> {
-    let (x, z) = (spawn[0], spawn[2]);
-    let at = |dx: f32, dz: f32, w: f32, h: f32, d: f32| {
-        (
-            [x + dx - w / 2.0, ground, z + dz - d / 2.0],
-            [x + dx + w / 2.0, ground + h, z + dz + d / 2.0],
-        )
-    };
-    vec![
-        // 0.5 m lip: walk up it.
-        at(0.0, 6.0, 4.0, 0.5, 4.0),
-        // 0.9 m block: needs the jump (apex ~0.98).
-        at(0.0, 12.0, 2.0, 0.9, 2.0),
-        // A wall to walk into.
-        at(0.0, 18.0, 6.0, 2.5, 0.5),
-        // A pillar behind the spawn.
-        at(0.0, -6.0, 0.8, 3.0, 0.8),
-    ]
-}
-
-/// Draw a box: four sides, a top and a bottom, normals outward and UVs planar
-/// per face, so the placeholder texture reads (it is a checker with a repeat
-/// address mode, which is what makes a face's UV scale visible).
-fn push_box(scene: &mut Scene, min: [f32; 3], max: [f32; 3], texture: u32) {
-    let faces: [([f32; 3], [[f32; 3]; 4]); 6] = [
-        // (normal, corners counter-clockwise seen from outside)
-        (
-            [0.0, 0.0, 1.0],
-            [
-                [min[0], min[1], max[2]],
-                [max[0], min[1], max[2]],
-                [max[0], max[1], max[2]],
-                [min[0], max[1], max[2]],
-            ],
-        ),
-        (
-            [0.0, 0.0, -1.0],
-            [
-                [max[0], min[1], min[2]],
-                [min[0], min[1], min[2]],
-                [min[0], max[1], min[2]],
-                [max[0], max[1], min[2]],
-            ],
-        ),
-        (
-            [1.0, 0.0, 0.0],
-            [
-                [max[0], min[1], max[2]],
-                [max[0], min[1], min[2]],
-                [max[0], max[1], min[2]],
-                [max[0], max[1], max[2]],
-            ],
-        ),
-        (
-            [-1.0, 0.0, 0.0],
-            [
-                [min[0], min[1], min[2]],
-                [min[0], min[1], max[2]],
-                [min[0], max[1], max[2]],
-                [min[0], max[1], min[2]],
-            ],
-        ),
-        (
-            [0.0, 1.0, 0.0],
-            [
-                [min[0], max[1], max[2]],
-                [max[0], max[1], max[2]],
-                [max[0], max[1], min[2]],
-                [min[0], max[1], min[2]],
-            ],
-        ),
-        (
-            [0.0, -1.0, 0.0],
-            [
-                [min[0], min[1], min[2]],
-                [max[0], min[1], min[2]],
-                [max[0], min[1], max[2]],
-                [min[0], min[1], max[2]],
-            ],
-        ),
-    ];
-    let first_index = scene.indices.len() as u32;
-    let base = scene.vertices.len() as u32;
-    for (normal, corners) in faces {
-        let fbase = scene.vertices.len() as u32;
-        // UVs from the face's own extent, so a 1 m face shows one tile.
-        let span = (0..3)
-            .map(|a| (max[a] - min[a]).abs())
-            .fold(0.0f32, f32::max)
-            .max(1.0);
-        for (i, corner) in corners.iter().enumerate() {
-            let uv = match i {
-                0 => [0.0, 0.0],
-                1 => [1.0, 0.0],
-                2 => [1.0, 1.0],
-                _ => [0.0, 1.0],
-            };
-            // Identity slot 0 (see `build_sandbox`): the sandbox is the one
-            // scene whose hero palette replaces the placeholder, so the
-            // base-1 default would ride the hero's bone 0.
-            scene.vertices.push(Vertex {
-                position: *corner,
-                normal,
-                uv: [uv[0] * span, uv[1] * span],
-                joints: [0, 0, 0, 0],
-                ..Vertex::default()
-            });
-        }
-        scene.indices.push(fbase);
-        scene.indices.push(fbase + 1);
-        scene.indices.push(fbase + 2);
-        scene.indices.push(fbase);
-        scene.indices.push(fbase + 2);
-        scene.indices.push(fbase + 3);
-    }
-    let index_count = scene.indices.len() as u32 - first_index;
-    scene.instances.push(Instance {
-        model: Mat4::IDENTITY.to_cols_array_2d(),
-    });
-    scene.draws.push(Draw {
-        first_index,
-        index_count,
-        base_vertex: base as i32,
-        instance_start: (scene.instances.len() - 1) as u32,
-        instance_count: 1,
-        texture,
-        model: 0,
-    });
-}
-
-/// Build the stand-in course: a ground plane and [`sandbox_boxes`], drawn with
-/// the placeholder texture.
-///
-/// This is `--no-map`: the sandbox the operator tests movement in, without
-/// loading 2,666 map models first. The plane is 80 m across so a walk or a jump
-/// cannot reach its edge in a normal session.
-fn build_sandbox(scene: &mut Scene) -> Result<(), String> {
-    let ground = 0.0f32;
-    let half = 40.0f32;
-    let first_index = scene.indices.len() as u32;
-    let base = scene.vertices.len() as u32;
-    for corner in [
-        [-half, ground, -half],
-        [half, ground, -half],
-        [half, ground, half],
-        [-half, ground, half],
-    ] {
-        scene.vertices.push(Vertex {
-            position: corner,
-            normal: [0.0, 1.0, 0.0],
-            // One checker tile per metre, so the plane shows scale.
-            uv: [corner[0] * 0.25, corner[2] * 0.25],
-            // Identity slot 0, not the `[1, 0, 0, 0]` map-prop default: the
-            // sandbox course is the one scene where a placed hero *replaces*
-            // the palette (nothing grew an identity pool first), so a
-            // base-1 vertex would be skinned by the hero's bone 0 once
-            // `--anim` drives it.
-            joints: [0, 0, 0, 0],
-            ..Vertex::default()
-        });
-    }
-    // Wound so the front face is *up*: the other order points the normal down
-    // and back-face culling hides the whole floor (which is how this looked
-    // first: a course of boxes floating over nothing).
-    scene
-        .indices
-        .extend_from_slice(&[base, base + 2, base + 1, base, base + 3, base + 2]);
-    scene.instances.push(Instance {
-        model: Mat4::IDENTITY.to_cols_array_2d(),
-    });
-    scene.draws.push(Draw {
-        first_index,
-        index_count: 6,
-        base_vertex: base as i32,
-        instance_start: (scene.instances.len() - 1) as u32,
-        instance_count: 1,
-        texture: 0,
-        model: 0,
-    });
-    for (min, max) in sandbox_boxes([0.0, 0.0, 0.0], ground) {
-        push_box(scene, min, max, 0);
-    }
-    // Stand where the collision sandbox expects the player: on the plane, at
-    // the course's start, looking down it (+z). The spawn is *stated* rather
-    // than derived — a vertex median over a plane and four boxes lands on a box
-    // top, which put the player 4.2 m up before this existed.
-    scene.sandbox_spawn = Some([0.0, ground, 0.0]);
-    scene.eye = Vec3::new(0.0, ground + EYE_HEIGHT, 0.0);
-    scene.yaw = 0.0;
-    scene.pitch = -0.05;
-    println!(
-        "sandbox: an 80x80 m ground plane at y = {ground} and {} box(es); no map geometry",
-        scene.draws.len() - 1
-    );
-    Ok(())
-}
-
 /// Append one model's geometry to the scene, one draw per submesh, each with the
 /// texture its *material* resolves to.
 ///
@@ -2442,12 +2304,126 @@ fn add_model(
     Ok(instance)
 }
 
+/// A live animation channel on the hero: one clip, sampled onto the hero's own
+/// rig every frame by [`Scene::animate`].
+///
+/// Everything it applies is read (`docs/formats/animation.md`): the sampler's
+/// key lerp / slerp over the client's `AnimTimeWrap`, the pose as a **local**
+/// transform that replaces the bind's own, one compose pass over the parent
+/// table, and the skinning matrix `world × inverse_bind`. What it does *not*
+/// claim is the layer machine: a clip is sampled directly, so a blend-tree
+/// item whose tree mixes several clips is played as its one selected clip.
+#[derive(Debug, Clone)]
+pub struct HeroAnimation {
+    /// The clip being played (a type-`0x00A` asset).
+    pub clip: u64,
+    /// Why this clip — the read rule that named it, in words.
+    pub why: String,
+    /// Seconds into the clip.
+    pub seconds: f32,
+    /// The clip's length, for the report.
+    pub duration: f32,
+    source: ow_tank::clip::BlendPose,
+}
+
+impl HeroAnimation {
+    /// Where in its loop the clip is, in `[0, 1)`.
+    pub fn phase(&self) -> f32 {
+        if self.duration <= 0.0 {
+            0.0
+        } else {
+            (self.seconds / self.duration).fract()
+        }
+    }
+}
+
+/// The clip a blend-set item plays, and the item's reasoning, as a report line.
+///
+/// `view_model` selects which set is read: the view model's set is the
+/// first-person half (its item 3 is the idle group — the `c71`/`c50`/`d4`/`bc`
+/// card list), the character's set is the body's. For the body only a
+/// **single-animation tree** is accepted, because that is a property of the
+/// asset: a tree whose `m_animNodes` holds one node can only output that
+/// node's clip. The view model's idle item is accepted with its first-clip
+/// rule too, and the reason is printed.
+fn animation_for(
+    data: &GameData,
+    parts: &ow_tank::entity::HeroParts,
+    view_model: bool,
+    request: &AnimRequest,
+) -> Result<(ow_tank::blendtree::ItemIdle, Vec<u8>), String> {
+    let item = match request {
+        // The operator named the clip: no set is read, and the record says so.
+        AnimRequest::Clip(guid) => ow_tank::blendtree::ItemIdle {
+            set: 0,
+            item: 0,
+            tree: 0,
+            clips: vec![*guid],
+            clip: *guid,
+            rule: ow_tank::blendtree::IdleRule::NamedByClip,
+        },
+        AnimRequest::Idle => {
+            let root = ow_casc::install::detect_root().ok_or("no Overwatch install found")?;
+            let sources = ow_tank::keytable::Sources::discover(std::slice::from_ref(&root));
+            let reg = ow_tank::classreg::ClassRegistry::load_from_sources(&sources);
+            if reg.is_empty() {
+                return Err(
+                    "no STU class checkout (set OW_OWLIB); the blend-set item cannot be read \
+                     without it"
+                        .into(),
+                );
+            }
+            let (set, index, which) = if view_model {
+                (parts.view_model_anim_set, 3usize, "view model")
+            } else {
+                (parts.anim_set, 1usize, "character")
+            };
+            if set == 0 {
+                return Err(format!("the {which} names no blend-set asset"));
+            }
+            let item = ow_tank::blendtree::item_idle(data, reg.inner(), set, index)?;
+            // The rule travels with the clip (`ItemIdle::why`): a
+            // single-animation tree can only output its one clip, while a
+            // first-clip read is the item's file default and says so. Nothing
+            // here chooses *between* clips — that is the layer machine, open —
+            // so a multi-clip tree plays its default and the report discloses
+            // it.
+            item
+        }
+    };
+    let bytes = data
+        .open_asset(item.clip)
+        .map_err(|e| format!("clip 0x{:016x} does not open: {e}", item.clip))?;
+    Ok((item, bytes))
+}
+
+/// What `--anim` asked for.
+#[derive(Debug, Clone)]
+pub enum AnimRequest {
+    /// `--clip <guid>` named a clip outright.
+    Clip(u64),
+    /// `--anim` alone: read the drawn model's own idle.
+    Idle,
+}
+
+/// `Some` when `--anim` or `--clip` asked the scene to animate.
+fn animation_request(args: &[String]) -> Option<AnimRequest> {
+    let clip = args
+        .iter()
+        .position(|a| a == "--clip")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|v| u64::from_str_radix(v.trim_start_matches("0x"), 16).ok());
+    match clip {
+        Some(clip) => Some(AnimRequest::Clip(clip)),
+        None => args
+            .iter()
+            .any(|a| a == "--anim")
+            .then_some(AnimRequest::Idle),
+    }
+}
+
 /// Place a hero's character model in the scene (`--hero N`).
 ///
-/// The model is drawn in its **bind pose** — the pose its vertex data is stored
-/// in — and nothing animates it: the client's pose evaluator is not in any
-/// standing capture, so a clip-driven pose is a later, capture-gated read (see
-/// `docs/formats/animation.md`).
 fn place_hero(
     scene: &mut Scene,
     data: &GameData,
@@ -2593,6 +2569,91 @@ fn place_hero(
         report,
     )?;
     scene.skin = skin;
+    if let Ok(bytes) = data.open_asset(model_guid) {
+        if let Ok(skel) = ow_tank::skeleton::parse_model(&bytes) {
+            scene.hero_ids = skel.ids.clone();
+        }
+    }
+    // `--anim`: play a clip on the hero's own rig. The clip is **named by the
+    // data**, not chosen here: `--clip` names one outright, otherwise the drawn
+    // model's blend-set item is read and [`ow_tank::blendtree::item_idle`]
+    // reports which rule named its clip. `--anim` is explicit, so a launch
+    // without it draws exactly what it drew before.
+    if let Some(reason) = animation_request(args_vec) {
+        match animation_for(data, &parts, view_model, &reason) {
+            Ok((idle, bytes)) => match ow_tank::clip::BlendPose::decode(&bytes) {
+                Some(source) => {
+                    let duration = if source.fps() > 0.0 {
+                        source.frames() as f32 / source.fps()
+                    } else {
+                        0.0
+                    };
+                    // How much of the clip can move at all: a record's track
+                    // with a single key is a constant channel, so a clip whose
+                    // every track has one key is a **pose**. The count is the
+                    // honest answer to "why is my hero frozen", and it is read
+                    // rather than assumed.
+                    let mut animated = 0usize;
+                    let mut longest = 0usize;
+                    for record in 0..source.records() {
+                        for (_, keys) in source.track_keys(record) {
+                            if keys.len() > 1 {
+                                animated += 1;
+                            }
+                            longest = longest.max(keys.len());
+                        }
+                    }
+                    let frozen = if animated == 0 {
+                        "; a clip with no multi-key track is a pose, not an animation"
+                    } else {
+                        ""
+                    };
+                    report.push(format!(
+                        "anim: clip 0x{:016x} (asset index {}), {:.3} s at {} fps, {} record(s), {animated} animated track(s) (longest {longest} key(s)){frozen} — {}",
+                        idle.clip,
+                        ow_tank::guid::index_of(idle.clip),
+                        duration,
+                        source.fps(),
+                        source.records(),
+                        idle.why()
+                    ));
+                    let seek = args_vec
+                        .iter()
+                        .position(|a| a == "--anim-seek")
+                        .and_then(|i| args_vec.get(i + 1))
+                        .and_then(|v| v.parse::<f32>().ok());
+                    scene.animation = Some(HeroAnimation {
+                        clip: idle.clip,
+                        why: idle.why(),
+                        seconds: seek.unwrap_or(0.0),
+                        duration,
+                        source,
+                    });
+                    // `--anim-seek <seconds>`: pose the skeleton at that time
+                    // before anything is drawn, so an offscreen shot shows the
+                    // pose at that instant. The palette's sum is printed, which
+                    // is what proves two seeks are two poses.
+                    if seek.is_some() && scene.animate(0.0) {
+                        let base = scene.hero_joint_base as usize;
+                        let sum: f64 = scene.joints[base..]
+                            .iter()
+                            .flat_map(|m| m.iter().flatten())
+                            .map(|v| *v as f64)
+                            .sum();
+                        report.push(format!(
+                            "anim: posed at {:.3} s, palette sum {sum:.4}",
+                            seek.unwrap_or(0.0)
+                        ));
+                    }
+                }
+                None => report.push(format!(
+                    "anim: clip 0x{:016x} is not a blend-pose clip this reader decodes; nothing is animated",
+                    idle.clip
+                )),
+            },
+            Err(e) => report.push(format!("anim: {e}")),
+        }
+    }
     if view_model {
         if let Ok(bytes) = data.open_asset(parts.model) {
             if let Ok(cskel) = ow_tank::skeleton::parse_model(&bytes) {

@@ -15,7 +15,7 @@ This page defines the three tiers, the instrument each one uses, and what
 |---|---|---|---|
 | **A - feel** | *does the player feel it?* movement, camera, collision, weapon mechanics, ability state machines, mover state evaluation | the emulator ladder (`dev/verify_harness`): the client's own bytes against the port, same inputs, every channel compared | `verified` |
 | **B - translation** | *does the same bytes produce the same result?* format decoding, registry lookup, table construction, asset dispatch | **the install's own data**: the port and the client's rule are applied to the real assets, and the outputs are compared as digests (or field for field) | `proved` |
-| **C - structure** | *does the same event produce the same state?* the frame loop, the object model, anything reached through a vtable | a recorded run: the client's trace and the port's trace, compared to the **first divergence** | `linked` |
+| **C - structure** | *does the same event produce the same state?* the frame loop and the object's **runtime provenance** - which class an instance is, when it is created, which sequence the renderer issues | a recorded run: the client's trace and the port's trace, compared to the **first divergence** | `linked` |
 
 Tier A is what this project has been doing for 115 verified units (120 units
 exist; the rest are `divergent`, `inconclusive` or `invalid`). Tier B is most of
@@ -67,6 +67,15 @@ A tier-B proof must be **exhaustive over what ships**, not over a fixture:
 9,076 light chunks. A tier-B proof that samples is not a proof, it is a smoke test, and
 the file must say which it is.
 
+**A vtable dispatch is not tier C.** `call [rax+0x30]` needs the *object*, not a
+capture: a fixture that supplies an instance whose first qword is a real table
+from `.rdata` lets the emulator execute the dispatch into real client code, and
+the unit is then proved like any other - bit-exact, tier A. What tier C owns is
+the instance's **provenance**: which class it is and what created it, which no
+fixture can invent. Measured 2026-11-20: at the image's own pointer frame
+(`0x140000000`) `0x142dfc8e0` (`mov rax,[rcx]; call [rax+0x10]; ...`) runs and
+returns; at the harness's current `v2b` frame it faults on the slot's pointer.
+
 **C - linked.** The port and the client agree on state up to the first
 divergence of a recorded run. The recording is the evidence, and it lives
 outside the repo (the operator's own capture). What C gives up is exhaustive
@@ -76,13 +85,23 @@ at a known event with a known cause.
 ## The gate and the loop
 
 Three commands, three jobs. Before this page existed, they were one command and
-it took an hour.
+it took an hour. A unit is proved on its own - never in a batch, never by a sweep
+- because its verdict binds its own address and sources and nothing else.
 
 ```sh
-python dev/verify_changed.py    # the loop: only what your change can affect
+python dev/verify_harness/cli.py fn/<Name>   # the unit you touched, recorded
 python dev/queue.py             # progress per tier, and what to do next
-python dev/verify_harness/cli.py all   # nightly, everything, from cold
+python dev/queue.py --stale     # is any verdict out of date, and why (runs nothing)
 ```
+
+There is no run-all. `cli.py all` refuses and exits 2 by operator decision
+(2026-11-20): re-proving every unit costs the unit count instead of the change,
+and one shared probe file was enough to turn it into 129 re-verifications.
+Freshness is a digest question, not a breadth one - a verdict is bound to the
+oracle bytes, the candidate artifact, the options, the surfaces, the harness
+version and the unit's declared equivalent mutants, and `--stale` asks exactly
+that per unit. A change to the verifier's *judgement* is `HARNESS_VERSION` in
+`dev/verify_harness/ledger.py`; bumping it makes every entry stale visibly.
 
 `cargo xtask verify --fast` is still the pre-commit gate - fmt, clippy, doc
 checks, the tests that need no install. It does not run the ladder.
@@ -90,12 +109,18 @@ checks, the tests that need no install. It does not run the ladder.
 ### Measured, 2026-11-20
 
 ```text
-python dev/verify_changed.py --proofs   39 of 40 tier-B proofs green in 126 s
-                                        (index_find_real needs --slow: minutes)
+python dev/verify_harness/cli.py --cache fn/QuatMul   0.3 s  (a replay: digests match, no stage ran)
+python dev/verify_harness/cli.py fn/QuatMul           6-13 s  (a named unit re-proves, by design)
+cargo xtask verify --fast                            20 s   warm
+python dev/queue.py --stale                   3 s   150 declared, 0 stale,
+                                                    6 open (not verified)
 python dev/queue.py                     the progress table, per tier
                                         tier C 0 (no recorded run yet)
                                         115,927 image roots carry no system tag
 ```
+
+`--dry-run` is the number that matters for a change: it is the whole plan, in
+seconds, and it never proves anything.
 
 Two honest notes on those numbers. Tier B counts **only proof-declared
 functions** (`//! proof-covers:`): 14 of the 40 proofs are green but declare

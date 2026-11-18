@@ -1,6 +1,6 @@
 //! The client's index-entry search and duplicate choice against the install.
 //!
-//! proof-covers: 0x1425111a0
+//! proof-covers: 0x1425111a0 0x1425115d0 0x142501b40 0x142520520 0x14250c8f0
 //!
 //! `DynamicIndexFindEntry` (`0x1425111a0`) lower-bound searches the 18-byte
 //! entries, expands the equal range and decodes it. The first equal entry is
@@ -8,6 +8,13 @@
 //! at the 30-byte data header, the second at `offset + 30` with `size - 30`.
 //! The client chooses the first; this test asserts that on every duplicate and
 //! that every other real key still resolves to its own segment entry.
+//!
+//! The other three ports this sweep drives: the fresh key state the client
+//! builds per call (`DynamicIndexFindContextInit`, `0x142520520`), the range
+//! resolution (`DynamicIndexResolveRange`, `0x1425115d0`) and the key's bucket
+//! fold (`DynamicKeyStateLookup`, `0x142501b40`). The archive handle the read
+//! path opens is the client's `DynamicContainerOpenArchive` (`0x14250c8f0`),
+//! which keys its handle cache by the archive number.
 //!
 //! Skipped when no install is present. Read-only.
 

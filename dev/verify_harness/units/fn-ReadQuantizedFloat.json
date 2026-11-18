@@ -1,0 +1,85 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/ReadQuantizedFloat",
+ "title": "the quantized-float field reader over a 64-bit bit window, 0x140cadba0",
+ "address": {
+  "v2b": "0x7ff7c59cdba0"
+ },
+ "entry": "quant_float",
+ "returns": "void",
+ "args": [
+  {
+   "name": "reader",
+   "kind": "ptr"
+  },
+  {
+   "name": "base",
+   "kind": "f32"
+  },
+  {
+   "name": "out",
+   "kind": "ptr",
+   "ptr_len": 4
+  },
+  {
+   "name": "flags",
+   "kind": "u64"
+  },
+  {
+   "name": "has_delta",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "quant_float_fixture",
+ "options": {
+  "iterations": 60,
+  "coverageThreshold": 100,
+  "mutationCount": 40,
+  "mutationKillRate": 1.0,
+  "seed": 91301,
+  "allowedImageReads": [
+   "0x7ff7c7e30768-0x7ff7c7e30770",
+   "0x7ff7c8592c80-0x7ff7c8592c8c",
+   "0x7ff7c8592c90-0x7ff7c8592c9c"
+  ]
+ },
+ "notes": [
+  "Read from the body. `flags` is `r9` and is tested as a byte: `test r9b,1` selects the scale, `test r9b,0xe` the width table. The scale is `[0x143110768]` = 1/1024 when bit 0 is set and `[0x14311076c]` = 1/256 when it is clear, loaded before anything else and only used at the end.",
+  "`has_delta` is the caller's first stack argument (`[rsp+0x70]` after the frame) and is tested as a byte too: zero skips the one-bit delta flag entirely (`je 0x140cadc30`), non-zero reads one bit and answers `base` when it is clear.",
+  "The three bucket widths come from the image's own tables: `0x143872c80` = {8, 10, 24} when `flags & 0xe == 0`, `0x143872c90` = {7, 10, 24} otherwise. The scan reads one bit per bucket and the first set bit picks that bucket's width; the test `cmp eax,edi; jae` is `pos < total`, so a spent stream walks the whole table without consuming a bit, and only then does the `mov edx,0x20` fallback read a plain 32-bit field.",
+  "The value is sign-magnitude: `bt eax, width-1; jae` tests the chosen bucket's top bit, and on a set bit the client builds `((1 << ((32-width) & 0x1f)) - 1) << (width & 0x1f)` and ORs it in - the standard extension for widths 7, 8, 10 and 24. The fallback 32-bit read is not extended; it is converted with `cvtdq2ps`, so it is already signed.",
+  "`movd xmm0,eax; cvtdq2ps` (int32 -> f32, round-to-nearest), then `mulss xmm0,xmm6` (the scale) and `addss xmm0,xmm7` (the base), in that order, then `movss [rbp],xmm0`. The port keeps that order through `movement::sse_mul`/`sse_add` so a NaN operand answers the same lane.",
+  "Every one-bit read is the client's own inlined copy of the bit reader (`0x1406232f0`) with count 1: the same `pos >= total` gate, the same unconditional advance, and the same conditional window reload. A one-bit read always takes `min(1, 64 - (pos & 63))` bits, so the cross-word branch of the callee cannot be reached and the two forms are the same instruction sequence; the port calls the ported reader.",
+  "The candidate is crates/ow-sim/src/bitstream.rs (read_quantized_float). The fixture writes each case's bit stream at the case's own position, so the entry gate, both table shapes, all four widths, both signs of every bucket, the zero-filled read past the total, a cross-word 8-bit read and a base of +-inf and -0.0 are all covered.",
+  "Four mutants are declared observationally equivalent, with the reasoning rather than a skipped check: one `<=` whose extra edge calls the reader with `pos == total` (a documented no-op there), and three widening masks over values that are already below 32. The `0xe` mask on the table selection is not declared - fixture case 31 sets flag bit 4 alone, so a widened mask takes the 7-bit table and answers -128 where the client answers 128, which is the kill that case was added for."
+ ],
+ "acknowledgedGaps": [
+  "Which stream this reads, which caller sets `flags` bit 0 and which sets the 7/8-bit table, is not read - the ten call sites (`0x140cadd80`, `0x140cade80`) pass `flags` through without a test of their own, so the unit pins the arithmetic and the stream position, not the field's meaning.",
+  "The two scale slots and the two width tables are declared as image reads; their values are the shipped bytes at `0x143110768` and `0x143872c80`, not a runtime writer, so a writer that patched them at load would not be observed by this unit."
+ ],
+ "knownEquivalentMutants": [
+  {
+   "kind": "cmp-flip <to<=",
+   "line": 163,
+   "rationale": "`<` -> `<=` differs only when `pos == total`, and the called reader returns 0 on `pos >= total` before storing anything (bitstream.rs read_bits, the client's own `cmp eax,ebx; jae` at 0x1406232f0). Taking the edge therefore consumes no bit and leaves `chosen` false, so the answer and the stream are identical on every input."
+  },
+  {
+   "kind": "mask widen",
+   "line": 176,
+   "rationale": "`(width - 1) & 0x1f` -> `& 0x3f`: `width` is only ever 7, 8, 10 or 24 (the two image tables), so `width - 1` is 6..23 and both masks are the identity. The client's `movzx edx,cl` + `bt eax,edx` masks to 5 bits as well."
+  },
+  {
+   "kind": "mask widen",
+   "line": 178,
+   "rationale": "`(0x20 - width) & 0x1f` -> `& 0x3f`: `0x20 - width` is 8..25, so both masks are the identity; the client's `shl edx,cl` masks the count to 5 bits, which is the same value."
+  },
+  {
+   "kind": "mask widen",
+   "line": 179,
+   "rationale": "`width & 0x1f` -> `& 0x3f`: `width` is 7, 8, 10 or 24, all below 32, so both masks are the identity; the client's `shl edx,cl` masks the count to 5 bits."
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "fn/ShapeCapsuleBounds",
+  "title": "tier-2 shipped code: a capsule's endpoints as an AABB grown by its radius, 0x142ccd380",
+  "address": {
+    "v2b": "0x7ff7c79ed380"
+  },
+  "image": "dev/data/offline_recover/module_offline.bin",
+  "entry": "shape_capsule_bounds",
+  "candidateLoader": "cargo",
+  "candidateCrate": "ow-sim",
+  "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+  "args": [
+    {
+      "name": "capsule",
+      "kind": "ptr",
+      "ptr_len": 36
+    },
+    {
+      "name": "out",
+      "kind": "ptr",
+      "ptr_len": 32
+    },
+    {
+      "name": "matrix",
+      "kind": "ptr",
+      "ptr_len": 64
+    }
+  ],
+  "returns": "void",
+  "argFactory": "shape_capsule_bounds_fixture",
+  "options": {
+    "iterations": 200,
+    "coverageThreshold": 0,
+    "mutationCount": 10,
+    "mutationKillRate": 1.0,
+    "seed": 90212,
+    "coverageWindow": 144
+  },
+  "notes": [
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-sim/src/aabb.rs (shape_capsule_bounds), called through the probe's shape_capsule_bounds entry.",
+    "Read from the body, not the C: endpoints at +0x00 and +0x10 are each transformed as ((e.x*m0 + t) + e.y*m1) + e.z*m2 (addps [r8+0x30] at 0x142ccd3ae before the y and z terms), minps/maxps pick low and high, then the radius at +0x20 - one movss broadcast by shufps 0 - is subtracted from the low corner (subps at 0x142ccd3fd) and added to the high one (addps at 0x142ccd3fa).",
+    "This is the LOOSE bound: it grows the transformed endpoints' own box by the radius. segment_aabb_transform (0x142697ac0) instead projects the half-extent through |m|, which is a tighter box for a rotated frame - the two are not interchangeable.",
+    "A negative radius swaps the corners, because the growth is a plain subps/addps and nothing clamps it; the fixture covers it.",
+    "The body reads no image data and no global: it is its three arguments only, which is why no allowedImageReads are declared.",
+    "coverageThreshold is 0 because the body has no conditional branch. Every byte of the 32-byte output and both input buffers are compared.",
+    "NaN inputs are excluded: where two NaNs meet the emulator clears the sign of the one it returns while minps/maxps keep the destination's, so the two engines are not comparable there (same measurement as fn/SegmentAabbTransform)."
+  ],
+  "acknowledgedGaps": [
+    "The client returns its second argument in rax (mov rax, rdx at 0x142ccd387, never overwritten). The Rust entry returns nothing and the harness compares the output buffer; a pointer return cannot be compared across the two address frames.",
+    "Whether the radius is read from the capsule's record or from the caller's shape at 0x142cb9030 is not followed past this body: the function reads +0x20 as a float and that is all the unit claims.",
+    "A NaN operand pair cannot be compared across the two engines (see the notes); a NaN reaching this function is already a broken transform, so no gameplay path depends on the sign."
+  ]
+}

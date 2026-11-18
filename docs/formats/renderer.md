@@ -1083,6 +1083,13 @@ not identified. The final composite's source texture is a view resource; the
 pass that fills it is not read. `0x141df2280` is the only stage whose operation
 is clear enough to name, and even there the shader is not read.
 
+This blocks `FIT-CAM-03` (`docs/deviations.md`): the client's per-pass depth
+policy is carried by the `0x08` `ClearDepthStencilView` records (flags at
+`+0x20`, depth at `+0x24`, stencil at `+0x28`), so it is readable in principle
+from a record stream - but a stream comes from a live client and no capture is
+possible under the anti-cheat. Name the passes first; the depth policy is a
+property of them, not of a function.
+
 ### World draw submission (shared negatives)
 
 - **Visibility/culling: open.** No function with a frustum, cull, visibility,
@@ -1370,5 +1377,5 @@ behaviour is checked by the existing scene tests, not by this document:
 ```text
 cargo test --release -p ow-scene --test practice_launch -- --nocapture
 cargo run --release -p ow-client
-cargo run --release -p ow-client -- --renderer d3d11 --no-map --d3d11-frames 2
+cargo run --release -p ow-client -- --renderer d3d11 --d3d11-frames 2
 ```

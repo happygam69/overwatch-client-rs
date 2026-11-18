@@ -93,8 +93,8 @@
  "knownEquivalentMutants": [
   {
    "kind": "op-swap *->/",
-   "line": 2687,
-   "rationale": "`count as usize * MESH_VERTEX_LEN` sits inside `if count > 0`, and no fixture case can make `count` non-zero: the support-point branch hands every triangle to `0x142cc9460`, which is unread, so the unit declares that edge unreachable at `0x7ff7c79cef0f` and every case passes `count = 0`. The slice is therefore never taken and `*` and `/` are both unexecuted - equivalent for this corpus, not in general. If the support path is ever read and a case can reach it, delete this declaration."
+   "line": 2692,
+   "rationale": "`count as usize * MESH_VERTEX_LEN` sits inside `if count > 0`, and no fixture case can make `count` non-zero: the support-point branch hands every triangle to `0x142cc9460`, which is unread, so the unit declares that edge unreachable at `0x7ff7c79cef0f` and every case passes `count = 0`. The slice is therefore never taken and `*` and `/` are both unexecuted - equivalent for this corpus, not in general. If the support path is ever read and a case can reach it, delete this declaration. The line was re-stated: the site moved from 2687 to 2692 when the narrowphase's count test was re-shaped above it."
   }
  ]
 }

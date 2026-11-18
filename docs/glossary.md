@@ -92,8 +92,9 @@ has a precise meaning here, that meaning is given once.
 
 ## Harness and verification
 
-- **`ow-client`** — the one executable: window, input, renderer, HUD and the
-  inspection camera. Its default launch opens the resolved practice range.
+- **`ow-client`** — the one executable: window, input, renderer, the live
+  mover and the inspection camera. Its default launch opens the resolved
+  practice range.
 - **`--shot` / `--tour`** — offscreen still and tour rendering.
 - **`dev/verify_harness/`** — differential verification of client functions:
   the oracle is the client's bytes emulated offline; the candidate is a Rust

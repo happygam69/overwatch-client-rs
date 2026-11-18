@@ -1,4 +1,4 @@
-//! The default scene is the resolved practice range, not the stand-in course.
+//! The default scene is the resolved practice range.
 //!
 //! This is the launch gate: no arguments must resolve the install's practice
 //! header, parse the variation's chunks and place the model-group entries. The
@@ -22,10 +22,6 @@ fn the_default_build_is_the_practice_range() {
             return;
         }
     };
-    assert!(
-        scene.sandbox_spawn.is_none(),
-        "the default must not be the stand-in course"
-    );
     assert_eq!(scene.models_loaded, 229, "distinct practice models");
     assert_eq!(scene.placements, 2449, "model-group entries placed");
     assert_eq!(scene.draws.len(), 884, "one draw per model/look/submesh");

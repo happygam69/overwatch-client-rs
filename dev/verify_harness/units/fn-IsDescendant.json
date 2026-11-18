@@ -1,0 +1,46 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/IsDescendant",
+ "title": "the strict descendant test over a sibling chain, 0x141ffa420",
+ "address": {
+  "v2b": "0x7ff7c6d1a420"
+ },
+ "entry": "is_descendant",
+ "returns": "u8",
+ "args": [
+  {
+   "name": "node",
+   "kind": "ptr"
+  },
+  {
+   "name": "target",
+   "kind": "u64"
+  },
+  {
+   "name": "base",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "is_descendant_fixture",
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71071
+ },
+ "notes": [
+  "Read from the body: `rbx = [rcx+0x2a8]`, `rdi = rdx`, then per iteration `cmp rbx,rdi; je true`, `call self` and `cmp al,1; je true`, `rbx = [rbx+0x2a0]; test rbx,rbx; jne`; a null first child returns 0 at once.",
+  "The node itself is never compared with the target, so a node is not its own descendant. The equality test runs BEFORE the recursion, so a match on a child stops the walk without descending into that child's subtree.",
+  "The client takes the tree in rcx and the target pointer in rdx. The unit declares the tree's own guest base as a third argument, which the body never reads (it is `r8` and nothing writes it), so the probe can turn the target's absolute address into an offset into the pointee it walks and both sides compare the same nodes.",
+  "The return is contracted as `al` only (`xor al,al` / `mov al,1`), so the unit declares u8.",
+  "The candidate is crates/ow-sim/src/hierarchy.rs (is_descendant), called through the probe's is_descendant entry; the fixture sweeps every node of every tree as a target."
+ ],
+ "acknowledgedGaps": [
+  "What a node at `+0x2a8`/`+0x2a0` represents, and who calls this predicate, is not read: the unit pins the walk and the strictness.",
+  "A null target cannot be expressed (`ptr` arguments always get an arena address), and no node is ever null inside a tree, so that input is not in the corpus; the port's early error is a probe-side guard, not client behaviour."
+ ]
+}

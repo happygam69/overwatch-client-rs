@@ -1,5 +1,19 @@
 # verify_harness performance
 
+> **2026-11-20: there is no run-all.** `cli.py all` refuses and exits 2 by
+> operator decision. A verdict is bound to the oracle bytes, the candidate
+> artifact, the options, the surfaces, the harness version and the unit's
+> declared equivalent mutants, so freshness is a **query**:
+> `python dev/queue.py --stale` answers it per unit in seconds and runs nothing,
+> and `python dev/verify_harness/cli.py <unit>` re-proves exactly the ones whose
+> own bindings moved. Editing a harness file no longer sweeps units -
+> a change to the verifier's judgement is a deliberate `HARNESS_VERSION` bump in
+> `ledger.py`. Measured on today's tree: 129 units and 42 proofs selected before,
+> 6 units and 8 proofs after. `--unit-jobs` defaults to 1: each process compiles.
+>
+> Sections below are kept as **history** (they are how the replay cache came
+> about); anywhere they say `cli.py all`, read "the stale set".
+
 Measured on the operator's machine (12 cores, Windows, repo on `E:`), 2026-10-27.
 The gate is unchanged: same five stages, same corpus (`iterations`, the 48-case
 mutation corpus), same coverage and mutation thresholds. Only *when* work runs
@@ -122,9 +136,9 @@ and `cargo xtask verify` pass.
 
 ## 2026-11: fresh-verdict replay, parallel units, slots knob (harness v7)
 
-The remaining wall of `cli.py all` was structural, not per-call: ~1300 mutant
+The remaining wall of a whole-suite run was structural, not per-call: ~1300 mutant
 cargo builds at ~8-17 s each over four slots per crate is ~45 minutes no
-matter how fast any single probe is, and `all` re-proved all 102 units every
+matter how fast any single probe is, and a suite run re-proved all 102 units every
 time even when nothing on either side had changed. Three changes, none of
 which skips a stage inside a run, weakens a gate, or edits a unit JSON:
 
@@ -171,10 +185,10 @@ machine without the oracle image, with 2 cores): the real `all` wall time
 before/after, and the best `--slots`/`--unit-jobs` for 12 cores. Measure
 with, from the repo root:
 
-    python dev/verify_harness/cli.py casc --force   # one full re-run after v7
+    python dev/verify_harness/cli.py casc --force   # one full re-run of the suite
     python dev/verify_harness/cli.py casc           # expect: all (cached), seconds
-    python dev/verify_harness/cli.py all --force --unit-jobs 4 --slots 6
-    python dev/verify_harness/cli.py all            # expect: only stale units run
+    python dev/queue.py --stale                     # expect: only stale rows listed
+    python dev/verify_harness/cli.py <unit>         # then re-prove exactly those
 
 and fill the numbers in here. What *is* proven here, on synthetic images
 (`test_cache_and_parallel.py`, 29 checks, all green): a replayed entry never
@@ -192,9 +206,10 @@ pin rejected; they now register their digests via
 `emu_oracle.allow_image_sha256` instead of monkeypatching the pin away - the
 production path still refuses any image but the pinned one).
 
-HARNESS_VERSION was bumped 6 -> 7, so the first `all`/`casc` after this
+HARNESS_VERSION was bumped 6 -> 7, so the first `casc` after this
 change re-runs every unit once (~the old cost); from then on a run verifies
-only units whose digests changed.
+only units whose digests changed. (The same mechanism is now the *only* way to
+declare a verifier change: bump `HARNESS_VERSION`.)
 
 ## 2026-11: the xtask gate stops walking the tests serially (v8)
 
@@ -449,3 +464,34 @@ Both changes are behaviour-preserving, and the differential harness covers
 the changed code (`fn/DynamicIndexFindEntry`, `fn/DynamicIndexResolveRange`,
 `fn/EncodingFindCKey`, `fn/EncodingEspecStringIndex`): a behaviour change
 fails there, not here.
+
+## 2026-11-20: the batch build was never used (fixed)
+
+The batch build (`batch.py`) turns a unit's dozen mutants into arms of one crate
+build. It was generated for every unit and then **discarded for every unit**:
+`_batch_matches_baseline` unpacked the mutation corpus as `for args, o in ...`,
+while `run_unit` stores `(args, result, first_step)` triples. The unpack raised
+`ValueError`, the function's `except Exception: return False` swallowed it, and
+the stage fell back to one cargo build per mutant - which the log reported as
+"batch build does not reproduce the baseline". The silent fallback is what hid
+it; the message blamed the batch's fidelity instead of the unpack.
+
+Measured on the same machine, after the fix (same units, same corpus, same
+mutants, same gates):
+
+| unit | before | after |
+|---|---:|---:|
+| `fn/BitScan` (12 mutants) | 25.4 s | 6.3 s |
+| `fn/TexturePayloadGuid` (12 mutants) | 49.0 s | 12.0 s |
+
+Two changes: the corpus is unpacked by position, and a raised exception in the
+baseline check is printed instead of swallowed. The verdicts did not move - a
+batch that does not reproduce the baseline still falls back, and a mutant the
+compiler drops still counts as killed.
+
+**Still open:** the `ow-casc` probe's batch build returns no binary at all
+(`_build_batch` -> `exe=None`, no arms, no broken arms), so those units keep
+paying one build per mutant (`fn/CdnIndexPageChecksums`: 18 s, 15.4 s of it
+mutation). And a unit's digest still covers the **whole** probe file, so adding
+one probe entry invalidates every unit of that crate - minutes now, but a
+per-entry digest would make it a cache replay.

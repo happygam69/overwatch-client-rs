@@ -1,0 +1,48 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/CopyBytes",
+ "title": "the forward byte copy, 0x142efe2a0",
+ "address": {
+  "v2b": "0x7ff7c7c1e2a0"
+ },
+ "entry": "copy_bytes",
+ "returns": "void",
+ "args": [
+  {
+   "name": "buf",
+   "kind": "ptr",
+   "ptr_len": 32
+  },
+  {
+   "name": "src",
+   "kind": "u64"
+  },
+  {
+   "name": "count",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "copy_bytes_fixture",
+ "options": {
+  "iterations": 6,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 31459,
+  "coverageWindow": 16
+ },
+ "notes": [
+  "Read from the body: `push rdi; push rsi`, `rdi = rcx`, `rsi = rdx`, `rcx = r8`, `rep movsb`, `pop rsi; pop rdi`. DF is clear, so the walk goes up: with `dst > src` every byte is read before it is overwritten and the first bytes repeat; with `dst < src` the source is overwritten ahead of the read and the tail repeats. That is not `memmove`.",
+  "The body saves and restores rdi/rsi because they are non-volatile; the leaf can be called with live pointers in them.",
+  "The candidate is `crates/ow-sim/src/mem.rs` (`copy_bytes`), called through the probe's `copy_bytes` entry; the fixture's offsets model dst and src inside one buffer so the overlaps are expressible.",
+  "The body is 16 bytes and is followed immediately by 0x142efe2b0, so the sweep is pinned to the function's own extent with `coverageWindow`; without it the static discovery walks the neighbour's branches."
+ ],
+ "acknowledgedGaps": [
+  "What the callers at 0x142efe427 and 0x142efe700 pass is not read; the unit pins the copy itself.",
+  "A count or offset that leaves the pointee cannot be expressed: the harness rejects an undeclared write, so the corpus stops at the buffer's edge.",
+  "The mutation stage reports 0 mutants for this unit (`probing 0 mutant(s)`), so the kill gate cannot be met and the unit stays inconclusive even though the differential (70 cases, every channel) and the coverage gate both pass. `mutate.generate_mutants` finds 5 sites in the probe's `copy_bytes_entry` when called directly, so the runner's filter - not the body - is what drops them; this is open, not worked around."
+ ]
+}

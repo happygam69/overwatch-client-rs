@@ -763,8 +763,8 @@ both rows, so the ambiguity is visible. The input side remains item 11.1 in
 `ow-client` uses `find_practice_range` for both the default launch and
 `--practice-range`. A failure (no header, duplicate header, no matching mode,
 or a requested chunk that is unregistered/unopened) exits non-zero with the
-resolver's reason. It never falls back to the sandbox or to a first-N chunk
-list.
+resolver's reason. It never falls back to a stand-in course or to a first-N
+chunk list.
 
 #### Model-group geometry
 
@@ -1268,6 +1268,29 @@ by the registry at runtime and **do not exist as immediates**; the consumer
 cannot be found by searching for a field hash. `FUN_1421cdfd0(desc, object)`
 walks the table and calls `[field_type+0x48]` with `object + entry[8]`, so a
 field entry is `{?, offset@+8, type@+0x10}` with a 0x38 stride.
+
+That walk is now read completely and ported (`ow-sim/src/reflect.rs`,
+`visit_fields`), and three things the shape alone did not say:
+
+- **the parent chain is walked first**, by a recursive call at `0x1421cdfe9`
+  that passes `rcx = [rcx+0x20]` and leaves the object base in `rdx` untouched,
+  so every level's fields are visited against the caller's base;
+- **the count (`+0x98`) and the table pointer (`+0x28`) are re-read on every
+  step** (`cmp ecx,[rdx+0x98]`, `add rax,[rdx+0x28]`), so a visit slot that
+  edits the descriptor steers the next step;
+- the `[desc+0x20]` continuation *inside* the loop (`0x1421ce051`) is **dead**:
+  it compares `[rsp+0x2c]`, stored `0` at `0x1421cdff3` and never written, with
+  `bl` from the `xor ebx,ebx` at `0x1421ce012`. Only the top-of-function
+  recursion walks a chain.
+
+Unit `fn/DescriptorVisitFields` proves the walk differentially (6 shapes plus
+the edge pool, 70 cases, every channel agreeing), with slot `0x48` pointed at
+the image's own `mov [rdx],rcx; ret` (`0x142142cee`) so each visit writes the
+field type into the object and the pointee comparison sees offsets, order and
+count. Its coverage stops at 80% for one accounting reason: the `je` at
+`0x1421ce05e` sits inside the block the dead guard skips, so it never executes,
+and `unreachableBranches` only accepts a site that *did* execute (which is what
+keeps the exclusion from hiding a live branch).
 
 **The registered name is stripped.** Class names are stored XOR-obfuscated as
 `[u32: length in the low 24 bits, 4th byte = encoded flag][name bytes]`, the

@@ -39,6 +39,7 @@ import os
 import pathlib
 import re
 import struct
+import subprocess
 import tempfile
 
 # The current image's frame and extents (docs/ghidra-project.md).
@@ -80,10 +81,35 @@ def scan_file(path: pathlib.Path, root: pathlib.Path, image_base: int, image_end
 
 
 def docs_files(root: pathlib.Path) -> list[pathlib.Path]:
-    files = sorted(root.rglob("*.md"))
+    """Every markdown file this repository tracks, plus the root pages.
+
+    `rglob` alone walks the git-ignored scratch trees under `dev/data/` as well
+    (`.gitignore` ignores `/dev/*/`), and those are analysis notes about the
+    client's image, not pages of this repository - two stale addresses in them
+    failed this check on 2026-11-15 for no reason a doc of this repo had. So the
+    set is `git ls-files`, which is exactly the tracked tree; when git is not
+    available (a source tarball), fall back to `rglob`.
+    """
+    tracked: list[pathlib.Path] = []
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "-z", "--", "*.md"],
+            capture_output=True,
+            check=True,
+            timeout=60,
+        )
+        for name in out.stdout.split(b"\0"):
+            if not name:
+                continue
+            path = root / name.decode("utf-8", "replace")
+            if path.is_file():
+                tracked.append(path)
+    except (OSError, subprocess.SubprocessError):
+        tracked = []
+    files = sorted(tracked) if tracked else sorted(root.rglob("*.md"))
     for name in ROOT_FILES:
         p = root / name
-        if p.is_file():
+        if p.is_file() and p not in files:
             files.append(p)
     return files
 

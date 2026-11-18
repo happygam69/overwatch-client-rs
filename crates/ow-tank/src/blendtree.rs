@@ -373,3 +373,140 @@ pub fn read_set_item(
         .unwrap_or_default();
     Ok(TreeItem { clips, slots, tree })
 }
+
+/// The clip a blend-set item plays **by the install's own rule**, with the
+/// evidence that names it.
+///
+/// Two rules select a clip, and both are reads rather than choices:
+///
+/// * **A single-animation tree.** If the item's tree holds one `Animation`
+///   node and no `Branch`/`BranchChild`/`Pose2d` node, then there is no node
+///   that could select anything else: the tree's output is that clip whatever
+///   the drivers say. This is the character body's item 1 on Tracer
+///   (`0x0040000000000002`, tree `0x0F80000000000004`, clip
+///   `0x0A00000000000053`).
+/// * **The idle group's base idle.** The idle group's clip list is in file
+///   order and its first entry is the base idle: on the view-model set item 3
+///   that is `0x0A00000000000071` (asset index 113), the clip the tree's
+///   category-5 branch names, and the tree's output when the layer weight sits
+///   at its file default of `0.0` (`docs/formats/animation.md`, "FP blend
+///   tree"). This rule needs the caller to name the item, because "which item
+///   is the idle group" is the layer VM's question.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ItemIdle {
+    /// The blend-set asset.
+    pub set: u64,
+    /// The item index inside the set's item array.
+    pub item: usize,
+    /// The tree the item binds.
+    pub tree: u64,
+    /// Every clip the item names, in file order.
+    pub clips: Vec<u64>,
+    /// The clip the rule selects.
+    pub clip: u64,
+    /// Which rule selected it.
+    pub rule: IdleRule,
+}
+
+impl ItemIdle {
+    /// Why this clip, in the rule's own words.
+    pub fn why(&self) -> String {
+        format!(
+            "set 0x{:016x} item {} binds tree 0x{:016x}, and {}",
+            self.set,
+            self.item,
+            self.tree,
+            self.rule.why()
+        )
+    }
+}
+
+/// Which of the two read rules named an [`ItemIdle`]'s clip.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IdleRule {
+    /// The item's tree is one `Animation` node and nothing that could select
+    /// another.
+    SingleAnimationTree,
+    /// The item's first clip in file order — the idle group's base idle.
+    FirstClipOfItem,
+    /// The operator named the clip (`--clip`); no set was read.
+    NamedByClip,
+}
+
+impl IdleRule {
+    /// One line for a report.
+    pub fn why(&self) -> &'static str {
+        match self {
+            IdleRule::SingleAnimationTree => {
+                "the item's tree is a single animation node, so its output is this clip whatever the drivers say"
+            }
+            IdleRule::FirstClipOfItem => {
+                "the item's first clip in file order is the idle group's base idle (the tree's output at its file defaults)"
+            }
+            IdleRule::NamedByClip => "the clip was named on the command line, not read from a set",
+        }
+    }
+}
+
+/// Read one blend-set item and name the clip it plays (see [`ItemIdle`]).
+///
+/// The single-animation rule is applied first, because it needs no assumption
+/// about which item is the idle group. The first-clip rule is applied only when
+/// the caller's item is not a single-animation tree, and its result says so
+/// ([`IdleRule::FirstClipOfItem`]) so a report can state the weaker evidence.
+///
+/// An item with no clips is an error: there is no idle to play, and
+/// substituting one would be this reader's choice, not the client's.
+pub fn item_idle(
+    data: &GameData,
+    reg: &ClassRegistry,
+    set: u64,
+    item: usize,
+) -> Result<ItemIdle, String> {
+    let entry = read_set_item(data, reg, set, item)?;
+    let Some(&clip) = entry.clips.first() else {
+        return Err(format!(
+            "set 0x{set:016x} item {item}: names no clip, so it has no idle to read"
+        ));
+    };
+    let rule = if entry.tree != 0 && tree_is_single_animation(data, reg, entry.tree)? {
+        IdleRule::SingleAnimationTree
+    } else {
+        IdleRule::FirstClipOfItem
+    };
+    Ok(ItemIdle {
+        set,
+        item,
+        tree: entry.tree,
+        clips: entry.clips,
+        clip,
+        rule,
+    })
+}
+
+/// Whether a tree can only ever output one animation.
+///
+/// The tree root declares its animation nodes in `m_animNodes` (`0x0B15B894`),
+/// and [`read_tree`] keeps that list. When it holds **one** entry, the only
+/// clip the tree can output is that node's, whichever branch is taken - that
+/// is a property of the asset, not a guess about the drivers. A `Pose2d` node
+/// plays a clip of its own, so its presence makes the answer `false` even with
+/// one animation node.
+///
+/// Measured: Tracer's character set item 1 binds tree `0x0F80000000000004`,
+/// whose `m_animNodes` is an array of one `STUAnimNode_Animation`
+/// (`0xCB6035BA`) with `m_63DEDAC0 = 1` (the item's first clip).
+pub fn tree_is_single_animation(
+    data: &GameData,
+    reg: &ClassRegistry,
+    tree: u64,
+) -> Result<bool, String> {
+    let tree = read_tree(data, reg, tree)?;
+    if tree.anim_nodes.len() != 1 {
+        return Ok(false);
+    }
+    Ok(!tree
+        .nodes
+        .iter()
+        .any(|node| matches!(node, Node::Pose2d { .. })))
+}

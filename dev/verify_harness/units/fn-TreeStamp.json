@@ -1,0 +1,39 @@
+{
+ "id": "fn/TreeStamp",
+ "title": "the child stamp walk: the node's value pushed down the unflagged children, 0x141c2ff80",
+ "address": {
+  "v2b": "0x7ff7c694ff80"
+ },
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "entry": "tree_stamp",
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "args": [
+  {
+   "name": "node",
+   "kind": "ptr"
+  }
+ ],
+ "returns": "void",
+ "argFactory": "tree_node_fixture",
+ "notes": [
+  "Read from the body: `eax = [rcx+0x208]` with an immediate zero exit; `rsi = rcx` once at entry; `rbx = rcx+8`, `edi = eax`; per iteration `rdx = [rbx]` (the child); `test byte [rdx+0x278], 1; jne` skips the child entirely; otherwise `eax = [rsi+0x270]` and `[rdx+0x270] = eax`, then recurse on the child.",
+  "Bit 0 of the *child's* flags ends the walk at that child: the child keeps its own value and none of its descendants are visited.",
+  "The value is read from `rsi`, which is set once at entry and never advanced, so every level pushes the ROOT of the call's `+0x270`, not its own. The port threads that value down the recursion the way the register does. Reading the parent's `+0x270` instead gives the same bytes only because the parent was overwritten one step earlier; the port does not lean on that.",
+  "The leaf never writes its own `+0x270`; the root of the call keeps its value, which the fixture's cases pin.",
+  "The candidate is crates/ow-sim/src/hierarchy.rs (tree_stamp), called through the probe's tree_stamp entry; the fixture is shared with fn/TreeReset.",
+  "**Fixture, not the generator**: the input is self-referential and the flag has to be pre-set on the children the skip is proved on."
+ ],
+ "options": {
+  "iterations": 150,
+  "coverageThreshold": 100,
+  "mutationCount": 10,
+  "mutationKillRate": 1.0,
+  "seed": 71048
+ },
+ "acknowledgedGaps": [
+  "What the value and the skip bit mean to the owner is not read: the unit pins the walk, the skip test and the write.",
+  "The client's recursion is expressed as recursion here; the corpus stops at four levels because both sides would exhaust the stack."
+ ]
+}

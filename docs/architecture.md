@@ -14,7 +14,7 @@ install files (CASC)                     Overwatch.exe (Ghidra)
         |                                        |
      ow-scene (map resolver -> geometry)          |
         |                                        |
-     ow-client (renderer, HUD, camera) <----------+
+     ow-client (renderer, mover, camera) <--------+
 ```
 
 - **Data** answers: values, schemas, registries, geometry, clip data.
@@ -32,7 +32,7 @@ install files (CASC)                     Overwatch.exe (Ghidra)
 | `ow-stu` | STU v1/v2 reader: instances, fields, typed values | asset bytes + class registry | `types`, `lib` |
 | `ow-tank` | asset semantics: GUIDs, STU classes, models, skeletons, clips, blend trees, entities, weapons, settings, maps | asset bytes | `guid`, `classreg`, `classes`, `entity`, `blendtree`, `clip`, `skin`, `skeleton`, `model`, `hardpoint`, `fieldnames`, `keytable`, `mapresolve`, `mapchunk` |
 | `ow-scene` | map geometry: the resolver's chunk set, model placeables, materials/textures, renderer-neutral vertex/index/instance buffers | `ow-tank` | `lib` |
-| `ow-client` | the one launchable client: practice-range launch, `wgpu` renderer, HUD, free camera | `ow-scene`, `ow-tank` | `main`, `surface`, `hud` |
+| `ow-client` | the one launchable client: practice-range launch, `wgpu` renderer, live mover, inspection camera | `ow-scene`, `ow-tank` | `main`, `app`, `renderer`, `cli`, `walk`, `surface` |
 | `ow-render` | native D3D11 backend: device/swap chain, replay dispatch, state caches, engine batch records | `windows` | `device`, `frame`, `replay`, `state`, `batch` |
 | `ow-sim` | differential-verified client arithmetic: mover ramp/command, Domino body, camera basis | none | `movement`, `body`, `camera` |
 
@@ -100,8 +100,9 @@ check. `--fast` leaves out the tests that read the install. Behind it:
   layer and map/client scene tests (the `*_real` tests read the install and
   skip themselves when there is none).
 - `cargo test -p ow-client` - client-side camera math.
-- Client functions: `python dev/verify_harness/cli.py all`; the CASC subset is
-  `cli.py casc`.
+- Client functions: one unit at a time (`python dev/verify_harness/cli.py fn/Foo`)
+  or the stale set (`python dev/queue.py --stale`, then `cli.py <unit>`);
+  there is no run-all. The CASC subset is `cli.py casc`.
 - CASC/map oracle: see [`rebuild-plan.md`](rebuild-plan.md).
 
 ## Repo layout

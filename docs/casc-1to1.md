@@ -20,7 +20,8 @@ to the current-image address with
 `0x140000000 + RVA` form.
 
 **Gate.** `python dev/verify_harness/cli.py casc` runs the thirty-five CASC
-units (about seven minutes cold; select with a unit name for one). `cargo xtask verify` does **not**
+units (about seven minutes cold; select with a unit name for one - the run-all
+`cli.py all` is banned, see `docs/port-playbook.md`). `cargo xtask verify` does **not**
 run the differential harness, so a CASC regression can pass the nominal gate.
 The ledger binds a verdict to the candidate source and the git revision;
 re-run `casc` after a commit if you need a fresh binding.

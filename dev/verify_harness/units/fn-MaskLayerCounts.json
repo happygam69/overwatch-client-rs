@@ -1,0 +1,40 @@
+{
+  "id": "fn/MaskLayerCounts",
+  "title": "tier-2 shipped code: three masks as cumulative layer counts, 0x141c5eb70",
+  "address": {
+    "v2b": "0x7ff7c697eb70"
+  },
+  "image": "dev/data/offline_recover/module_offline.bin",
+  "entry": "mask_layer_counts",
+  "candidateLoader": "cargo",
+  "candidateCrate": "ow-sim",
+  "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+  "args": [
+    {
+      "name": "record",
+      "kind": "ptr",
+      "ptr_len": 320
+    }
+  ],
+  "returns": "void",
+  "options": {
+    "iterations": 200,
+    "coverageThreshold": 0,
+    "mutationCount": 10,
+    "mutationKillRate": 1.0,
+    "seed": 90213,
+    "coverageWindow": 265
+  },
+  "notes": [
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-sim/src/bits.rs (mask_layer_counts), called through the probe's mask_layer_counts entry.",
+    "Read from the body, not the C: record[+0x130] = 0; the u64 at +0x110 is folded by the SWAR popcount (0x5555..., 0x3333..., 0x0f0f... and the 0x0101... multiply) into byte +0x131; the mask at +0x118 is folded the same way and added to +0x131 with an 8-bit `add r8b, dl` into +0x132; the mask at +0x120 is added to that with `add cl, r8b` into +0x133.",
+    "The two adds are 8-bit and the port uses wrapping_add, which is the instruction's width: three 64-bit popcounts cannot exceed 192, so the wrap is unreachable and is not a guard.",
+    "The candidate keeps the client's SWAR fold rather than u64::count_ones: the two agree on every input, but the fold is the arithmetic with constants in it, and the mutation stage edits popcount_swar (candidate_rust.ENTRY_MUTATION maps this entry there). The two 8-bit adds and the cleared byte are covered by the differential and by the unit tests; the mutation stage does not edit them, which the kill rate does not claim.",
+    "**No fixture.** The corpus is the harness's own generator (edge pool plus 200 seeded draws over the declared 0x140-byte argument): the body branches on nothing, popcount is exact on every input, and every byte of the record is compared, so any input that reaches the record distinguishes a wrong count. The mask offsets do not need to be written by hand - the generator fills the whole buffer, so the values at +0x110/+0x118/+0x120 are whatever the draw put there.",
+    "Verified with that generated corpus: 264 cases, every channel, 10/10 mutants on the fold, 100% branch coverage (0/0 sites)."
+  ],
+  "acknowledgedGaps": [
+    "What the record is and what the three masks mean to its owner is not read: the two callers (0x141c5da20 and 0x141c5ec80) build adjacent structures, and the counts are the only claim here.",
+    "The body returns nothing (the epilogue restores rbx and rdi and returns), so the unit compares the record; the caller's own reads of +0x131..+0x133 are not followed."
+  ]
+}

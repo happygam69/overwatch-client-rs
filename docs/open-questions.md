@@ -1,5 +1,54 @@
 # Open questions: the work queue
 
+## The mover bit-stream family: only the two heads are left (2026-11-14)
+
+The three leaves are **verified** - `fn/ReadBits` (`0x1406232f0`),
+`fn/ReadQuantizedFloat` (`0x140cadba0`, 469 bytes) and `fn/ReadQuantizedVec3`
+(`0x140cadd80`, 243 bytes), all in `ow_sim::bitstream`, read recorded in
+[`formats/mover-bitstream.md`](formats/mover-bitstream.md). What is left is the
+two heads above them:
+
+| address | bytes | state |
+|---|---|---|
+| `0x140c9b8b0` | 301 | the head of the first cluster |
+| `0x140c9bdd0` | 518 | the head of the second |
+
+Both now sit on verified leaves, so their own reads are the only thing between
+them and a unit. `dev/cluster.py --head 0x140c9b8b0` prints the order.
+
+`0x140cade80` is **verified** (`fn/ReadComponentVec3`): its selector word is per
+component (`flags & 3/5/9`), which is where the callee's `flags & 0xe` table bit
+comes from.
+
+**Before reading `0x140c9b8b0`, note the trap in its body:** it `lea`s
+`0x14328cd40` and passes it as the vec3 reader's `in` whenever its fifth
+argument is null (`cmove rdx, rax`). That global is **raw and all zeros** in the
+file, so it is either a genuinely zero default vector or a table a static
+initialiser fills - `python dev/pe_layout.py --addr 0x14328cd40` says `raw`,
+which per the playbook means read the initialiser before believing the zeros.
+The null case can be pinned in a fixture, but the value it feeds must be read
+first.
+
+## The record-link family is verified but not named (2026-11-20)
+
+`0x142d19690` and its two leaves `0x142d19910` / `0x142d19990` are ported and
+verified (`fn/Promote`, `fn/RelinkFc`, `fn/RelinkF8`, `ow_sim::linkage`), so the
+*wiring* is pinned: a 24-byte record array reached through `[container+0x20]`,
+an `i32` parent at `+0x04`, two `i32` children at `+0x08` / `+0x0c`, a **byte**
+at `+0x10` that the promote loop transitions, and `-1` as the null.
+
+What is not read is the *meaning*: which of the two child links is "left" and
+which is "right", what the flag byte denotes, and whether this is a splay tree, a
+heap repair or a rebalance. The head has **five callers**; reading any one of them
+names the structure, which is the cheapest next step:
+
+```sh
+python dev/fn.py callers 0x142d19690
+```
+
+Until then the units' `acknowledgedGaps` carry it, and nothing downstream may
+assume an ordering the read did not give.
+
 ## Conflict to settle by reading: is brush-to-mesh implemented?
 
 Two pages disagree and the disagreement is a read, not an edit:
@@ -17,6 +66,46 @@ Tier: A (collision), so the ladder decides. Until one of the two is corrected,
 `proof-covers` on `0x142cf23c0` is **withdrawn in spirit even though the header
 is present** - read the six op bodies (`FUN_142cf07d0`, `FUN_142cf0cc0`,
 `FUN_142cf01b0`, `FUN_142cefd70` and the emission) and settle it.
+
+## One queued tier-A leaf reads a runtime-built table (2026-11-20)
+
+**`0x142ca9290`** (160 bytes, `camera,map`) is a `|`-token matcher. It walks a
+`[begin, end)` byte range and, for every `'|'`, compares the bytes after it
+against a 16-entry table at `0x143b0cda8` (0x30 bytes per entry, 0x1E0 bytes,
+ending at `0x143b0cf88`; an entry is `{char *name, u64 length, pad, +0x28
+handler}`).
+
+**The table is zeros in the file, and that is correct.** Its RVA is `0x3B0CDA8`,
+inside `.data`'s *raw* range (`0x3846000..0x3B79600`), and
+[`ghidra-image-audit.md`](ghidra-image-audit.md) §2.1 measured that **every
+raw-backed section matches the install byte for byte, 0 mismatches** - so this is
+not a hole in the recovery, it is a table the client fills at load.
+
+**The registrar is `0x142ca9510`** (a static initialiser after `int3` padding;
+it also calls the cookie check `0x1426c3d40` with `rcx ^ rsp` on the way out).
+Per entry it does:
+
+```text
+mov r8d, <length>                     ; the name's length
+lea rdx, [rip + ...]                  ; the name string, an image address
+lea rcx, [rip + ...]                  ; &entry[i]
+call 0x140593b20                      ; store {name, length} into the entry
+lea rax, [rip + ...]                  ; a handler address
+mov qword ptr [rip + ...], rax        ; entry[i] + 0x28
+```
+
+So the set **is** readable from the image and the leaf is portable: read the 16
+`(name, length)` pairs from the initialiser, take the table as an argument, and
+the `|` matcher becomes an ordinary exact function.
+
+**How this was missed the first time, so it is not missed again:**
+`python dev/rip_refs.py 0x143b0cda8 0x143b0cf88` reports **8 references and all
+of them `lea`** - which looked like "consumers only, no writer". But the search
+takes *exact* addresses, and the initialiser works on entry **fields**:
+`0x143b0cdd0` (base + 0x28) and `0x143b0cdd8` (entry 1), neither of which the
+query named. A table with a stride needs a **range** query. Until `rip_refs`
+takes one, scan the neighbourhood of every hit (`0x142ca9521` was one of the
+eight, and the registrar starts 0x10 bytes before it).
 
 ## How this file is used now
 
@@ -49,6 +138,58 @@ An entry is closed when:
 
 ---
 
+## Tier B's uncredited pool is mostly not install-data work (measured 2026-11-20)
+
+Asked to take functions from tier B, `queue.py` was read for the **549 tier-B
+functions in the triage scope that no proof credits**. They do not look like
+tier-B work:
+
+| size | count | what they are |
+|---|---:|---|
+| <= 64 B | 66 | thunks: `0x142696ba0` (17 B) is one import call and `mov al,1`; `0x141c6b720` (29 B, tag `model`) is `call [rax+8]` with a fixed third argument; `0x140bc9d20` (27 B) dispatches through a slot |
+| <= 128 B | 168 | wrappers around one callee, same shape |
+| > 512 B | 128 | engine code, not format code: `ConstructEngineSubsystems` `0x140554220` (6,041 B), `FpViewmodelEventSort` `0x140d27410` (6,322 B), `BuildModelRuntimeRecord` `0x14210c450` (4,536 B), `GeometryFinalize` `0x14213d0b0` (3,119 B) |
+
+By tag the pool is `map` 465, `anim` 46, `model` 37, `anim,model` 1. The three
+tags are doing double duty: `map` covers the map **format** (tier B's real
+subject) *and* the map **engine** (streaming, world building, subsystem
+construction); `model` covers the model format *and* the runtime record builder;
+`anim` covers the clip format *and* the clip runtime. Nothing in a thunk's
+behaviour is a property of the install's data, so no `*_real.rs` can prove one -
+they are tier C (`call [rax+8]` is a vtable dispatch) or A (arithmetic) work
+misfiled under a data tag.
+
+**Consequence for the queue.** "Take the next tier-B function" cannot mean the
+549; it means the ones a crate's own reading already named. That list is
+`python dev/crate_coverage.py ow-casc --queue` (48 entries) and
+`... ow-tank --queue` (106 entries), and each is a format rule plus an
+exhaustive install proof - an hour or more, not the six seconds a tier-A unit
+costs.
+
+Two steps, in this order:
+
+1. **Re-tag, don't count.** Move the thunks and the engine pieces out of the B
+   pool (`map`/`anim`/`model` -> `engine`/`world` for the builders, C for
+   anything behind a slot). The tier table is the operator's rule, so this is a
+   proposal with the measurement above, not an edit made here.
+2. **Then port the named format functions.** The cheapest one with an external
+   ground truth is `EncodingResolve` `0x142498700` (371 B, 4 `.pdata` pieces):
+   the port already exists (`ow_casc::encoding::EncodingFile`, sizes and
+   `ekeys_for_ckey`) and `crates/ow-casc/tests/encoding_real.rs` walks every page
+   of the install's encoding file but claims only `0x1424d1c60` and
+   `0x142498880`. The missing proof is a **cross-check between two install
+   structures**: for every ckey the encoding file resolves, the ekey's entry in
+   the install's CDN index must carry the same encoded size the resolver
+   computed, and the decoded size must match. That is exhaustive over the
+   install and circular only where the two structures disagree - which is what
+   the proof is for.
+
+Do not add `proof-covers` headers to the 15 headerless `*_real.rs` tests
+wholesale: `chunks_real` samples (`.take(40)`), `hero_pick_real` proves a
+*schema* (which class carries `m_heroes`) and not the four registration stubs
+`0x1402dc690`..`0x1402dc990` that `hero_select.rs` mentions, and `sound_real`
+samples too. A header there would be a false claim.
+
 ## The gate's wall time: seven install suites were 98% of it (2026-11-19)
 
 **Closed 2026-11-11: the seven suites are now seconds.** The measurement
@@ -74,7 +215,8 @@ account for 2218 s of it:
 Everything else is under 16 s per binary. The full sequential run passed 84
 minutes of wall clock (compile + fmt + clippy + the suites) before it was
 stopped, so the operator's "verification takes longer than the work" was
-arithmetic: a unit is ~12 minutes, the gate was over an hour.
+arithmetic: a unit was ~12 minutes, the gate was over an hour (both measured
+2026-11-19, before the mutant batch build; a warm unit is now ~6 s).
 
 The pool is now in: `crates/xtask/src/json.rs` + `test_runner.rs` +
 `main.rs` (applied from `xtask-verify-speedup.patch`) build every binary once
@@ -870,10 +1012,22 @@ identical binds; the weapon-hook fold is exact. The card's shoulder rows carry
 `2.395x` the model bind, so direct application is wrong by construction at the
 shoulders. The retarget body is not the sampler.
 
-**What would settle it.** Read the two retarget registrations and the final pose
-stage, then implement the reference-skeleton transform.
+**Read 2026-11-21.** Both switches are located. They are config variables and
+XOR-obfuscated, so a string search finds nothing: `anim.EnableProxyRetarget`
+has its ciphertext at `0x1439a82ac` and `anim.EnableFinalRetarget` at
+`0x1439a834c`, both registered by `FUN_141b21600` (kinds `2` and `1`). The
+pose record the stage must emit is read from the bind-pose generator
+`FUN_14194a2f0`: `0x30` bytes of quaternion, uniform scale, translation, built
+from `0x20`-byte bind records (two quads per bone, hence the `bones * 2` count
+check). See `formats/animation.md` § "The retarget switches, and the bind-pose
+generator".
 
-**Next anchor.** `formats/animation.md`, `AnimSamplerRule` (`0x1420feca0`),
+**What would settle it.** The pose evaluator `FUN_140d41750` **does decompile
+cleanly** - `fn.py`'s `opaque` flag covers only the linear listing - and its
+case map is recorded. Read it case by case and name the reference→model stage.
+Nothing may be guessed - the shoulders are wrong by `2.395x`.
+
+**Next anchor.** `formats/animation.md`, `FUN_140d41750`, `FUN_14194a2f0`,
 `crates/ow-tank/src/blendtree.rs`.
 
 ---
@@ -1488,6 +1642,37 @@ sorted keys (an unsorted caller gets the cursor's answer), and the tail's
 scalar zero loop only runs when the caller's found array overlaps the location
 array (the unit's fixture aliases them exactly).
 
+**A virtual slot is not the blocker it was assumed to be (2026-11-21).**
+Measured on the descriptor walk `0x1421cdfd0`, whose visit is
+`call [rax+0x48]`: the emulator executes the dispatch, three entries giving
+three calls and no fault (`python dev/vtable_dispatch_probe.py`). What faults
+is a slot holding a `0x140000000`-based address - the frame the shipped
+`.rdata` vtables are written in - while the oracle maps the image at `v2b`. So
+"reached through a vtable" is not a separate blocker; it is the frame, and a
+unit can prove such a function today by supplying a slot whose address is in
+the oracle's frame (as `fn/DescriptorVisitFields` does with the image's own
+`mov [rdx],rcx; ret` at `0x142142cee`). The remaining tier-C question is not
+dispatch but **provenance** - which class an instance is, and what the slot's
+real body does.
+
+**One coverage gap found by that unit.** `unreachableBranches` requires the
+site to have executed with one edge observed, which is what stops the
+exclusion hiding a live branch. A conditional branch inside a block that a
+declared dead guard *skips* therefore can never be declared: it has zero
+observed edges. `fn/DescriptorVisitFields` sat at exactly that
+(`0x1421ce05e`, inside the dead `0x1421ce057` block).
+
+**Closed by the measured ceiling, not by a new harness form (2026-11-14).**
+The convention the repo already uses for exactly this case is
+`fn/DynamicIndexFindEntry` (a site that never runs, counted as missed) and
+`fn/MeshSweep` (seven unread sites): the gate is set to the measured
+reachable ceiling and the reason is written into the unit. `fn/DescriptorVisitFields`
+now measures 4 of 5 countable sites - 80% - because `0x1421ce05e` never
+executes, and its gate is 80. The `guardedBy` form (a site accepted as dead
+when a validated dead edge covers it) is still open: it changes harness
+verdict behaviour, so it takes a `HARNESS_VERSION` bump and re-proves
+everything.
+
 The rest of the "CDN transport + index fetch" queue cannot become five-stage
 units against this image. The oracle supplies no OS services, and every one of
 these functions reaches one of: an IAT slot (`WinHttpReadData` `0x142521d70`
@@ -1676,10 +1861,13 @@ loader's input elements and the stream-list builder. (5) Read the outer caller
 that orders the three shared frame slots, the D3D11 fence/query wait body, the
 engine pass writer and the swap-chain RTV bind. The render-target bind itself
 is now read as `0x0c`/`0x0d`; `FUN_142674980` is a separate per-draw state
-flush whose five-stage/UAV details remain open. (6) For proof, a **client
-capture is impossible** under the anti-cheat, so there is no call-trace or
-image oracle. The proof is the read expression plus synthetic record streams
-(the recording sink is the oracle). D1-D4 and the D5 clear/viewport/`0x0c`/
+flush whose five-stage/UAV details remain open. (6) For proof, a **memory capture is possible and was done** - 50+ cold-page
+captures, merged, are how the image this repository emulates was recovered - but
+**live hooking is not**: observing the client's own D3D11 call sequence means
+instrumenting the running executable, which is the one thing the anti-cheat
+stops. So there is no API call trace; a capture gives the image, not the call
+order. The proof of a handler is its read expression plus synthetic record
+streams (the recording sink is the oracle). D1-D4 and the D5 clear/viewport/`0x0c`/
 `0x0d` handlers are implemented and synthetically tested. The cache population
 and queued-SRV binder remain. They are not capture-compared, and D10 is not
 provable.
@@ -1883,9 +2071,19 @@ array accessor `GetPlayerComponentByIndex 0x14214dcc0` (640 call sites).
    hero is also read** (2026-11-09): each team's controller graph
    (`m_controllerScript` `0xA2781AA4`) carries one `STUStatescriptStateHero`
    (`0x91428992`) whose `hero` input is `STUConfigVarDynamic` (`0x4B093107`)
-   `m_identifier` **940**; install survey: 137 modes -> 35 controller graphs ->
-   13 with a hero node -> 12 read variable 940, 1 ("Assault") writes a literal
-   hero. The state is a runtime component type (stub `0x140402690`, size
+   `m_identifier` **940**; install survey: 137 modes -> 35 controller graphs,
+   13 of which carry a hero node -> 12 read variable 940, 1 ("Assault") writes a
+   literal hero. **Correction 2026-11-15:** 13 is a count of *graphs*; the
+   per-mode count is **88 modes with a hero rule (87 reading 940, 1 literal,
+   49 with none)**, returned one answer per mode by
+   `hero_select::mode_applied_hero` and pinned exhaustively by
+   `crates/ow-tank/tests/hero_pick_real.rs::every_mode_reports_one_hero_rule`.
+   The selector is now driven by that data: `hero_select::modes` lists all 137
+   mode assets with their own display names, `resolve_mode` takes a name /
+   index / GUID, and `ow-client --list-modes` / `--mode` read a chosen mode's
+   roster, rules and applied hero (the literal hero Winston is on Assault's
+   own roster, so a client can apply it without inventing anything).
+   The state is a runtime component type (stub `0x140402690`, size
    `0xF0`, interface `0x14404EEC0`). `ow_tank::graph::hero_states_of` +
    `hero_select::mode_team_scripts`, tests `crates/ow-tank/tests/hero_pick_real.rs`,
    section 4b. **The hero asset's own selector fields are read too**
@@ -1895,12 +2093,44 @@ array accessor `GetPlayerComponentByIndex 0x14214dcc0` (640 call sites).
    (`ow_tank::entity::MoverRow`: forward/side/back/crouch/terminal fall).
    `ow-client --list-heroes` prints the roster, and a prompt or `--hero
    <name|index>` picks one; the pick applies the hero's own first-person model
-   and its forward speed and fall clamp (section 4c). **Still open: what binds
-   runtime variable 940** - the client's dynamic-variable table and the store
-   that writes it; that store is the pick. The component's consumer is also
-   open. `spawn`, `heroselect`, `modeselect`, `practice`, `training`, `workshop`
+   and its forward speed and fall clamp (section 4c). **The variable pool is
+   now read** (2026-11-15, [`formats/statescript-vars.md`](formats/statescript-vars.md)):
+   a 16-bucket table keyed by `identifier & 0xF` with one `0x10`-byte entry per
+   identifier, `StatescriptSlotResolve 0x142157910` inserting a binding on a
+   miss, ten getters reading it and `0x142153770` writing a *prioritised
+   binding*, `STUConfigVarDynamic+0x10` being the identifier. That closes the
+   "which table and which accessor" half of *what binds runtime variable 940*
+   and **kills the other half's method**: 940 is **never an immediate in the
+   code** (all 70 `0x3AC` sites are displacements or unrelated constants), so
+   `dev/data/rea/imm940.json`'s 154 candidates cannot contain the writer. The
+   producing store is a *data-borne* identifier handed to the pool by one of
+   six writer paths; naming which needs the graph's node type. **Still open:**
+   that executor, the component's consumer, and the spawn write. `spawn`, `heroselect`, `modeselect`, `practice`, `training`, `workshop`
    are 0 hits in the whole module image, which is why no native screen can be
-   named.
+   named. **Anchors added 2026-11-15** (seams only, no body read): the hero
+   state's registration `0x140402690` (class `0x91428992`, ctor `0x1417AFC20`,
+   field adapter `0x1417B0250`, interface-fill `0x1417ADE10`, extra callbacks
+   `0x14176B3C0`/`0x14174A2E0`, vtable `0x143247B80`, interface table
+   `0x14404EEC0` in BSS), the **23** interface ids that blob names, and the
+   dynamic-variable class's registration `0x140184AA0` (`0x4B093107`, ctor
+   `0x1411358F0`, vtable `0x143177FA8`). The variable pool is
+   `StatescriptVarPoolConstruct 0x1421530B0`; the `940` immediate has 154
+   candidate sites (`dev/data/rea/imm940.json`). The hero state's vtable holds
+   table getters and the generic visit/name helpers, so its behaviour is behind
+   the interface seam, not in the vtable. The queue and the four reads in order:
+   [`hero-plan.md`](hero-plan.md).
+
+**The selector's animation is blocked on one stage (measured 2026-11-15).** The
+character body's idle is *not* one clip: Tracer's character set
+`0x0040000000000002` item 1 names `0x0A00000000000053`, which is a **pose** (198
+records, zero tracks with more than one key: it renders as the bind pose), and
+the animated clips live in items 3 and 6, where applying them directly to the
+model rig folds the character — the missing **reference skeleton + final
+retarget** stage, exactly as on the FP rig. So the order is: (a) the `0xC76044CD`
+bone set that names the reference rig, (b) `FUN_140d41750`'s retarget case
+(`anim.EnableFinalRetarget`), (c) only then "which item is the standing idle",
+which is the layer VM's question. Until (a) and (b) are read, a moving selector
+hero would be a stand-in. Detail: `formats/animation.md`.
 
 **How it closes.** Item 1 yields the address of the handler that starts
 something; item 3 closes by reading the spawn message's consumer. Item 4's

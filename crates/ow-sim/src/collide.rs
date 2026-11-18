@@ -798,7 +798,10 @@ pub fn capsule_narrowphase(
     runtime_vertices: &[u8],
 ) -> bool {
     narrowphase_gather(context, world, shape, runtime_vertices);
-    if context.count <= 0 {
+    // `0x142cfc0f3`: the client's own test is `count == 0`, not `count <= 0`.
+    // A negative count goes on to the box work below and is stopped by the
+    // loop's own guard, which is a different test at a different address.
+    if context.count == 0 {
         return false;
     }
     let mesh_entry = &world.entries[(i32_at(shape, 0x14) as usize) * 0xc0..];
@@ -844,6 +847,12 @@ pub fn capsule_narrowphase(
     // carries the sweep on when the shapes already touch.
     let mut budget = [1.0f32; 4];
     let mut found = false;
+    // `0x142cfc281` and `0x142cfc2e6`: the count is re-read and a
+    // non-positive count skips the loop (`jle`). This is the client's second
+    // test, not the one above.
+    if context.count <= 0 {
+        return false;
+    }
     for slot in 0..context.count as usize {
         let at = slot * 0x20;
         if context.pool.len() < at + 4 {
@@ -915,10 +924,6 @@ pub fn capsule_narrowphase(
         for lane in 0..4 {
             better[lane] = result.residual[lane] < budget[lane];
         }
-        eprintln!(
-            "DBG cand {} res {:?} budget {:?} better {:?}",
-            index, result.residual, budget, better
-        );
         if !better.iter().all(|lane| *lane) {
             continue;
         }

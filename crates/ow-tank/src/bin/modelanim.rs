@@ -259,6 +259,7 @@ fn main() -> std::process::ExitCode {
         ("hero asset", parts.hero),
         ("gameplay entity", parts.entity),
         ("view-model entity", parts.view_model_entity),
+        ("character blend set", parts.anim_set),
         ("blend set", parts.view_model_anim_set),
     ] {
         println!("\n== {label} {guid:016x} ==");

@@ -1,0 +1,59 @@
+{
+  "id": "fn/NodeTypeMarkVisited",
+  "title": "the node-type registry's visited-marking walk, 0x141c57ba0",
+  "address": {
+    "v2b": "0x7ff7c6977ba0"
+  },
+  "image": "dev/data/offline_recover/module_offline.bin",
+  "entry": "node_type_mark",
+  "candidateLoader": "cargo",
+  "candidateCrate": "ow-sim",
+  "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+  "args": [
+    {
+      "name": "bits",
+      "kind": "ptr",
+      "ptr_len": 32
+    },
+    {
+      "name": "table",
+      "kind": "ptr",
+      "ptr_len": 6144
+    },
+    {
+      "name": "index",
+      "kind": "u64"
+    },
+    {
+      "name": "base",
+      "kind": "u64"
+    }
+  ],
+  "returns": "void",
+  "argFactory": "node_type_mark_fixture",
+  "options": {
+    "iterations": 200,
+    "coverageThreshold": 100,
+    "mutationCount": 12,
+    "mutationKillRate": 0.75,
+    "seed": 4241,
+    "coverageWindow": 153
+  },
+  "knownEquivalentMutants": [
+    {
+      "kind": "mask widen",
+      "line": 50,
+      "rationale": "The bit index is `index & 0x1f`, and the client's own `and ecx, 0x1f` is redundant on x86: `shr eax, cl` masks the shift amount to five bits, so the explicit AND changes nothing there either. The mutant widens the mask to `0x3f`, and the port's two uses of the bit - the test `word >> bit` and the set `1 << bit` - are shifts, so the release build masks their amounts to five bits the same way and both expressions answer identically for every index. The mask is kept because it is the client's own expression and because a debug build, where Rust panics on a shift of 40, would fault on the widened mask. What would observe a difference: a build that checks the shift's overflow, which is not the build the harness makes."
+    }
+  ],
+  "notes": [
+    "Read from the body: `word = bits[index >> 5]` (a u32 per 32 node types), `if (word >> (index & 0x1f)) & 1` returns, `bts` sets the bit and stores the word back, then the record at `nodes[index * 0x18]` - its data pointer at `+0x00` and its child count at `+0x08` - is walked, each child index being a BYTE of the record's own data (`movzx r8d, byte ptr [rax + rdi]`). The leaf is its own callee: the recursion is the client's, and the visited bit is what stops a cycle.",
+    "The candidate is crates/ow-sim/src/domino.rs (mark_visited), called through the probe's node_type_mark entry. The records' data pointers are absolute, so the unit passes the table's own base as a fourth argument and the port subtracts it - the same translation one step earlier than the client's dereference.",
+    "The visited array's words are prefilled with 0x00ff0000, so the bits the walk sets and the bits it leaves are both compared.",
+    "The declared cases reach every branch: the empty loop, the loop's exit, the `already marked` exit (a child marked before the walk starts), the cycle (two nodes, each the other's child), the self-child, the nested chain and a node at index 100, whose bit lands in the fourth word."
+  ],
+  "acknowledgedGaps": [
+    "The registry that owns this walk (`NodeTypeRegistryLookup`, 0x141c57970) allocates the visited array and chooses the start node; neither is implemented in Rust yet.",
+    "The child's index is a byte, so a table with more than 256 node types is not reachable through this entry - the unit's cases stay inside the 256 the byte can name."
+  ]
+}

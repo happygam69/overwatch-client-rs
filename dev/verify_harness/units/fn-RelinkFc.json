@@ -1,0 +1,42 @@
+{
+ "candidateLoader": "cargo",
+ "candidateCrate": "ow-sim",
+ "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+ "image": "dev/data/offline_recover/module_offline.bin",
+ "id": "fn/RelinkFc",
+ "title": "the +0x0c relink of a 24-byte record array, 0x142d19910",
+ "address": {
+  "v2b": "0x7ff7c7a39910"
+ },
+ "entry": "relink_fc",
+ "returns": "void",
+ "args": [
+  {
+   "name": "container",
+   "kind": "ptr"
+  },
+  {
+   "name": "index",
+   "kind": "u64"
+  }
+ ],
+ "argFactory": "linkage_fixture",
+ "options": {
+  "iterations": 40,
+  "coverageThreshold": 100,
+  "mutationCount": 40,
+  "mutationKillRate": 1.0,
+  "seed": 51131
+ },
+ "notes": [
+  "Read from the body: `r9 = [rcx+0x20]`, `next = movsxd [r9 + i*0x18 + 0xc]`, `prev = movsxd [r9 + next*0x18 + 8]`, `[r9 + next*0x18 + 8] = edx`, `carried = [rec_i + 4]`, `[r9 + next*0x18 + 4] = carried`, `[rec_i + 0xc] = prev`, `[rec_i + 4] = next`, then `if prev != -1` set `rec[prev].f4 = i`, then `q = [r9 + next*0x18 + 4]` and the `f8`/`fc` else-chain.",
+  "The write order is the function: `prev` is read before `rec[next].f8` is overwritten, `carried` is read after that write, and `q` is read back out of memory rather than kept in a register. The fixture's `next == i` and `carried == next` cases are there to hold that order.",
+  "The record array is 24 bytes per record and the client indexes it with `index*3*8`; the port keeps the same stride and the same three `i32` link fields at +4, +8 and +0xc. The words at +0, +0x10 and +0x14 are never touched, and the fixture's pattern in them proves it.",
+  "The return is not compared: every call site reads `esi`/`ebp` after the call and never `eax`, and each path leaves `rax` as a leftover pointer, so the unit declares void.",
+  "The candidate is crates/ow-sim/src/linkage.rs (relink_fc); fn/RelinkF8 is the sibling body at 0x142d19990 that differs only in starting from +0x08, and both read the same fixture, so one read covered two units."
+ ],
+ "acknowledgedGaps": [
+  "What the three links mean, and which caller moves a record where, is not read: the unit pins the rewiring, not the intent. The head of the cluster (0x142d19690) walks a chain of these records flipping a byte at +0x10 and is the next read.",
+  "A record index of -1 would make the client read before the array, which the harness refuses to record as an undeclared read; the fixture never produces one, and the port's panic on a negative index is a probe-side guard, not client behaviour."
+ ]
+}

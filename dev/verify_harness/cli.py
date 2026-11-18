@@ -171,14 +171,18 @@ def main(argv):
         return 0
 
     if cmd == "all":
-        paths = []
-        for p in unit_paths():
-            raw = raw_descriptor(p)
-            if raw.get("scaffold"):
-                print(f"  SKIP (scaffold)  {raw.get('id', os.path.basename(p))}")
-                continue
-            paths.append(p)
-    elif cmd == "casc":
+        # Banned by the operator (2026-11-20): verifying every unit at once
+        # re-proves what is already verified, and its cost grows with the unit
+        # count instead of with the change. Staleness is a digest question, not
+        # a breadth question - see `python dev/queue.py --stale`.
+        print("`all` no longer runs: verifying every unit at once is not an operation")
+        print("this harness offers. A verdict is bound to the oracle bytes, the")
+        print("candidate artifact, the options, the surfaces and the harness version,")
+        print("so a unit is re-proven only when one of those changed:")
+        print("  python dev/queue.py --stale          # what is stale, and why")
+        print("  python dev/verify_harness/cli.py fn/Foo  # re-prove one of them")
+        return 2
+    if cmd == "casc":
         paths = []
         for p in unit_paths():
             raw = raw_descriptor(p)

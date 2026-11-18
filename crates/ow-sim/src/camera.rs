@@ -106,3 +106,76 @@ pub fn orthonormalize_camera_basis(desc: &mut [u8]) {
     set_f32(desc, 0x28, t * c2[2]);
     set_f32(desc, 0x2c, 0.0f32 * t);
 }
+
+/// `0x1408021a0`: the initialiser of the camera-tagged 0x140-byte record.
+///
+/// ```text
+/// zero_fill(record,        0x78)      # 0x00..0x78
+/// record[0x78] = 0x1e                 # a u32
+/// zero_fill(record + 0x80, 0x78)      # 0x80..0xf8
+/// record[0xf8] = 0x1e                 # a u32
+/// record[0x100], [0x110], [0x120], [0x130] = [1.0, 0, 0, 0]
+/// ```
+///
+/// Two zero calls on the project's verified `zero_fill` (`0x141c23430`), and
+/// the four quads are one 16-byte constant at `0x142fe21f0` loaded with
+/// `movdqa` and stored four times. The two zero runs stop at `0x78` and `0xf8`
+/// and the two dword stores start there, so `[0x7c,0x80)` and `[0xfc,0x100)` are
+/// **not written at all** - the caller's bytes survive there, and the record's
+/// tail past `0x140` is untouched too. The client returns the record pointer in
+/// `rax`, which is an arena address on one side of the harness and a host
+/// address on the other, so the compared channel is the record itself.
+pub fn reset_record(record: &mut [u8]) {
+    /// The zeroed run each half of the record starts with.
+    const RUN: u32 = 0x78;
+    /// The count stored after each run.
+    const COUNT: u32 = 0x1e;
+    /// Where the four identity quads start.
+    const QUADS: usize = 0x100;
+    /// The identity quad: `1.0f` at `0x142fe21f0` plus three zeros.
+    const IDENTITY: [f32; 4] = [1.0, 0.0, 0.0, 0.0];
+
+    crate::mem::zero_fill(&mut record[0..RUN as usize], RUN);
+    record[0x78..0x7c].copy_from_slice(&COUNT.to_le_bytes());
+    crate::mem::zero_fill(&mut record[0x80..0x80 + RUN as usize], RUN);
+    record[0xf8..0xfc].copy_from_slice(&COUNT.to_le_bytes());
+    for lane in 0..4 {
+        let at = QUADS + lane * 16;
+        for (index, value) in IDENTITY.iter().enumerate() {
+            record[at + index * 4..at + index * 4 + 4].copy_from_slice(&value.to_le_bytes());
+        }
+    }
+}
+
+/// `0x141b46f70`: set every bit of the record's three bit arrays.
+///
+/// ```text
+/// fill(record[0x268], 0xff, (i32)(record[0x270] + 7) >> 3)   # array 0
+/// fill(record[0x2a0], 0xff, (i32)(record[0x2a8] + 7) >> 3)   # array 1
+/// fill(record[0x2d8], 0xff, (i32)(record[0x2e0] + 7) >> 3)   # array 2 (tail call)
+/// ```
+///
+/// Each array is a pointer at `+0x268`/`+0x2a0`/`+0x2d8` with a **bit** count at
+/// `+0x270`/`+0x2a8`/`+0x2e0`, and the byte count is `(bits + 7) >> 3` computed
+/// as a signed 32-bit add and an arithmetic shift - so a count of `0` fills
+/// nothing and the three fills use [`crate::mem::byte_fill`] (`0x141c233c0`)
+/// with the byte `0xff`.
+///
+/// The third call is a tail jump; it is the same fill.
+pub fn fill_bit_arrays(block: &mut [u8]) {
+    /// (pointer field, bit-count field) for the three arrays.
+    const ARRAYS: [(usize, usize); 3] = [(0x268, 0x270), (0x2a0, 0x2a8), (0x2d8, 0x2e0)];
+    /// The byte every bit is set with.
+    const ONES: u8 = 0xff;
+
+    for (pointer_at, count_at) in ARRAYS {
+        let start = u32_le(block, pointer_at) as usize;
+        let bits = u32_le(block, count_at) as i32;
+        let len = bits.wrapping_add(7) >> 3;
+        crate::mem::byte_fill(&mut block[start..], ONES, len as u32);
+    }
+}
+
+fn u32_le(block: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes(block[at..at + 4].try_into().unwrap())
+}
