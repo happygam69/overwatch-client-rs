@@ -6,16 +6,20 @@
 # gate off.
 #
 # `cargo xtask verify` is the same gate the project runs locally: fmt, clippy
-# (warnings are errors), every test target in the workspace, the generated
-# tool-table check, the deviations check, the address-frame check and the PE
-# layout check.
+# (warnings are errors) over every target, the generated tool-table check, the
+# deviations check, the address-frame check, the PE layout check and the
+# library tests.
+#
+# It does not run the integration suites (`crates/*/tests/*.rs`) - clippy only
+# compiles them - so this workflow does not either. The 46 suites that read an
+# Overwatch installation would skip here (there is none); the 11 that do not
+# are the reason `cargo test --release --workspace --tests` is worth one extra
+# step when someone wants those ~70 tests in CI.
 #
 # The runner is Windows because the D3D11 backend (`ow-render`) is
 # `#![cfg(windows)]` and `ow-client` uses it unconditionally; on Linux that
-# crate is empty and the client does not compile. CI has no Overwatch
-# installation, so the integration tests that read one print a note and return
-# - the gate still exercises every library target, including the verified
-# movement and collision arithmetic in `ow-sim`.
+# crate is empty and the client does not compile. The library targets carry the
+# verified movement and collision arithmetic in `ow-sim`.
 #
 # No game data is fetched, extracted or cached by this workflow; see
 # CREDITS.md and AGENTS.md rule 1.

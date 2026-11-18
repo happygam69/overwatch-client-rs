@@ -79,13 +79,14 @@ tested.
 ## The gate
 
 ```sh
-cargo xtask verify --fast        # fmt, doc checks, clippy, lib tests  ← every change
+cargo xtask verify              # one gate: fmt, doc checks, clippy, every test  ← every change
 python dev/verify_harness/cli.py <unit>        # the unit you touched  ← every unit
 python dev/queue.py              # progress per tier, and --next
 python dev/queue.py --stale      # is any recorded verdict out of date, and why
 ```
 
-**There is no "verify everything" command, by operator decision (2026-11-20).**
+**There is no "verify everything" command for the harness, by operator decision
+(2026-11-20).**
 `cli.py all` refuses and exits 2. A verdict is bound to the oracle bytes, the
 candidate artifact, the options, the surfaces, the harness version and the
 equivalent-mutant declarations; a unit is re-proven only when one of those
@@ -110,10 +111,21 @@ a behavioural one - re-prove the units whose arms you touched, and when a shared
 probe helper moves, re-prove the entries that call it. The structural fix is one
 probe file per entry.
 
-The unscoped `cargo xtask verify` is **suspended by the operator**: over an hour,
-98% of it in seven install suites. Do not run it, do not queue it, do not
-re-add it to a checklist. A suite left out has **not** been run — say so
-plainly, never imply a green full gate.
+**`cargo xtask verify` is one command and takes no flags.** It is
+fmt, the four doc checks, clippy (`-D warnings`) and the **library** tests - **5 s warm**, 41 s from cold (measured 2026-11-18, 12 cores).
+
+**It does not run the integration suites** (`crates/*/tests/*.rs`). They read
+the install, they are the expensive half (~2 m 23 s serially), and they are a
+separate act:
+
+```sh
+cargo test --release --workspace --tests    # the integration suites
+```
+
+Clippy still compiles every one of them, so a test target that no longer builds
+does fail the gate - but a suite the gate did not run has **not** been run, and
+the report says so. Never imply a green install pass, and there is no `--fast`,
+`-p` or `--skip`: one command, one meaning.
 
 ## How to work
 

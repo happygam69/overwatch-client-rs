@@ -92,9 +92,11 @@ readable header and its variation modes.
 
 ## Tests and verification
 
-`cargo xtask verify` is the gate: fmt, clippy (warnings are errors), the
-tests, the tool index, the deviation check and the address/function-entry
-check. `--fast` leaves out the tests that read the install. Behind it:
+`cargo xtask verify` is the gate: fmt, clippy (warnings are errors), the tool
+index, the deviation check, the address/function-entry check and the library
+tests - 5 s warm, no flags. It does **not** run the integration suites that
+read the install; clippy compiles them, and they are run on their own with
+`cargo test --release --workspace --tests` (~2 m 23 s). Behind it:
 
 - `cargo test --release -p ow-casc -p ow-stu -p ow-tank -p ow-scene` - data
   layer and map/client scene tests (the `*_real` tests read the install and

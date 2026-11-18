@@ -8,26 +8,20 @@ to human contributors the same as to tooling.
 ## The gate
 
 ```sh
-cargo xtask verify          # fmt, clippy (-D warnings), every test, dev index, deviations
-cargo xtask verify --fast   # the same, without the tests that read an install
-cargo xtask verify -p ow-casc   # the same for one crate (repeatable; iteration only)
-cargo xtask verify --skip index_find_real   # leave the 935 s suite out
+cargo xtask verify                        # the gate: 5 s warm
+cargo test --release --workspace --tests  # the integration suites: not the gate
 ```
 
-`-p` and `--skip` are for the edit-run loop; they scope clippy, the test
-binaries and the doc tests, and they always print what they left out. `--skip
-<name>` drops a whole test binary when the name matches its label (that is how
-`--skip index_find_real` removes the 19-minute suite) and otherwise passes
-libtest's own `--skip <name>` to every binary that still runs. A scoped run is
-**not** the gate: a change is done when the unscoped `cargo xtask verify`
-passes on a machine with the install.
+One command, no flags: fmt, the four doc checks, clippy (`-D warnings`, every
+target) and the library tests. The **integration suites are not in it** - they
+read the install and take ~2 m 23 s - so they are run on their own, when a
+data-reading change needs them. Clippy compiles them either way, so a broken
+test target still fails the gate.
 
 A change is done when the gate passes **and** the docs that describe the
-changed behaviour are updated in the same commit. CI runs the full gate
-(`cargo xtask verify`); with no Overwatch install there, every test that reads
-one skips itself and says so. Use `--fast` locally when you have no install
-either; run the full gate on a machine that has one before you consider a
-data-reading change finished.
+changed behaviour are updated in the same commit. A suite the gate did not run
+has not been run: say which you ran. CI runs the same command on a runner with
+no install.
 
 ## What this repository will never contain
 

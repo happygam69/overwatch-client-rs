@@ -38,33 +38,33 @@ alias in `.cargo/config.toml`, so it works on a fresh clone). The gate is what
 "done" means: a change is done when `cargo xtask verify` passes and the docs
 that describe it are updated.
 
-**The unscoped gate is temporarily suspended by the operator** (seven
-install-reading suites dominate its wall clock). Use `--fast` or a scoped run
-and say which one was run; see `AGENTS.md`.
+**One command, no flags, ~5 s warm.** `verify` runs fmt, the four doc checks,
+clippy over every target and the library tests. It does **not** run the
+integration suites that read the install - those are
+`cargo test --release --workspace --tests` (~2 m 23 s) - and there is no
+cheaper second gate to confuse a session: the old `--fast`/`-p`/`--skip`
+switches are gone.
 
 | command | what it does |
 |---|---|
-| `cargo xtask verify` | the full gate: `cargo fmt --check`, the four doc checks, clippy with `-D warnings`, every test target |
-| `cargo xtask verify --fast` | the same without the tests that read the install (library targets only) |
-| `cargo xtask verify --fail-fast` | stop at the first failing stage instead of running and reporting them all |
-| `cargo xtask verify --test-jobs N` | how many test binaries run at once (default `min(4, cores)`; env `XTASK_TEST_JOBS`) |
-| `cargo xtask verify -p <crate>` | scope clippy and the tests to the named crates (repeatable, `--package` too) |
-| `cargo xtask verify --skip <name>` | leave out a test binary whose label matches (repeatable; e.g. `--skip index_find_real`) |
+| `cargo xtask verify` | the gate: `cargo fmt --check`, the four doc checks, clippy with `-D warnings`, the library tests |
 | `cargo xtask dev-index` | the generated tables in this file match the tools on disk |
 | `cargo xtask deviation-check` | `docs/deviations.md` and the code agree |
 | `cargo xtask frame-check` | docs cite only the one address frame; the name table and function entries are sane |
 | `cargo xtask pe-layout` | each checked address is install bytes, zero-fill or unmapped, as classified |
 | `cargo xtask help` | the same list, printed by the binary |
 
-The test binaries are built once (`--no-run`) and run in a parallel pool rather
-than walked serially by one `cargo test`, because each install-reading suite
-re-opens the install before it starts. Every binary is run even after one
-fails, so the log names every failure.
+`clippy --all-targets` is what keeps the integration suites honest: they are
+not run by the gate, but they are compiled by it, so a test target that no
+longer builds fails `verify`.
 
-The install-reading suites can also be run on their own:
-`cargo test --release -p ow-casc -p ow-stu -p ow-tank -p ow-scene` (the data
-layer, the map resolver and the scene) and `cargo test --release -p ow-client`
-(the client's own unit tests: camera, CLI, movement, surface).
+The install-reading suites are run on their own, from the workspace root:
+`cargo test --release --workspace --tests` (87 targets, ~2 m 23 s, serially -
+each one re-opens the install). `cargo test --release -p ow-casc -p ow-stu -p
+ow-tank -p ow-scene` narrows that to the data layer, the map resolver and the
+scene. Note that `cargo test` gives a test binary the crate directory as its
+working directory; `Sources::discover` walks to the filesystem root, so a
+checkout one level above the repository is still found either way.
 
 ## Differential verification: `dev/verify_harness/`
 

@@ -103,15 +103,17 @@ version and the unit's declared equivalent mutants, and `--stale` asks exactly
 that per unit. A change to the verifier's *judgement* is `HARNESS_VERSION` in
 `dev/verify_harness/ledger.py`; bumping it makes every entry stale visibly.
 
-`cargo xtask verify --fast` is still the pre-commit gate - fmt, clippy, doc
-checks, the tests that need no install. It does not run the ladder.
+`cargo xtask verify` is still the pre-commit gate - fmt, clippy, the doc
+checks and the library tests (5 s warm). It runs neither the ladder nor the
+install-reading integration suites, which are `cargo test --release
+--workspace --tests`.
 
 ### Measured, 2026-11-20
 
 ```text
 python dev/verify_harness/cli.py --cache fn/QuatMul   0.3 s  (a replay: digests match, no stage ran)
 python dev/verify_harness/cli.py fn/QuatMul           6-13 s  (a named unit re-proves, by design)
-cargo xtask verify --fast                            20 s   warm
+cargo xtask verify                                     5 s   warm, one command
 python dev/queue.py --stale                   3 s   150 declared, 0 stale,
                                                     6 open (not verified)
 python dev/queue.py                     the progress table, per tier

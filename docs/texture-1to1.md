@@ -218,7 +218,7 @@ cargo test -p ow-client surface::tests
 cargo test --release -p ow-tank --test texture_real
 cargo test --release -p ow-tank --test texture_levels_real
 cargo test --release -p ow-tank --test bc6h
-cargo xtask verify --fast
+cargo xtask verify
 ```
 
 The harness units are listed in `docs/formats/materials.md` and run with

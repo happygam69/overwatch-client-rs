@@ -218,17 +218,37 @@ stopped, so the operator's "verification takes longer than the work" was
 arithmetic: a unit was ~12 minutes, the gate was over an hour (both measured
 2026-11-19, before the mutant batch build; a warm unit is now ~6 s).
 
-The pool is now in: `crates/xtask/src/json.rs` + `test_runner.rs` +
-`main.rs` (applied from `xtask-verify-speedup.patch`) build every binary once
-and run them `--test-jobs N` at a time (default `min(4, cpus)`, or
-`XTASK_TEST_JOBS`), select artifacts by `profile.test` (not the target's
-`test` flag, which is true for every testable bin and once made plain
-example/bin `main`s run instead of harnesses), print each binary's duration,
-and run doc tests separately. Same stages, same binary sets, same verdict. The
-pool pays the **max** of the suites instead of their sum, so the gate's floor
-becomes `index_find_real`'s 935 s. It does **not** reduce CPU-seconds - it
-still uses every core while those minutes run - so the work-reduction items
-below remain the real fix.
+The pool is in: `crates/xtask/src/json.rs` + `test_runner.rs` + `main.rs`
+build every binary once and run them in a pool (`min(4, cpus)` at a time),
+select artifacts by `profile.test` (not the target's `test` flag, which is
+true for every testable bin and once made plain example/bin `main`s run
+instead of harnesses), and print each binary's duration. The pool pays the
+**max** of the suites instead of their sum. It does **not** reduce
+CPU-seconds.
+
+**The gate is the library half (2026-11-18), and every switch is gone.**
+`--fast`, `--fail-fast`, `-p/--package`, `--skip` and `--test-jobs` are
+deleted, the doc-test stage with them (every crate has **zero** doc tests; the
+stage cost a release compile to run nothing), and so is the pool: with the
+integration suites out of the gate there are 8 library binaries and 2 s of test
+time, which one `cargo test --release --workspace --lib` walks in less time
+than the pool took to start.
+
+`cargo xtask verify` is now fmt, the four doc checks, `clippy --all-targets`
+and the library tests: **5 s warm**, 41 s from cold (12 cores, 2026-11-18). The
+integration suites are a separate act, `cargo test --release --workspace
+--tests`: 87 targets, **2 m 23 s**, all green on the same machine. They are
+not in the gate because the corpus grows with every ported system and the gate
+must not - and because a re-run of an install-reading suite is worth paying
+for exactly when a data-reading change lands, not on every edit. A suite the
+gate did not run has not been run; the reports say so.
+
+Two defects surfaced while measuring this, both fixed: `Sources::discover`
+walked up only three levels, so `cargo test` (which gives a test binary the
+crate directory as its working directory) found no TACTLib/OWLib checkout and
+six `ow-tank` suites failed, while the old pool - running the binaries from the
+workspace root - hid it; and the run summary printed the sum of the binaries'
+durations next to a much smaller wall clock.
 
 Three ways forward, in order of what actually removes work:
 
@@ -253,16 +273,12 @@ Three ways forward, in order of what actually removes work:
 
    The weaker proposals are not needed: nothing was sampled away and no
    on-disk cache can go stale, because the cache is the reader's own state.
-2. **Split the gate by cost.** Done as scoping, not as a second gate:
-   `cargo xtask verify -p <crate>` runs clippy, the tests and the doc tests for
-   the named crates only, and `cargo xtask verify --skip <name>` (repeatable)
-   drops a test binary whose label matches (`--skip index_find_real` removes
-   the 935 s floor; measured: the `ow-casc` scope goes from >19 min to 20 s)
-   and otherwise hands libtest's `--skip` to every binary that still runs. A
-   scoped run is an iteration loop, **not** the gate: the definition of done is
-   still the unscoped `cargo xtask verify`, because the crates you did not name
-   are exactly where an unexpected break hides. The four python doc checks stay
-   workspace-wide either way - they answer in seconds.
+2. ~~**Split the gate by cost.**~~ **Reversed (2026-11-18):** the scoping
+   flags (`-p/--package`, `--skip`) existed because one suite was 935 s. Once
+   the suites were seconds they bought less than they cost: a scoped run was
+   never the gate, and a green scoped run reads like a green gate. Both flags
+   are deleted, so the definition of done is the one command and there is no
+   second way to read "verify".
 3. ~~Parallel binaries~~ **done** (the pool above). Wall-time win only; no
    CPU saved. With (1) done the pool has nothing left to hide: the gate's
    floor is the compile time plus the suites' own seconds.

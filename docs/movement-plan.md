@@ -290,8 +290,9 @@ The remaining loophole is an inline appender no decoded store shows. `BuildBvh`
 (`0x142ccb1b0`) has five call sites, but they are split wrappers over the
 collider-face array and all unreachable.
 
-**6. Verify.** `cargo xtask verify --fast` gates everything above except the
-install reads; the full `cargo xtask verify` runs `collision_cells_real`. The
+**6. Verify.** `cargo xtask verify` gates everything above except the install
+reads; `cargo test --release -p ow-tank --test collision_cells_real` runs the
+collision cells against the install. The
 movement units that must stay green while this lands: `fn/MoverWishForward`,
 `fn/MoverWishInverse`, `fn/MoverWishCopy`, `fn/MoverWishSpring`,
 `fn/MoverStateVector`, `fn/MoverRampVector`, `fn/MoverRampScalar`,

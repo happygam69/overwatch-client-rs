@@ -56,8 +56,8 @@ what 1-to-1 means; it does not repeat the state.
 ## Verification
 
 ```sh
-cargo xtask verify                    # the one gate
-cargo xtask verify --fast              # without install-reading tests
+cargo xtask verify                    # the one gate, no flags
+cargo test --release --workspace --tests   # install-reading suites, on their own
 python dev/verify_harness/cli.py casc  # CASC oracle
 cargo run --release -p ow-client       # practice-range eye-check
 ```

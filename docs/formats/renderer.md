@@ -1353,7 +1353,7 @@ python dev/verify_harness/cli.py list
 python dev/verify_harness/cli.py fn/RenderCommandAppend    # when R0 exists
 cargo test -p ow-render
 cargo run -p ow-render --example d3d11_smoke
-cargo xtask verify --fast
+cargo xtask verify
 ```
 
 The D1-D3 smoke path prints the created adapter, feature level, flag word and

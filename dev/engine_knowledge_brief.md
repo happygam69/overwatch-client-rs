@@ -280,9 +280,10 @@ docs/architecture.md:63-79, "Behaviour pipeline":
 >    first-divergence test; a reconstructed client function gets a
 >    `dev/verify_harness/` unit.
 
-- The gate is `cargo xtask verify` (fmt, clippy with warnings as errors, tests,
-  tool index, deviation check, address/function-entry check); `--fast` skips the
-  install-reading tests (docs/architecture.md:90-103; AGENTS.md rule 10).
+- The gate is `cargo xtask verify` (fmt, clippy with warnings as errors, tool
+  index, deviation check, address/function-entry check, the library tests). One
+  command, no flags, ~5 s. The install-reading suites are `cargo test --release
+  --workspace --tests` (docs/architecture.md; AGENTS.md, "The gate").
 - Differential harness: `python dev/verify_harness/cli.py fn/<Id>` (one unit) / `cli.py
   fn/<Unit>` (dev/verify_harness/cli.py:1-13). Units are
   `dev/verify_harness/units/fn-<Name>.json`, with an optional Rust candidate
@@ -321,7 +322,7 @@ docs/architecture.md:63-79, "Behaviour pipeline":
    geometry (`(cap*4+7)&~7` + `cap*0x10` + `cap*8`, hash `(ptr>>4)&0x7fffffff`).
 3. Leave `+0x000..+0x187`, the 65 subsystem classes and the attach decode
    **open**; they are not read, and AGENTS.md rule 8 forbids a placeholder.
-4. Test with `cargo xtask verify --fast`, a `dev/verify_harness/units/` unit for
+4. Test with `cargo xtask verify`, a `dev/verify_harness/units/` unit for
    the registration and rehash arithmetic, and first-divergence on container
    state for a two-subsystem sequence.
 

@@ -213,6 +213,15 @@ declare a verifier change: bump `HARNESS_VERSION`.)
 
 ## 2026-11: the xtask gate stops walking the tests serially (v8)
 
+> **2026-11-18: this whole stage is gone, not just the switches.** Every flag
+> below (`--test-jobs`, `--fail-fast`, `-p/--package`, `--skip`, `--fast`), the
+> pool itself and the doc-test stage were deleted. `cargo xtask verify` is one
+> command with no arguments: fmt, the four doc checks, `clippy --all-targets`
+> and the library tests, ~5 s warm. The integration suites left the gate and
+> are run with `cargo test --release --workspace --tests` (~2 m 23 s). The
+> numbers and the reasoning below are kept as the record of why the pool was
+> worth building while they were in it.
+
 The other slow gate was `cargo xtask verify` (~30 minutes when green): one
 `cargo test` walks every test binary serially, `index_find_real` alone runs
 1154 s, and the `ow-tank` install suites run minutes each. The gate now
