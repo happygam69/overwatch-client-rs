@@ -356,7 +356,7 @@ pub fn mover_row_of(data: &GameData, entity: u64) -> Result<Option<MoverRow>> {
 ///
 /// This is the value `FUN_140cc1440` writes into the vertical lane of the
 /// movement vector when a standing jump starts. It is **not consumed** by
-/// anything in `ow-client` yet: the per-frame decay of that lane (the vector
+/// anything in the verified layer yet: the per-frame decay of that lane (the vector
 /// record table at `body+0x960` and the sweep solver) is unread, so there is no
 /// arc to put it in (`docs/open-questions.md` item 1b). `Ok(None)` means no
 /// mover component or no such field - never a class default.

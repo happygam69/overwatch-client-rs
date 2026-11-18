@@ -25,9 +25,9 @@ ledger is [`not-1-to-1.md`](not-1-to-1.md).
 | 9 | Animation format | clip header, packed tracks, runtime record and sampler read; container and stream proofs are exhaustive over the install | `formats/animation.md` |
 | 10 | Animation runtime | blend tree, FP items and hardpoint attachment read; the Pose2d VM and the reference retarget are **open** | `formats/animation.md` |
 | 11 | View model | FP component and consumer located; the per-frame offset/scalar application is **open** | `formats/animation.md`, `formats/camera.md` |
-| 12 | Collision | the walk runs on the map's level collider (row 27); the character step/ledge/slope path is **open**; the capsule narrowphase is shipped but its ledger verdict is `inconclusive` (85.7% of a 100% coverage gate), so the 2026-11-12 verdict does not stand as written; five geometry leaves verified | `formats/static-collision.md`, `formats/character-collision.md` |
+| 12 | Collision | the verified sweep runs on the map's level collider (row 27); the character step/ledge/slope path is **open**; the capsule narrowphase is shipped but its ledger verdict is `inconclusive` (85.7% of a 100% coverage gate), so the 2026-11-12 verdict does not stand as written; five geometry leaves verified | `formats/static-collision.md`, `formats/character-collision.md` |
 | 13 | Bots and abilities | test geometry only; no client AI read | `formats/weapons.md` |
-| 27 | Movement (live) | the character walks in `ow-client` with the read per-frame law (`ow_sim::frame`, `ow-client::walk`) on the level collider: `MAP_CHUNK_COLLISION`'s tail element, 203,999 vertices / 236,957 nodes / 343,474 triangles; jump and the airborne arc verified | `formats/character-controller.md` |
+| 27 | Movement (verified arithmetic) | the read per-frame law (`ow_sim::frame`) and the swept collider (`ow_sim::walk`) run on the level collider: `MAP_CHUNK_COLLISION`'s tail element, 203,999 vertices / 236,957 nodes / 343,474 triangles; jump and the airborne arc verified. No live viewer: the `ow-client` crate was removed | `formats/character-controller.md` |
 
 ## Data and engine
 

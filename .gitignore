@@ -13,7 +13,6 @@
 !/README.md
 !/CREDITS.md
 !/CONTRIBUTING.md
-!/AGENTS.md
 !/LICENSE-MIT
 !/LICENSE-APACHE
 !/rust-toolchain.toml
@@ -39,7 +38,7 @@
 
 # No `/dev/*.txt`: that extension is where the address, register and table
 # scans write (`dev/eng_blocks.txt` and friends). Those are raw read output,
-# not conclusions, and AGENTS.md rules 2 and 7 keep them on this machine.
+# not conclusions; this whitelist keeps them on this machine.
 # A note belongs in `dev/*.md`; a tool belongs in `dev/*.py`.
 
 # dev/'s sub-folders are ignored, except dev/verify_harness/ (the

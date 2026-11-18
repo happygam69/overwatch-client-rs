@@ -303,7 +303,7 @@ into the value (measured home of the numbers:
 
 | the bytes | what it is | what to read instead |
 |---|---|---|
-| **absent** (`zero-fill`) — `.data`'s tail, RVA `0x03B79600`..`0x0450A3BC`, 10.0 MB | the loader's zeros; the client writes them at startup | the registrar or the writer (`AGENTS.md` rule 8, [`ghidra-project.md`](ghidra-project.md) §Zeros, `dev/callers.py`, `dev/disp_scan.py`) |
+| **absent** (`zero-fill`) — `.data`'s tail, RVA `0x03B79600`..`0x0450A3BC`, 10.0 MB | the loader's zeros; the client writes them at startup | the registrar or the writer (the zero-read rule, [`ghidra-project.md`](ghidra-project.md) §Zeros, `dev/callers.py`, `dev/disp_scan.py`) |
 | **present and zero** (`raw`) — e.g. `0x143b0cda8` | the file's own bytes: a table zeroed in the file and filled by a **static initialiser** at load | the initialiser. Every raw-backed section matches the install byte for byte (0 mismatches), so "raw + zero" is *not* a recovery hole |
 | **zero inside `.text`** | instruction bytes, not holes: median zero run 2 bytes, longest 56, no all-zero page | nothing — it is code |
 
@@ -818,6 +818,6 @@ This page is procedure and carries no counts: state has an owner.
 | which tier-B proof last passed, and how long it took | `dev/verify_harness/proofs.json` (local snapshot), counted and dated by `python dev/queue.py` |
 | what each crate and system covers, function by function | [`systems-coverage.md`](systems-coverage.md) |
 | what is open, what is next | [`open-questions.md`](open-questions.md) |
-| the loop a session runs, and the rules that bind it | [`AGENTS.md`](../AGENTS.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
+| the loop a session runs, and the rules that bind it | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
 | the read behind a unit | `docs/formats/<system>.md` and the unit's `notes` |
 | why a unit is red for a non-port reason | §6 (line-keyed mutants), §8 (the environment rows) |

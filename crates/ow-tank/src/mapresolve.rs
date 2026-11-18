@@ -821,7 +821,8 @@ pub fn is_map_asset(guid: u64) -> bool {
 /// range and inside none).
 ///
 /// This is map data, not the client's spawn selector: the selector is still
-/// unread, so `ow-client` uses this volume as its declared viewer default.
+/// unread, so the retired `ow-client` viewer used this volume as its declared
+/// default.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpawnRoom {
     /// The trigger volume's box centre, world space.

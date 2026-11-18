@@ -41,7 +41,7 @@ Identity is **state-trajectory identity**, not identical machine code:
 | 2. The build-154504 manifest | the installed manifest decrypts to its 1,301,598 records | key/IV read and differential-verified; the coverage stage cannot measure the body ([`not-1-to-1.md`](not-1-to-1.md)) |
 | 3. The map resolver | the resolved practice range's chunk set, placeables and bounds, bit-exact | done: 34/34 chunks, 1,358 placeables, 229 models |
 | 4. Materials and textures | the model → look → material → data → texture chain opens on the install | read and install-tested; the runtime application and sampler are open ([`formats/materials.md`](formats/materials.md)) |
-| 5. The one executable | `cargo run --release -p ow-client` opens the range by header name and draws only the resolver's chunk set | done |
+| 5. The one executable | a viewer opened the range by header name and drew only the resolver's chunk set | retired: the `ow-client` crate was removed; the resolver's claims stay in `ow-tank`/`ow-scene` tests |
 | 6. Gameplay | the emulator ladder, per function | in progress — see below |
 
 ### Stage 6 — gameplay
@@ -51,8 +51,8 @@ column is the *instrument*, not the effort.
 
 1. **Movement** — ramp, command, wish spring, state transform, the per-frame
    velocity law, jump and air are `verified` (`ow-sim`). Open: the wish source's
-   state record, the airborne consumer, and the four stages the live walk in
-   `ow-client` does not have.
+   state record, the airborne consumer, and the four stages the verified walk
+   does not cover.
 2. **Collision** — the sweep driver, sweep bounds, narrowphase wrapper, layer
    filter, shape transform and the analytic sphere/capsule paths are `verified`.
    Open: the two narrowphase primitives (type 2 and type 4+), the sink push, and
@@ -83,5 +83,4 @@ The per-system state and each open item live with their system
 cargo xtask verify                         # the gate: fmt, doc checks, clippy, lib tests (~5 s warm)
 cargo test --release --workspace --tests   # the install-reading suites, on their own
 python dev/verify_harness/cli.py casc      # the CASC oracle
-cargo run --release -p ow-client           # the practice range
 ```

@@ -165,7 +165,8 @@ controller: `0x140cbbdc2..0x140cbbe0b` adds `state + ramp`, and
 ramp block. The published value is re-imported as a world vector and converted
 back into the wish space (`0x140cbf950`).
 
-`ow_sim::frame` implements the law; `ow-client::walk` runs it.
+`ow_sim::frame` implements the law and is covered by differential units; there is
+no live walker in this tree.
 
 ## The wish source and the fan
 

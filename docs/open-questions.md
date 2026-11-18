@@ -35,7 +35,7 @@ Gap detail for each row is in the owning `formats/` page and in
 |---|---|---|
 | Engine object | the creation step's five callees; the meaning of the 65 subsystem rows; 20 dropped constructions; the `+0x198` map's inverse store | `formats/engine.md` |
 | Mover control law | the state record's parent/pose (`[object+0x298]`, `FUN_140c71e10` param 3); the config path's asset producer; the body's copy of the block | `formats/character-controller.md` |
-| The live walk | the four stages `ow-client` does not have: the contact buffer's consumer, the step/ledge/slope path, the per-call rebuild `0x142cbd190`, the wish source's state record | `formats/character-collision.md` |
+| The live walk | the four stages the verified arithmetic does not cover: the contact buffer's consumer, the step/ledge/slope path, the per-call rebuild `0x142cbd190`, the wish source's state record | `formats/character-collision.md` |
 | Character collision | the kind-`0x11` chunk's producer (the largest unread block of collision data); the shape-ingest producer for map cells; the capsule narrowphase's missed coverage block | `formats/static-collision.md` |
 | Domino | the integrator, the tick parameters (`dt`, substep count, iteration counts), the `dmBody` mass/fixture writers, `RotationInertiaSolve` `0x142d07170` | `formats/domino.md` |
 | Brush route | `C`'s owner class and the ring scale's writer (`[geometry+0x88]+0xe0`); whether a two-ring brush can bridge its hole; the `+0x58 == 0` emission variant `0x142cef7f0` | `formats/brush-mesh.md`, `formats/model-collision.md` |

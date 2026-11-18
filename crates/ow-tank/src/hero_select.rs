@@ -61,8 +61,8 @@
 //!
 //! Open: which component consumer draws the picker, what binds runtime
 //! variable 940 (the store that IS the pick), and what the spawn does with the
-//! hero id. `ow-client`'s select stage is a declared viewer default over the
-//! read roster and rows. See `docs/formats/frontend-pipeline.md` sections
+//! hero id. The retired `ow-client` viewer's select stage was a declared default
+//! over the read roster and rows. See `docs/formats/frontend-pipeline.md` sections
 //! 4a-4c.
 
 use ow_stu::types::{ClassRegistry, TypedField, Value};
@@ -476,7 +476,7 @@ pub struct HeroChoice {
     /// The hero asset GUID (`0x02E0...`, type `0x075`).
     pub guid: u64,
     /// The hero's asset index ([`crate::guid::index_of`]), which is what
-    /// `ow-scene --hero` and `ow-client --hero` take.
+    /// `ow-scene --hero` takes.
     pub index: u32,
     /// The hero's own display name, when its string asset reads.
     pub name: Option<String>,

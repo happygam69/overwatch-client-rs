@@ -1,8 +1,9 @@
 # Tools
 
 Every tool in the project in one place: the question it answers and where it
-lives. This is the **only** tool list; `AGENTS.md`, `docs/README.md` and
-[`provenance.md`](provenance.md) point here instead of keeping a copy.
+lives. This is the **only** tool list; [`CONTRIBUTING.md`](../CONTRIBUTING.md),
+[`docs/README.md`](README.md) and [`provenance.md`](provenance.md) point here
+instead of keeping a copy.
 
 All analysis tools are **read-only against the game**: they open the install and
 never write to it. The Ghidra project is the working copy, so
@@ -24,7 +25,6 @@ table by hand.
 | prove a Rust function equals the client's bytes | [Differential verification](#differential-verification-devverify_harness) |
 | read or decompile one client function, search the whole image, find a config name or an error string | [Analysis scripts](#analysis-scripts-dev) |
 | ask a question of the install | [Data probes](#data-probes-cratesow-tank) |
-| look at the running client | [The client](#the-client-cratesow-client) |
 | work in the decompiler | [Ghidra](#decompilation-ghidra) |
 
 ## The gate: `cargo xtask`
@@ -515,36 +515,6 @@ Read-only probes over the operator's installation. Each row is a cargo binary:
 | `ow-casc` example `cdn_fetch` | a live CDN probe for the read-only verification protocol |
 | `ow-scene` bin `ground_probe` | the map's ground height sampled along a straight path |
 | `ow-render` example `d3d11_smoke` | create the client's D3D11 device and swap chain on a hidden window and run the step list |
-
-## The client: `crates/ow-client`
-
-The one launchable client: practice range by default, assembled through
-`ow-scene` and `ow-tank::mapresolve`. A terminal launch asks for a hero; every
-non-interactive path takes a flag.
-
-| command | what it does |
-|---|---|
-| `cargo run --release -p ow-client` | the practice-range eye-check |
-| `cargo run --release -p ow-client -- --list-maps` | map headers and variation modes |
-| `cargo run --release -p ow-client -- --list-heroes` | the practice mode's roster: names and forward speeds |
-| `cargo run --release -p ow-client -- --hero tracer` | spawn with a hero of the mode's roster (name or asset index) |
-| `cargo run --release -p ow-client -- --no-hero` | skip the hero prompt |
-| `cargo run --release -p ow-client -- --renderer d3d11` | the client's production backend (default is the wgpu viewer) |
-| `cargo run --release -p ow-client -- --shot out.png --width 1280 --height 720` | one screenshot, then exit |
-| `cargo run --release -p ow-client -- --tour [dir] --count 16` | many viewpoints from one load (three yaws each), then exit |
-| `cargo run --release -p ow-client -- --collision level\|models\|both` | which collision world the walker uses (default `level`) |
-| `cargo run --release -p ow-client -- --speed 5.5` | the walk's input magnitude in m/s (default: the picked hero's forward speed, else the install-wide 5.5) |
-| `cargo run --release -p ow-client -- --spawn X Y Z` | spawn position override |
-| `cargo run --release -p ow-client -- --walk-log` | log the live walk's positions |
-| `cargo run --release -p ow-client -- --wall-audit` | the wall audit over the collision world, then exit |
-| `cargo run --release -p ow-client -- --walk-test` | the walk test over the collision world, then exit |
-| `cargo run --release -p ow-client -- --walk-column X Z` | walk a column at `(X, Z)`; add `--render-column` to render it too |
-| `cargo run --release -p ow-client -- --frames N` | exit after N rendered frames, printing the frame count and the walker position |
-| `cargo run --release -p ow-client -- --d3d11-frames N` | the same limit on the D3D11 backend (presented frames) |
-| `cargo run --release -p ow-client -- --chunks` | an explicit chunk diagnostic (a chunk list is not a map, so the view does not move) |
-
-`cargo test --release -p ow-tank --test hero_select_real` checks the roster,
-names, marker and movement rows against the install.
 
 ## Decompilation: Ghidra
 

@@ -2,8 +2,7 @@
 //!
 //! This is the data half of the viewers: it decodes map chunks, resolves the
 //! models they place, and produces one vertex/index buffer plus per-placement
-//! instances -- everything a renderer needs, with no renderer in it. `ow-client`
-//! draws the buffer.
+//! instances -- everything a renderer needs, with no renderer in it.
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]

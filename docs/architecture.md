@@ -11,15 +11,13 @@ install files (CASC)                     Overwatch.exe (Ghidra)
      ow-stu   (bytes -> structured data)   addresses + conclusions
         |                                        |
      ow-tank  (bytes -> assets)                   |
-        |                                        |
-     ow-scene (map resolver -> geometry)          |
-        |                                        |
-     ow-client (renderer, mover, camera) <--------+
+        |                                   ow-sim (verified arithmetic)
+     ow-scene (map resolver -> geometry)
 ```
 
 - **Data** answers: values, schemas, registries, geometry, clip data.
   `ow-tank` exposes it; `ow-scene` assembles map geometry from the resolver's
-  chunk set, and `ow-client` draws it.
+  chunk set.
 - **Behaviour** answers: how the client computes. It is read from
   `Overwatch.exe` and recorded as an address plus a conclusion. A behaviour
   that has not been read is open, not guessed.
@@ -32,33 +30,31 @@ install files (CASC)                     Overwatch.exe (Ghidra)
 | `ow-stu` | STU v1/v2 reader: instances, fields, typed values | asset bytes + class registry | `types`, `lib` |
 | `ow-tank` | asset semantics: GUIDs, STU classes, models, skeletons, clips, blend trees, entities, weapons, settings, maps | asset bytes | `guid`, `classreg`, `classes`, `entity`, `blendtree`, `clip`, `skin`, `skeleton`, `model`, `hardpoint`, `fieldnames`, `keytable`, `mapresolve`, `mapchunk` |
 | `ow-scene` | map geometry: the resolver's chunk set, model placeables, materials/textures, renderer-neutral vertex/index/instance buffers | `ow-tank` | `lib` |
-| `ow-client` | the one launchable client: practice-range launch, `wgpu` renderer, live mover, inspection camera | `ow-scene`, `ow-tank` | `main`, `app`, `renderer`, `cli`, `walk`, `surface` |
 | `ow-render` | native D3D11 backend: device/swap chain, replay dispatch, state caches, engine batch records | `windows` | `device`, `frame`, `replay`, `state`, `batch` |
 | `ow-sim` | differential-verified client arithmetic: mover ramp/command, the per-frame velocity law, jump and air, the swept collision query, the wish fan solver, Domino body, camera basis | none | `movement`, `frame`, `walk`, `collide`, `jump`, `air`, `fan`, `policy`, `body`, `camera` |
 
-`ow-sim` holds only differential-verified arithmetic, and it is what the live
-walk runs on ([`systems-coverage.md`](systems-coverage.md) row 27). What it does
-**not** claim is that the viewer is the client: map selection is a viewer
-default and the renderer is presentation ([`roadmap.md`](roadmap.md)).
+`ow-sim` holds only differential-verified arithmetic
+([`systems-coverage.md`](systems-coverage.md) row 27). There is no launchable
+viewer in this tree: the `ow-client` crate was removed. The former viewer's map
+selection was a viewer default and its renderer was presentation, not client
+behaviour ([`roadmap.md`](roadmap.md)).
 
 Binary/example entry points live in `crates/ow-tank/src/bin` (`hero`,
 `model`, `anim`, `stu`, `look`, `weapon` helpers) and
 `crates/ow-tank/examples` (read-only probes). The canonical tool list is
 [`tools.md`](tools.md).
 
-## Runtime
+## Map resolution
 
-`cargo run --release -p ow-client` opens the install, finds the practice-range
-header by `m_mapName`, selects the first variation whose paired
-`STUGameMode.displayName` is exactly `Practice Range`, and resolves that
-variation's type-`0x002` scene map through `ow-tank::mapresolve`. The client
-draws only the resolver's requested chunk set and the model placeables inside
-it; it does not run proximity clustering or guess a chunk kind. That choice is
-a **viewer default**: the current image has no client-side mode→variation
-selector (its mode/variation field hashes occur only in the registration
-functions), and the game's map arrives as type-`0x002` GUIDs in the level-load
-message. The producer of those GUIDs is open. `--list-maps` prints every
-readable header and its variation modes.
+`ow-tank::mapresolve` finds the practice-range header by `m_mapName` and the
+first variation whose paired `STUGameMode.displayName` is exactly `Practice
+Range`, then resolves that variation's type-`0x002` scene map. It yields only
+the requested chunk set and the model placeables inside it; there is no
+proximity clustering or guessed chunk kind. Picking that header and variation
+was a **viewer default** in the removed `ow-client`: the current image has no
+client-side mode→variation selector (its mode/variation field hashes occur only
+in the registration functions), and the game's map arrives as type-`0x002`
+GUIDs in the level-load message. The producer of those GUIDs is open.
 
 ## Behaviour pipeline
 
@@ -97,9 +93,8 @@ read the install; clippy compiles them, and they are run on their own with
 `cargo test --release --workspace --tests` (~2 m 23 s). Behind it:
 
 - `cargo test --release -p ow-casc -p ow-stu -p ow-tank -p ow-scene` - data
-  layer and map/client scene tests (the `*_real` tests read the install and
-  skip themselves when there is none).
-- `cargo test -p ow-client` - client-side camera math.
+  layer and map scene tests (the `*_real` tests read the install and skip
+  themselves when there is none).
 - Client functions: one unit at a time (`python dev/verify_harness/cli.py fn/Foo`)
   or the stale set (`python dev/queue.py --stale`, then `cli.py <unit>`);
   there is no run-all. The CASC subset is `cli.py casc`.

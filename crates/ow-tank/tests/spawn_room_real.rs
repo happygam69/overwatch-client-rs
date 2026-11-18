@@ -5,7 +5,7 @@
 //! Expected values, not seeds: the test resolves the practice header through
 //! the client's variation pairing, opens the variation's chunk set, and reads
 //! the volume record. The spawn *selector* is still unread; this is the map
-//! volume `ow-client` uses as its declared viewer default.
+//! volume the retired viewer used as its declared default.
 //!
 //! Skipped when no install is present. Read-only.
 //!

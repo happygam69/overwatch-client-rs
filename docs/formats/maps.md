@@ -8,7 +8,7 @@ open.
 - **Read and implemented:** chunk assets, the placeable kind vocabulary, the kind byte in the asset GUID, the model/look joins, the map-to-chunk link (`FUN_141b32e20` `0x141b32e20` synthesises the chunk GUIDs from the selected map asset's index; the kind table it indexes is `Sources::chunk_kinds`), and the chunk set of a map asset (`LoadMapAssetChunks` `0x141ff5c80`).
 - **Header payloads:** 42 of the 305 type-`0x09F` headers are in the encoded store, 263 in type-`0x09C` bundles. The bundle flag and lookup are read (`FUN_141fd5820` `0x141fd5820`) and implemented in `ow-tank::bundle`.
 - **Map variations:** pairing and identifiers read; the client has **no** selector (below).
-- **Practice-range launch: a viewer default.** `ow-client` finds the header whose `m_mapName` is `Maps\TrainingRoom\Training Room - Practice`, takes the first paired variation whose mode's `STUGameMode.displayName` (`0x5DB91CE2`) is exactly `Practice Range`, and draws only that variation's chunk set.
+- **Practice-range resolution: a viewer default.** `ow-tank::mapresolve::find_practice_range` finds the header whose `m_mapName` is `Maps\TrainingRoom\Training Room - Practice`, takes the first paired variation whose mode's `STUGameMode.displayName` (`0x5DB91CE2`) is exactly `Practice Range`, and resolves only that variation's chunk set. The retired viewer drew it.
 - **Model groups: expanded.** A kind-`0x01` placeable's own transform is identity; its groups carry the looks and its entries the world transforms.
 - **Bundle directory: consumer verified, producer open** (`fn/BundleDirectoryLookup`).
 - **Open:** the producer of the bundle-directory blob, the producer of the level-load GUID lists, the streaming policy (which chunks load when), the entity-placeable layout, and the cell decoder (collision → shapes). The walk uses the level collider (`formats/chunk-kinds.md` §4b).
@@ -97,7 +97,7 @@ The two `teMAP_PLACEABLE_TYPE_TRIGGER_VOLUME` (kind `0x17`) placeables are reada
 
 The practice volumes are `(71.169, 0.948, 53.110)` with half extents `(11.861, 5.179, 7.608)` and `(58.663, 15.800, -22.654)` with half extents `(3.500, 9.000, 9.250)`. The first centre lies inside the `MAP_PLACEABLE_AREA` box centred `(70.546, 0.498, 53.797)` (half extents `(12.663, 6.326, 8.184)`) and contains the `Change Hero` (`(66.913, -0.937, 45.648)`), `Settings` (`(80.274, -2.139, 53.563)`), `Reset` (`(78.632, -2.139, 55.879)`) and `Activate` (`(68.149, -4.000, 56.987)`) text placeables; the collision floor under its centre is `y = -4.006` (the box's bottom is `-4.231`).
 
-`ow-tank::mapresolve::spawn_room` reads that volume, `ow_tank::range_world::RangeWorld` carries it, and `ow-client` starts its walker on the floor under the volume centre; `--spawn x y z` overrides the point. This is a **declared viewer default** for the open spawn-selection stage, not the client's selector. Install test `spawn_room_real` pins the volume.
+`ow-tank::mapresolve::spawn_room` reads that volume and `ow_tank::range_world::RangeWorld` carries it. The retired viewer started its walker on the floor under the volume centre, with a `--spawn x y z` override; that was a **declared viewer default** for the open spawn-selection stage, not the client's selector. Install test `spawn_room_real` pins the volume.
 
 ## The model and look join
 
@@ -294,7 +294,7 @@ The three mode entries share one identifier, and the identifier is not a registe
 3. For each paired `STU_71B2D30A`, open its `m_gameMode` (`0x023000...`) as `STUGameMode` (`0x494C33C4`) and read `displayName` (`0x5DB91CE2`), a `teString` asset.
 4. Take the first variation, in header order, whose display name is exactly `Practice Range`.
 
-Two entries name `Practice Range` — mode `0x18` (variation 0) and mode `0x5a` (variation 2) — and the rule takes variation 0. That first-in-header-order choice is a **viewer default**: the client never reads this header at runtime. `--list-maps` prints both rows so the ambiguity is visible. `ow-client` uses `find_practice_range` for the default launch and `--practice-range`; a failure (no header, duplicate header, no matching mode, an unregistered or unopened chunk) exits non-zero with the resolver's reason and never falls back to a stand-in.
+Two entries name `Practice Range` — mode `0x18` (variation 0) and mode `0x5a` (variation 2) — and the rule takes variation 0. That first-in-header-order choice was a **viewer default**: the client never reads this header at runtime. The retired viewer's `--list-maps` printed both rows so the ambiguity was visible. `find_practice_range` reports a failure (no header, duplicate header, no matching mode, an unregistered or unopened chunk) with the resolver's reason and never falls back to a stand-in.
 
 #### Model-group geometry
 
@@ -482,9 +482,6 @@ cargo test --release -p ow-tank --test practice_range_real -- --nocapture
 cargo test --release -p ow-tank --test mapchunk_kinds_real
 cargo test --release -p ow-tank --test manifest_154504_real -- --nocapture
 cargo test --release -p ow-tank --test collision_cells_real
-cargo run --release -p ow-client -- --practice-range --shot C:\Temp\practice_client.png --width 1280 --height 720
-cargo run --release -p ow-client -- --practice-range --tour C:\Temp\practice_client_tour --count 4
-cargo run --release -p ow-client -- --list-maps
 cargo run -p ow-tank --bin look -- --why 0x0790000000000688
 cargo run -p ow-tank --bin look -- --why 0x0800000000000688
 cargo run -p ow-tank --bin look -- --why 0x0dd0001100000688
@@ -500,7 +497,7 @@ cargo run -p ow-tank --bin assoc -- --type 0x0BC --limit 5
 
 **Not tested:** the client's bundle-directory producer (the index is our scan of the same relation); the producer of the level-load GUID lists (the client never reads the header's mode/variation arrays, so no client selector exists to test); the chunk body layout of kind `0x12` at the placeable level (its size walk stops at the first placeable, so the test reports rather than asserts the count).
 
-The default `ow-client` launch draws the practice range's resolver-set chunks and model-group entries with the viewer's `wgpu` renderer — a viewer, not a claim that the client's renderer is reimplemented. `--chunks-from` remains an explicit diagnostic.
+The retired `ow-client` launcher drew the practice range's resolver-set chunks and model-group entries with its `wgpu` renderer — presentation, not a claim that the client's renderer is reimplemented. `ow-scene` still assembles the geometry; `--chunks-from` was an explicit diagnostic.
 ## Addresses from the older derivation
 
 Search sites and instruction addresses whose prose was cut; grouped by the question they answered. None changes a conclusion.

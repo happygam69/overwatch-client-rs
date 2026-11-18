@@ -1,10 +1,11 @@
 # Archive
 
 Rotated ledgers and retired pages. Everything here is **history**: the numbers
-are frozen at the date in the file, and nothing here is updated. The live state
-is [`../systems-coverage.md`](../systems-coverage.md), the live queue is
-[`../open-questions.md`](../open-questions.md), and the findings are in
-[`../formats/`](../formats/).
+are frozen at the date in the file, and nothing here is updated — including
+mentions of the `ow-client` crate and `AGENTS.md`, both removed on 2026-11-18.
+The live state is [`../systems-coverage.md`](../systems-coverage.md), the live
+queue is [`../open-questions.md`](../open-questions.md), and the findings are
+in [`../formats/`](../formats/).
 
 **Condensed on the doc pass of 2026-11-21 (pass 3).** Every page here except the
 two milestone logs was rewritten down to its status blocks, tables and open items:

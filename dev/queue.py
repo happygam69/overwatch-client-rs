@@ -44,7 +44,7 @@ BASE = 0x140000000
 # exercises it. This is a stated rule, not a guess: the crate is where the port
 # lives, and the three crates split exactly along the tier lines.
 CRATE_TIER = {"ow-sim": "A", "ow-engine": "A", "ow-tank": "B", "ow-casc": "B",
-              "ow-stu": "B", "ow-client": "C", "ow-scene": "C", "ow-render": "C"}
+              "ow-stu": "B", "ow-scene": "C", "ow-render": "C"}
 
 # System tag -> tier. A: the player feels it. B: its product is data. C: the
 # engine's structure. Anything unlisted stays "unclassified".
