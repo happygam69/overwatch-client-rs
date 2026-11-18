@@ -42,9 +42,6 @@ world, stands a character on it, and runs the read frame law every frame:
    body's eye.
 
 `--walk-test` is the numbers-only proof: a scripted trace (walk, idle, strafe, a
-six-second walk with the view turning, then a twenty-metre drop) that prints
-what it does and asserts forward travel, zero idle drift, strafe travel,
-finiteness, that the six-second walk never drops more than six metres, and that
-the drop lands. `--free-cam` keeps the old
-viewer camera; `--chunks` (a per-chunk diagnostic view) always does.
-
+six-second walk with the view turning, then a twenty-metre drop) that prints what it does
+and asserts forward travel, zero idle drift, strafe travel, finiteness, that the six-second
+walk never drops more than six metres, and that the drop lands.

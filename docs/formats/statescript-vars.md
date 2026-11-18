@@ -1,12 +1,9 @@
 # The Statescript runtime variable pool
 
-Read 2026-11-15 from `Overwatch.exe` in the working project (`0x140000000`
-frame). Addresses and conclusions only; the client's bytes stay in the project.
+Read 2026-11-15 from `Overwatch.exe` in the working project (`0x140000000` frame). Addresses and conclusions only.
 
-This is the thing a mode's script writes a hero into. `docs/hero-plan.md`
-listed "what binds runtime variable 940" as the pick, open since 2026-11-09;
-this page closes the *variable table* half of that question and shows that the
-other half cannot be closed by an immediate scan.
+This is the thing a mode's script writes a hero into. `docs/archive/hero-plan-2026-11-21.md` listed "what binds runtime variable 940" as the pick, open since 2026-11-09; this page closes the
+*variable table* half and shows that the other half cannot be closed by an immediate scan.
 
 ## 1. The objects
 
@@ -26,8 +23,7 @@ other half cannot be closed by an immediate scan.
 | `0x140A263A0` | 104 | re-runs `StatescriptApplyPass` only |
 | `0x140A259D0` / `0x140A25AF0` | 173 / 208 | instance destructors: pool dtor, then `Free(pool, 0x240)` |
 
-A statescript instance therefore carries its pool at **`instance+0x15A8`** and a
-second table of the identical shape at **`instance+0x4A0`**.
+A statescript instance carries its pool at **`instance+0x15A8`** and a second table of the identical shape at **`instance+0x4A0`**.
 
 ## 2. The pool's layout (`0x240` bytes)
 
@@ -41,9 +37,8 @@ second table of the identical shape at **`instance+0x4A0`**.
 | `+0x220` | `u32` bucket count, written as `0x10` |
 | `+0x230` | one byte, zero at construction, read by `0x142157910` only |
 
-`+0x224..+0x22F` are written by neither ctor and `Alloc` does not zero in its
-own body, so they are **uninitialised**; no reader was found. Whether `+0x230`
-has a setter outside this family, or is dead in this build, is not settled.
+`+0x224..+0x22F` are written by neither ctor and `Alloc` does not zero in its own body, so they are **uninitialised**; no reader was found. Whether `+0x230` has a setter outside this family,
+or is dead in this build, is not settled.
 
 ### A bucket (`0x20` bytes) and its entries
 
@@ -56,17 +51,13 @@ A bucket is an inline small-vector:
 | `+0x0C` | `u32` capacity with `0x80000000` = "inline" |
 | `+0x10` | the first inline entry |
 
-An **entry** is `0x10` bytes: `{ u32 identifier; u32 pad; qword element }`. The
-bucket for an identifier is `pool + 0x20 + 0x20 * (identifier & 0xF)` — no hash
-function, no rehash, no deletion anywhere in the family.
+An **entry** is `0x10` bytes: `{ u32 identifier; u32 pad; qword element }`. The bucket for an identifier is `pool + 0x20 + 0x20 * (identifier & 0xF)` — no hash function, no rehash, no
+deletion anywhere in the family.
 
 ## 3. The lookup
 
-The same 19-instruction skeleton appears in thirteen functions: pick the bucket
-from `id & 0xF`, walk the entries **backwards**, compare the entry's `u32`
-against the identifier, and on a miss call `StatescriptSlotResolve 0x142157910`
-to create the binding. `0x1421551E0` takes the identifier from its node's
-`+0xAC`; the numbered getters take it as an argument.
+The same 19-instruction skeleton appears in thirteen functions: pick the bucket from `id & 0xF`, walk the entries **backwards**, compare the entry's `u32` against the identifier, and on a
+miss call `StatescriptSlotResolve 0x142157910` to create the binding. `0x1421551E0` takes the identifier from its node's `+0xAC`; the numbered getters take it as an argument.
 
 | address | signature | identifier from |
 |---|---|---|
@@ -81,10 +72,8 @@ to create the binding. `0x1421551E0` takes the identifier from its node's
 | `0x142153EA0` | `element* get(pool*, node*)` + value refresh | `node+4`, scope `node+0` |
 | `0x1421540E0` | `element* get(pool*, node*)` | `node+4`, scope `node+0` |
 
-So **a read creates the binding**: a miss inserts an element with flags `0x800`
-(plus `0x40` when `pool+0x230` is set, and `0x400` for identifiers
-`0xFF3F..0xFFFE`). This is why "who wrote 940" cannot be answered by looking for
-a store: the read is the first write.
+So **a read creates the binding**: a miss inserts an element with flags `0x800` (plus `0x40` when `pool+0x230` is set, and `0x400` for identifiers `0xFF3F..0xFFFE`). This is why "who wrote
+940" cannot be answered by looking for a store: the read is the first write.
 
 ## 4. The element (`0xB8` bytes)
 
@@ -101,20 +90,14 @@ a store: the read is the first write.
 | `+0xAC` | the identifier |
 | `+0xB0` | flags dword (`0x800` at birth, `0x40`, `0x400`, `0x20`, `0x180`) |
 
-`0x141941500` is the value writer (type at `+0xC`, `0xFF` = empty) and
-`0x14193D210` the 23-byte value copy-assign; both are the engine's generic
-parameter helpers.
+`0x141941500` is the value writer (type at `+0xC`, `0xFF` = empty) and `0x14193D210` the 23-byte value copy-assign; both are the engine's generic parameter helpers.
 
-A write to a variable is *not* a plain store: `0x142153770` -> `0x142157730`
-selects an existing binding slot by priority (`[rec+0x3C]` float compare,
-`[element+0x40]` array, stride `0x48`) and stores through `0x142152DF0` /
-`0x1421550D0`, then applies it with `0x142152040`. Callers of `0x142153770`:
-`0x14214F540`, `0x14214F6B0`, `0x14214FD00`, `0x142151B90`, `0x142156F30`.
+A write is *not* a plain store: `0x142153770` -> `0x142157730` selects an existing binding slot by priority (`[rec+0x3C]` float compare, `[element+0x40]` array, stride `0x48`) and stores
+through `0x142152DF0` / `0x1421550D0`, then applies it with `0x142152040`. Callers of `0x142153770`: `0x14214F540`, `0x14214F6B0`, `0x14214FD00`, `0x142151B90`, `0x142156F30`.
 
 ## 5. `STUConfigVarDynamic`'s layout is pinned
 
-`0x142153AB0` (config var -> key) reads the identifier and the scope straight
-off the object, and `0x142154B50` uses the same two offsets:
+`0x142153AB0` (config var -> key) reads the identifier and the scope straight off the object, and `0x142154B50` uses the same two offsets:
 
 | offset | field |
 |---|---|
@@ -122,22 +105,15 @@ off the object, and `0x142154B50` uses the same two offsets:
 | `+0x10` | **`m_identifier`** (`0x4D2DB658`) |
 | `+0x14` | a scope byte |
 
-That is an independent confirmation of the class registration recorded in
-`frontend-pipeline.md` section 4b, from the *reader* side rather than the
-descriptor side.
+An independent confirmation of the class registration in `frontend-pipeline.md` §4b, from the *reader* side rather than the descriptor side.
 
 ## 6. The consequence for runtime variable 940
 
-**The number 940 is never an immediate in the code.** `0x3AC` occurs in 70
-instructions on this image; every one of them is a struct displacement
-(`[reg+0x3ac]`), an unrelated bound (`cmp [rbx+0x3ac], 0x10`), or part of an
-unrelated constant. None sits in the pool family
-(`0x142153030..0x142159xxx`) and none is passed as an identifier to any getter
-or writer above.
+**The number 940 is never an immediate in the code.** `0x3AC` occurs in 70 instructions on this image; every one is a struct displacement (`[reg+0x3ac]`), an unrelated bound (`cmp
+[rbx+0x3ac], 0x10`), or part of an unrelated constant. None sits in the pool family (`0x142153030..0x142159xxx`) and none is passed as an identifier to any getter or writer above.
 
-The identifier reaches the pool **only as data**: the graph's
-`STUConfigVarDynamic` object carries it at `+0x10`, `0x142153AB0` turns it into
-a key, and one of the getters above binds it. So:
+The identifier reaches the pool **only as data**: the graph's `STUConfigVarDynamic` object carries it at `+0x10`, `0x142153AB0` turns it into a key, and one of the getters above binds it.
+So:
 
 - "the store that writes 940" is not a store this image can be searched for;
 - the pick arrives from outside the mode's data, i.e. from whichever executor
@@ -148,9 +124,8 @@ a key, and one of the getters above binds it. So:
   `0x142151B90`). Distinguishing them needs the **graph node type** the mode
   executes, not another immediate scan.
 
-`dev/data/rea/imm940.json` (154 candidate sites, 2026-11-15) is therefore a
-dead end by construction: an identifier scan cannot find a data-borne
-identifier. It is kept only as the record of a negative result.
+`dev/data/rea/imm940.json` (154 candidate sites, 2026-11-15) is a dead end by construction — an identifier scan cannot find a data-borne identifier. It is kept only as the record of a
+negative result.
 
 ## 7. What is open
 
@@ -165,19 +140,11 @@ identifier. It is kept only as the record of a negative result.
 
 ## 8. Tier and next step
 
-`statescript` is a **tier-A** system (`docs/tiers.md`): an implementation is
-done only when the emulator ladder proves it, so the pool is a *read*, not a
-port. Nothing in this page is implemented; `crates/*` has no statescript
-variable table. The selector works from the mode's *data*
-(`ow_tank::hero_select::mode_applied_hero`), which is tier B and proved over the
-install, and it says plainly that a runtime variable's value is the player's
-pick.
+`statescript` is a **tier-A** system (`docs/provenance.md`): an implementation is done only when the emulator ladder proves it, so the pool is a *read*, not a port. Nothing in this page is
+implemented; `crates/*` has no statescript variable table. The selector works from the mode's *data* (`ow_tank::hero_select::mode_applied_hero`), which is tier B and proved over the install,
+and it says plainly that a runtime variable's value is the player's pick.
 
 ## Provenance
 
-Read 2026-11-15 by a single instrumented pass over
-`dev/data/offline_recover/module_offline.bin` with `python dev/fn.py`
-(`read`, `callers`, `callees`, `find`) plus a linear sweep of the pool
-family; the image is the same bytes as the program in the Ghidra project
-(`docs/ghidra-image-audit.md` section 2.1). No decompiled text is reproduced
-here; every claim is an address plus a conclusion.
+One instrumented pass over `dev/data/offline_recover/module_offline.bin` with `python dev/fn.py` (`read`, `callers`, `callees`, `find`) plus a linear sweep of the pool family; the image is
+the same bytes as the program in the Ghidra project (`docs/ghidra-image-audit.md` §2.1). No decompiled text is reproduced here; every claim is an address plus a conclusion.

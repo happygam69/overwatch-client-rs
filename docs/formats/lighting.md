@@ -1,8 +1,7 @@
 # Lighting manifests
 
-A lighting manifest is a flat table: a small header, then one 8-byte GUID per
-lighting chunk. It is the only thing the install ships that lists a map's
-lighting chunks by name.
+A lighting manifest is a flat table: a small header, then one 8-byte GUID per lighting chunk. It is the only thing the install ships that lists a map's lighting chunks by name. Evidence
+class: **install**; no client function was read for it.
 
 ## Layout (install)
 
@@ -20,20 +19,15 @@ lighting chunks by name.
 0x28  u64 chunk GUID x chunk_count, every one type 0x0BE
 ```
 
-The install sweep: **27 of 323** registry manifests openable (296 are the
-streamed-content wall), **0 parse failures**; 9,998 chunk GUIDs named, all
-9,998 type `0x0BE`; both length invariants held 27/27.
+Sweep: **27 of 323** registry manifests openable (296 are the streamed-content wall), **0 parse failures**; 9,998 chunk GUIDs named, all 9,998 type `0x0BE`; both length invariants held
+27/27.
 
-`unknown4`/`unknown5` look like a pair of byte offsets or sizes into the chunk
-(the observed pairs include `800/800`, `992/992`, `1056/1024`), but their
-consumer is not read.
+`unknown4`/`unknown5` look like a pair of byte offsets or sizes into the chunk (the observed pairs include `800/800`, `992/992`, `1056/1024`), but their consumer is not read.
 
 ## In the code
 
-`ow-tank::lighting` (`crates/ow-tank/src/lighting.rs`): `TYPE` `0x0BD`,
-`CHUNK_TYPE` `0x0BE`, `MAGIC`, `parse(data) -> LightingManifest` with the
-header fields and `Vec<Chunk>`. Synthetic tests pin every header field against
-hand-written bytes.
+`ow-tank::lighting` (`crates/ow-tank/src/lighting.rs`): `TYPE` `0x0BD`, `CHUNK_TYPE` `0x0BE`, `MAGIC`, `parse(data) -> LightingManifest` with the header fields and `Vec<Chunk>`. Synthetic
+tests pin every header field against hand-written bytes; `crates/ow-tank/tests/lighting_real.rs` is the install pass.
 
 ## Open
 

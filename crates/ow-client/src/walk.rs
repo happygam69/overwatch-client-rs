@@ -2,7 +2,7 @@
 //! swept query against the practice range's own collision.
 //!
 //! The chain this module drives is the client's live path
-//! (`docs/movement-plan.md`):
+//! (`docs/formats/character-controller.md`):
 //!
 //! ```text
 //! local wish (the input stage, `body+0x1140`)

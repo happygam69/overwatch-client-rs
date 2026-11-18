@@ -6,23 +6,19 @@ without re-deriving. It names nothing: a class is identified here by its
 constructor address, because none of the 117 vtables has been tied to a slot's
 own 15-entry table yet (see "What is open").
 
-- producer: `dev/engine_classes.json` (local, not tracked).
-- generator: `dev/eng_gen_classes.py` → `crates/ow-engine/src/classes.rs`.
-- test: `crates/ow-engine/tests/class_layout.rs` (8 tests over the table).
-- readable summary: `docs/formats/engine.md`, "The constructors and their
-  vtables".
-
-## How a row is read
-
-The constructor's own body is swept (`dev/eng_class_profile.py`), bounded by its
-`.pdata` range — or by its terminating instruction for the two leaf functions
-`.pdata` omits (the stub `0x141c578c0` and the `+0x220` decoder `0x1405437f0`).
-`this` is tracked in RCX and its copies (a `call` drops the volatile copies).
-`lea reg,[rip+X]` followed by `mov [this+off],reg` is a vtable store; a
-`mov [this+off],imm` is a field initialiser. A repeated offset is real: the
-constructor writes a base table and then its own over the top.
-
-`base` = calls the shared stub `0x141c578c0` (or is it). `own` = does not.
+- producer: `dev/engine_classes.json` (local, not tracked); generator
+  `dev/eng_gen_classes.py` -> `crates/ow-engine/src/classes.rs`; test
+  `crates/ow-engine/tests/class_layout.rs` (8 tests over the table); prose summary
+  `docs/formats/engine.md`, "The constructors and their vtables".
+- A row is read by sweeping the constructor's own body
+  (`dev/eng_class_profile.py`), bounded by its `.pdata` range — or by its
+  terminating instruction for the two leaf functions `.pdata` omits (the stub
+  `0x141c578c0`, the `+0x220` decoder `0x1405437f0`). `this` is tracked in RCX and
+  its copies (a `call` drops the volatile copies); `lea reg,[rip+X]` then
+  `mov [this+off],reg` is a vtable store, `mov [this+off],imm` a field
+  initialiser. A repeated offset is real: the constructor writes a base table and
+  then its own over the top. `base` = calls the shared stub `0x141c578c0`,
+  `own` = does not.
 
 ## The table
 

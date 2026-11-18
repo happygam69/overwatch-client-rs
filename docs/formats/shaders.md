@@ -42,18 +42,12 @@ before reading, so a different layout fails instead of yielding garbage.
 
 ## Code (`0x087`)
 
-Header at least 140 bytes; the payload is a **gzip stream**.
-
-```text
-0x00  u64 unknown0           -1 on every code asset inspected
-0x08  u64 unknown1           seen 0x0000000140000401 / ...0402
-0x70  u64 data_offset        where the gzip stream starts
-0x84  u32 compressed_size    asset length - data_offset
-0x88  u32 uncompressed_size  the inflated length
-```
-
-The parser inflates eagerly and keeps the bytes; the sizes and gzip magic are
-checked.
+Header at least 140 bytes; the payload is a **gzip stream**: `+0x00` u64
+`unknown0` (`-1` on every code asset inspected), `+0x08` u64 `unknown1` (seen
+`0x0000000140000401` / `...0402`), `+0x70` u64 `data_offset` (where the gzip
+stream starts), `+0x84` u32 `compressed_size` (asset length - `data_offset`),
+`+0x88` u32 `uncompressed_size` (the inflated length). The parser inflates
+eagerly and keeps the bytes; the sizes and gzip magic are checked.
 
 ## Instance (`0x086`)
 
@@ -65,23 +59,16 @@ table at `0x143a7c3a0` maps type `0x085` (group) to job 23 and `0x087` (code) to
 assets. The module's synthetic tests pin the read order and gating, nothing
 more.
 
-The job table is now read too (`docs/formats/asset-types.md` section 1b), so
-the loaders behind those jobs are known:
-
-| job | types | load | release |
-|---|---|---|---|
-| 23 | `0x085` (group), `0x088` (source) | `0x141e73f30` | `0x141e73eb0` |
-| 24 | `0x040` (`SHADER REFLECTION DATA`) | `0x141e74360` | `0x141e74300` |
-| 25 | `0x087` (`SHADER CODE`) | `0x141e73a80` | `0x141e73a10` |
-
-The client's own names for them are read as well (section 1c of that
-document): `SHADER CODE` is type `0x087`, `SHADER REFLECTION DATA` is type
-`0x040`, and `SHADER GROUP` is the third name in the same registration
-function - its type id is not resolved, though job 23 serves `0x085` and
-`0x088`.
-
-Neither loader is read: the group's load path and the code blob's are the
-open part of this document.
+The job table is read too (`formats/asset-types.md` section 1b), so the loaders
+behind those jobs are known: job 23 serves `0x085` (group) and `0x088` (source)
+through `0x141e73f30` / `0x141e73eb0`; job 24 serves `0x040`
+(`SHADER REFLECTION DATA`) through `0x141e74360` / `0x141e74300`; job 25 serves
+`0x087` (`SHADER CODE`) through `0x141e73a80` / `0x141e73a10`. The client's own
+names are read as well (section 1c of that document): `SHADER CODE` is type
+`0x087`, `SHADER REFLECTION DATA` is type `0x040`, and `SHADER GROUP` is the
+third name in the same registration function - its type id is not resolved,
+though job 23 serves `0x085` and `0x088`. Neither loader is read: the group's
+load path and the code blob's are the open part of this document.
 
 ## Open
 

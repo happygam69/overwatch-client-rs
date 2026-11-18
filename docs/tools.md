@@ -1,32 +1,28 @@
 # Tools
 
 Every tool in the project in one place: the question it answers and where it
-lives. This is the **only** tool list — `AGENTS.md`, `dev/README.md`,
-`docs/README.md` and `docs/provenance.md` point here instead of keeping their
-own copy.
+lives. This is the **only** tool list; `AGENTS.md`, `docs/README.md` and
+[`provenance.md`](provenance.md) point here instead of keeping a copy.
 
-All analysis tools are **read-only against the game**: they open the install
-and never write to it. The Ghidra project is the working copy, so the naming
-and typing tools (`dev/gh_apply_names.py`, `dev/gh_apply_types.py`) do modify
-it; `dev/patch_clean_pe.py` writes a patched analysis copy under the
-git-ignored `dev/data/offline_recover/`, and never touches the install.
-Everything a tool produces — decompiles, hex dumps, corpora, extracted
-fixtures — also stays outside the repository.
+All analysis tools are **read-only against the game**: they open the install and
+never write to it. The Ghidra project is the working copy, so
+`dev/gh_apply_names.py` and `dev/gh_apply_types.py` do modify it;
+`dev/patch_clean_pe.py` writes a patched analysis copy under the git-ignored
+`dev/data/offline_recover/` and never touches the install. Everything a tool
+produces — decompiles, hex dumps, corpora, fixtures — also stays outside the
+repository.
 
-Run Python tools from the repository root: `python dev/<tool>.py …`. The
-tables marked *generated* are built from each tool's own first docstring line
-by `python dev/make_index.py`; the gate runs it with `--check` and fails when
-a table is stale, so edit the tool's header and regenerate instead of editing
-a table by hand.
+Run Python tools from the repository root: `python dev/<tool>.py …`. Tables
+marked *generated* come from each tool's own first docstring line via
+`python dev/make_index.py`; the gate runs it with `--check` and fails when a
+table is stale, so edit the tool's header and regenerate instead of editing a
+table by hand.
 
 | I want to … | read |
 |---|---|
 | check that the tree is healthy | [The gate](#the-gate-cargo-xtask) |
 | prove a Rust function equals the client's bytes | [Differential verification](#differential-verification-devverify_harness) |
-| read or decompile one client function | [`dev/fn.py`](#the-workhorses) |
-| run a second, independent decompiler over the image | [`dev/rea_session.py`](#a-session-that-survives-the-wait-devre_sessionpy) |
-| search the whole image | [`dev/corpus.py`](#the-workhorses) |
-| find a config variable's name or an error string | [`dev/strscan.py`](#the-workhorses) |
+| read or decompile one client function, search the whole image, find a config name or an error string | [Analysis scripts](#analysis-scripts-dev) |
 | ask a question of the install | [Data probes](#data-probes-cratesow-tank) |
 | look at the running client | [The client](#the-client-cratesow-client) |
 | work in the decompiler | [Ghidra](#decompilation-ghidra) |
@@ -34,16 +30,13 @@ a table by hand.
 ## The gate: `cargo xtask`
 
 `crates/xtask` is the project's own command runner (`cargo xtask` is a cargo
-alias in `.cargo/config.toml`, so it works on a fresh clone). The gate is what
-"done" means: a change is done when `cargo xtask verify` passes and the docs
-that describe it are updated.
+alias in `.cargo/config.toml`, so it works on a fresh clone).
 
 **One command, no flags, ~5 s warm.** `verify` runs fmt, the four doc checks,
 clippy over every target and the library tests. It does **not** run the
-integration suites that read the install - those are
-`cargo test --release --workspace --tests` (~2 m 23 s) - and there is no
-cheaper second gate to confuse a session: the old `--fast`/`-p`/`--skip`
-switches are gone.
+integration suites that read the install — those are
+`cargo test --release --workspace --tests` (~2 m 23 s) — and there is no cheaper
+second gate: the old `--fast`/`-p`/`--skip` switches are gone.
 
 | command | what it does |
 |---|---|
@@ -54,25 +47,21 @@ switches are gone.
 | `cargo xtask pe-layout` | each checked address is install bytes, zero-fill or unmapped, as classified |
 | `cargo xtask help` | the same list, printed by the binary |
 
-`clippy --all-targets` is what keeps the integration suites honest: they are
-not run by the gate, but they are compiled by it, so a test target that no
-longer builds fails `verify`.
-
-The install-reading suites are run on their own, from the workspace root:
-`cargo test --release --workspace --tests` (87 targets, ~2 m 23 s, serially -
-each one re-opens the install). `cargo test --release -p ow-casc -p ow-stu -p
-ow-tank -p ow-scene` narrows that to the data layer, the map resolver and the
-scene. Note that `cargo test` gives a test binary the crate directory as its
-working directory; `Sources::discover` walks to the filesystem root, so a
-checkout one level above the repository is still found either way.
+`clippy --all-targets` is what keeps the integration suites honest: the gate
+does not run them, it compiles them, so a target that no longer builds fails
+`verify`. Run them on their own (`87` targets, each re-opening the install);
+`cargo test --release -p ow-casc -p ow-stu -p ow-tank -p ow-scene` narrows that
+to the data layer, the map resolver and the scene. `cargo test` gives a test
+binary the crate directory as its working directory; `Sources::discover` walks to
+the filesystem root, so a checkout one level above the repository is still found.
 
 ## Differential verification: `dev/verify_harness/`
 
-The harness proves that a Rust function is the client's function: the oracle
-is the client's own bytes emulated offline (from `Overwatch.exe`), the
-candidate is Ghidra C (tier 1) or a Rust probe (tier 2). Five stages — load,
-determinism, differential, coverage, mutation — bind each verdict to a ledger
-entry. `selftest` proves the verifier still detects injected defects.
+The harness proves that a Rust function is the client's function: the oracle is
+the client's own bytes emulated offline, the candidate is Ghidra C (tier 1) or a
+Rust probe (tier 2). Five stages — load, determinism, differential, coverage,
+mutation — bind each verdict to a ledger entry. `selftest` proves the verifier
+still detects injected defects.
 
 | command | what it does |
 |---|---|
@@ -89,23 +78,21 @@ entry. `selftest` proves the verifier still detects injected defects.
 | `python dev/verify_harness/cli.py fn/X --mutation-timeout S` | per-call budget for a mutant probe (default 10 s; the baseline candidate keeps 300 s) |
 | `python dev/verify_harness/scaffold_unit.py <address> --name <Name>` | a scaffold for a new client function (autoCorpus on; a hand-written fixture is needed only for linked structures) |
 
-`casc` and a named batch replay a ledger entry whose every bound digest still matches
-(the oracle window, the candidate, the options, the surfaces, the harness
-version and the unit's declared equivalent mutants) and report it as
-`(cached)`; anything else, and every unit under `--force`, runs the full
-ladder. `cli.py all` does not exist: the operator banned verifying every unit at
-once (2026-11-20), because its cost followed the unit count rather than the
-change. None of the knobs skips a stage or weakens a gate — they only change
-*when* work runs. A unit without an `argFactory` can set `options.autoCorpus`
-and the runner grows the seeded corpus until the branch-coverage gate is met
-or the cap (default 1200 cases) is reached. A mutant the harness cannot build,
-start or drive is retried once; a second infrastructure failure makes the
-unit `inconclusive` rather than counting an unobserved mutant as killed, and a
-mutant that overruns the doubled call budget on the retry is a
-non-terminating mutant and is killed, which preserves the timeout oracle.
-The unit format and the five stages are in `dev/verify_harness/runner.py`; the
-mutation stage's measured wall time and its quality proof are in
-`dev/verify_harness/PERFORMANCE.md`.
+`casc` and a named batch replay a ledger entry whose every bound digest still
+matches (oracle window, candidate, options, surfaces, harness version, declared
+equivalent mutants) and report it as `(cached)`; anything else, and every unit
+under `--force`, runs the full ladder. `cli.py all` does not exist: verifying
+every unit at once was banned (2026-11-20) because its cost followed the unit
+count rather than the change. None of the knobs skips a stage or weakens a gate;
+they change *when* work runs. A unit without an `argFactory` can set
+`options.autoCorpus` and the runner grows the seeded corpus until the
+branch-coverage gate is met or the cap (default 1200 cases) is reached. A mutant
+the harness cannot build, start or drive is retried once; a second infrastructure
+failure makes the unit `inconclusive` rather than counting an unobserved mutant
+as killed, and a mutant that overruns the doubled budget on the retry is
+non-terminating and is killed. The unit format and the five stages are in
+`dev/verify_harness/runner.py`; the mutation stage's measured wall time and its
+quality proof are in `dev/verify_harness/PERFORMANCE.md`.
 
 ### Harness machinery (generated)
 
@@ -134,9 +121,6 @@ mutation stage's measured wall time and its quality proof are in
 <!-- harness-tools:end -->
 
 ### Unit fixtures (generated)
-
-One fixture per unit that cannot be driven from a flat corpus: deterministic
-`(input, output)` cases, so a mutation of the candidate changes the answer.
 
 <!-- harness-fixtures:begin -->
 | tool | what it answers |
@@ -297,140 +281,83 @@ One fixture per unit that cannot be driven from a flat corpus: deterministic
 
 ## Analysis scripts: `dev/`
 
-One Python script per question, all read-only. The table is the complete list,
-and the housekeeping rules at the bottom of this page keep it honest.
+One Python script per question, all read-only. The generated table below is the
+complete list; the rules at the bottom keep it honest. The reading commands are:
 
-### The workhorses
+- **`dev/fn.py`** — `read <addr>` prints the name and role
+  ([`function-names.csv`](function-names.csv)), the differential unit and its
+  verdict, every `docs/` line that already cites it, the true extent (chain-root
+  union, `opaque` when the linear listing desyncs), whole-image callers and
+  callees, and the disassembly decoded from the image — including bodies no
+  `.pdata` entry describes (`MrnmFixup` `0x141b893e0`), by running the window to
+  the next known function. `--decompile` runs `McpDecompile.java` against the
+  merged working copy (`GHIDRA_HEADLESS`, `GHIDRA_SCRIPTS`, `GHIDRA_PROJECT`
+  override the defaults; when it cannot run it says **why**). `packet <addr>` is
+  one reading session in a single command: extent and `.pdata` chain pieces,
+  named callers/callees, instruction shape, immediates ranked (branch targets
+  excluded), bounds/tags in `2..0x200`, **switch tables whose entries all land
+  inside the body**, every rip-relative reference with its string, and whether
+  the client's C is cached. `find <query>` searches by name, 4CC tag (`MRNM`),
+  string, immediate or asset type; a tag is compared by the client as a
+  **big-endian** u32, so the tool searches the immediate and confirms each
+  candidate by decoding the function that holds it. `callers`, `callees`, `scope`
+  (the transitive cluster) and `slots` (who dispatches through a vtable slot)
+  query the index `dev/corpus.py index` builds. `surface <crate>` reports the
+  named client functions reachable from what a crate cites but not anchored by
+  it. `jobs` prints the asset-type registry (type -> loader job) **and** the
+  loader behind each job; `names` decodes the client's **own** asset names (the
+  XOR loop [`formats/chunk-kinds.md`](formats/chunk-kinds.md) documents) and ties
+  each to its type id, job and loader.
+- **`dev/strscan.py`** — the image's obfuscated strings. Config-variable names,
+  their descriptions and the `AnimGameData ...` errors are XOR-encrypted with a
+  **per-record** key, so `fn.py find` cannot see them and neither can a byte
+  scan. It decodes every record of the shape `[8-byte key][length |
+  flag][ciphertext]` whose plaintext is printable — **55,420** of them, in about
+  four seconds — and dumps them to the git-ignored `dev/data/strings.txt` or
+  prints the regex matches. The address it prints is the ciphertext, a stable
+  citation: feed it to `dev/rip_refs.py` to reach the registrar. This is how
+  `anim.EnableProxyRetarget` (`0x1439a82ac`) and the three bind-pose error
+  strings were located.
+- **`dev/corpus.py`** — the standing corpus at `dev/data/corpus` (ignored).
+  **The unit is a function, not a `.pdata` entry**: entries are grouped by their
+  transitive `UNW_FLAG_CHAININFO` root (`dev/fn_extent.py` is the one chain
+  walker), giving 119,802 functions over 201,246 entries — chains reach 8 deep
+  and every union in this image is contiguous, so one `begin end` pair is exact.
+  `verify` pins the counts (201,246 / 119,802 / 81,444 / 25,649 roots) and the
+  zero-gap property, and re-checks three census facts: the chunk assembler's
+  caller at `0x1420251f5` -> `0x14209fc90`, the 485 register-slot `+0x40` sites,
+  and `ShapeAddToBody`'s 27 sites in 12 functions. A body whose branch lands
+  inside its own instruction desyncs, so those are read in the decompiler
+  (`show <addr> --window` disassembles around any interior address, including a
+  cold half; `show`/`grep` flag a hit whose function is `opaque`). `build` is
+  incremental (`--force` re-fetches decompiles, `--asm-only` skips the bridge);
+  storage is shared (`asm/<function>.asm`, `c/<entry>.c`) and tag membership
+  lives in the `tagged` table. `make-args` emits unions only and refuses a
+  chained start, because `McpDecompile.java` creates a function at any entry
+  Ghidra lacks and creating one at a cold half trims its parent. `index` builds
+  the relationship index from image bytes alone (no Ghidra, works while the GUI
+  holds the lock): `fn` (the 119,802-function register, `opaque` on the 915
+  functions whose listing desyncs), `edges` (1.87M `call`/`jmp`/`jcc` plus the
+  rip-relative `FF 15`/`FF 25` form, with site, containing function, raw target
+  and form) and `slot_sites` (35,835 `call`/`jmp [reg+disp]` sites with the base
+  register). Attribution is by union span, so a call into a cold half or into
+  `.pdata`-less code keeps its raw target, and a transfer outside `.text` is
+  dropped and marks its function `opaque`. `triage` writes the scope and state
+  per function (3,864: 238 `entry` + 1,303 `unit` + 2,312 `inline` + 6 `thunk` +
+  5 `trivial`); `proto` writes a candidate argument count from the callee's
+  entry reads (agrees with 28 of the 44 stated unit signatures; a reading aid,
+  never a name-table row).
 
-- **`dev/strscan.py`** — the image's obfuscated strings, decoded and searchable.
-  Config-variable names, their descriptions and the `AnimGameData …` errors are
-  stored XOR-encrypted with a **per-record** key, so `fn.py find` cannot see
-  them and neither can any byte scan. The tool decodes every record of the shape
-  `[8-byte key][length | flag][ciphertext]` whose plaintext is printable —
-  **55,420** of them, in about four seconds — and either dumps the lot to the
-  git-ignored `dev/data/strings.txt` or prints the ones a regex matches. The
-  address it prints is the ciphertext, which is a stable citation: feed it to
-  `dev/rip_refs.py` to reach the registrar. It is how `anim.EnableProxyRetarget`
-  (`0x1439a82ac`) and the three bind-pose error strings were located.
-  `dev/fn.py names` applies the same loop to asset-type names only.
-
-- **`dev/fn.py`** — find and read the client's functions in one command.
-  `read <addr>` prints everything known about one function: its name and role
-  (`docs/function-names.csv`), the differential unit that tests it and that
-  unit's ledger verdict, every place `docs/` already writes it down, the true
-  extent (the chain-root union, with the `opaque` flag when the linear listing
-  desyncs), the whole-image callers and callees, and the disassembly decoded
-  from the image. It also reads a body the unwind table does not cover (the
-  client has code no `.pdata` entry describes — `MrnmFixup` `0x141b893e0` is
-  one) by running the window to the next known function.
-  `packet <addr>` prints everything a reading session needs about one function
-  in a single command: the extent and its `.pdata` chain pieces with their own
-  sizes, the whole-image callers and callees with their names, the instruction
-  shape, the immediates ranked (branch targets excluded, so the real constants
-  show), the bounds/tags in `2..0x200`, **switch tables whose entries all land
-  inside the body** (the data island that makes a linear listing desync and
-  the decompiler time out), every rip-relative data reference with the
-  printable string it points at, and whether the client's C is cached. It
-  found the 113-entry table and the format-string set behind the reflection
-  value reader, and PCRE's compile-option table, each in one command.
-  `find <query>` searches by name, by 4CC tag (`MRNM`), by string, by immediate
-  or by asset type; a tag is compared by the client as a **big-endian** u32,
-  so the tool searches for the immediate and confirms each candidate by
-  decoding the function that holds it. `callers`, `callees`, `scope` (the
-  transitive closure — the cluster a format's functions form) and `slots`
-  (who dispatches through a vtable slot) are queries over the whole-image
-  index that `dev/corpus.py index` builds. Everything it needs is the image
-  and the corpus index, so it works with no Ghidra session; the corpus index
-  is optional and only the whole-image caller/callee queries need it.
-  `tags` and `tag <tag>` navigate the name table, and `surface <crate>`
-  reports the named client functions that are reachable from what a crate
-  cites but that the crate does **not** anchor to an address — the measured
-  gap between the client's surface and the crate's, grouped by the crate's own
-  files, because a crate file is the format's vocabulary. `jobs` prints the
-  client's asset-type registry (type → loader job) **and** the loader behind
-  each job, read from the registration that fills it; `jobs --crate <crate>`
-  marks the loaders that crate cites. `names` decodes the client's **own
-  names** for its assets — every registration function deobfuscates the name
-  it registers with the same XOR loop `formats/chunk-kinds.md` documents — and
-  ties each name to its type id, its job and its loader.
-  `read <addr> --decompile` also runs the client's decompiler and prints the
-  C: it drives the project's own headless script (`McpDecompile.java`) against
-  the merged working copy and caches the result under `dev/data/decompiles`
-  (ignored). The paths are this machine's defaults and the environment
-  overrides them — `GHIDRA_HEADLESS`, `GHIDRA_SCRIPTS`, `GHIDRA_PROJECT`. When
-  the decompiler cannot run, the tool says **why** (no Ghidra, no script, no
-  project, or no function at that address) instead of silently omitting it.
-  The merged copy in `GHIDRA_PROJECT` is a separate project file, so the GUI's
-  own open project does not lock it.
-  `dev/crate_coverage.py` counts an address in either the `0x14…` form or the
-  `FUN_…` form a human writes it in; the second form was hidden before and hid
-  16 of `ow-tank`'s citations and 13 of `ow-casc`'s.
-- **`dev/corpus.py`** — the standing corpus, inside the project at
-  `dev/data/corpus` (ignored): `build` a range, `show`/`grep`/`list` it,
-  `make-args` for the headless batch, `verify`, `purge` a tag.
-  **The unit is a function, not a `.pdata` entry**: entries are grouped by
-  their transitive `UNW_FLAG_CHAININFO` root (`dev/fn_extent.py` is the one
-  chain walker), giving 119,802 functions over 201,246 entries — chains reach
-  8 deep and every union in this image is contiguous, so one `begin end` pair
-  is exact. `verify` pins the counts (201,246 / 119,802 / 81,444 / 25,649
-  roots) and the zero-gap property on every run; schema 2 of this tool indexed
-  each entry, so `db()` migrates such an index from the image (cold halves
-  dropped, shortened bodies widened, their decompiles marked `c_cut`).
-  Each function gets an authoritative linear disassembly (`.asm`) taken from
-  the image, including bodies Ghidra has no function for; Ghidra's decompile
-  (`.c`) is added when it exists and is never a verification source. The
-  disassembly is a *linear* decode, not a flow decode: a body whose branch
-  lands inside its own instruction desyncs, so those are read in the
-  decompiler. `show <addr> --window` disassembles around any interior address,
-  including a cold half, which resolves through its function's union row; both
-  `show` and `grep` flag a hit whose function is `opaque`, where the listing is
-  a hint and the decompiler is the read. `build` is incremental (`--force`
-  re-fetches decompiles, `--asm-only` refreshes disassembly without the
-  bridge). Storage is shared (`asm/<function>.asm`, `c/<entry>.c`); tag
-  membership lives in the `tagged` table, so a function can belong to several
-  ranges and purging one range never disturbs another's files. `make-args`
-  emits unions only and refuses to emit a chained start, because
-  `McpDecompile.java` creates a function at any entry Ghidra lacks and creating
-  one at a cold half trims its parent; a whole-image range must produce
-  exactly 119,802 pairs. The bridge call pins `Overwatch.exe`; a transport
-  error is retried and never recorded as a miss.
-  `index` builds the whole-image relationship index from the image bytes alone
-  (no Ghidra, no decompiler, works while the GUI holds the project lock):
-  `fn` (the 119,802-function register, with `opaque` set on the 915 functions
-  whose linear listing desyncs), `edges` (1.87M rows: `call`/`jmp`/`jcc` plus
-  the rip-relative `FF 15`/`FF 25` API form, each with its site, containing
-  function, raw target and form) and `slot_sites` (35,835 `call`/`jmp
-  [reg+disp]` dispatch sites with the base register, so "who calls slot +0x40"
-  is one query). Every index table is an RVA; attribution is by union span, so
-  a call into a cold half or into `.pdata`-less code keeps its raw target, and
-  a code transfer that points outside `.text` is dropped and marks its
-  function `opaque`. `triage` writes the port scope and state per function
-  (forward closure of the gameplay anchors: 3,864 functions, 238 `entry` +
-  1,303 `unit` + 2,312 `inline` + 6 `thunk` + 5 `trivial`; see
-  `docs/port-plan.md`), and `proto` writes a candidate argument count per
-  function from the callee's own entry reads (agrees with 28 of the 44 stated
-  unit signatures; a reading aid, never a name table row). `verify` re-checks
-  the three documented census facts it must reproduce: the chunk assembler's
-  caller at `0x1420251f5` → `0x14209fc90`, the 485 register-slot `+0x40`
-  sites, and `ShapeAddToBody`'s 27 sites in 12 functions (the pair that is
-  only right when a cold half is not counted as a function).
-- **`dev/field_index.py`** — struct-aware field-access index over the complete
-  image; separates the mover component, character body and `dmBody`.
-- **`dev/pdata_lookup.py`** — `.pdata` function bounds for an RVA.
-- **`dev/audit_image.py`** — the ground-truth audit: `.pdata` facts from the
-  oracle image, bridge counts, and the name-table reconciliation
-  (`--registry` for the full function-registry sweep).
-- **`dev/frame_check.py`** — the address-frame gate (`cargo xtask
-  frame-check`): docs citations, the name table, and function-entry sanity.
-- **`dev/gh.py`** — the Ghidra MCP bridge client used by the naming tools.
-- **`dev/gh_apply_names.py`** — applies `docs/function-names.csv` to the
-  Ghidra program. `--addr <address>` applies one row (a unit's checklist step;
-  the full table is one HTTP call per row and takes minutes), and `--check`
-  only reads the project's current names — add `--addr` to check one row.
-- **`dev/gh_apply_types.py`** — applies `docs/struct-layouts.csv` to the
-  Ghidra program (struct import, then the `prototype` column).
-- **`dev/imm_scan.py`, `dev/xref_rva.py`** — immediate and reference searches
-  in the current image.
+The rest, one line each: `field_index.py` (struct-aware field-access index,
+separating the mover component, character body and `dmBody`), `pdata_lookup.py`
+(`.pdata` bounds for an RVA), `audit_image.py` (the ground-truth audit, and
+`--registry` for the full function-registry sweep), `frame_check.py` (the
+address-frame gate), `gh.py` (the MCP bridge client), `gh_apply_names.py` and
+`gh_apply_types.py` (apply the CSVs to the Ghidra program; `--addr <address>`
+for one row, `--check` to only read), `imm_scan.py` and `xref_rva.py` (immediate
+and reference searches), `crate_coverage.py` (counts an address in the `0x14...`
+or the `FUN_...` form; the second was hidden before and hid 16 of `ow-tank`'s
+citations and 13 of `ow-casc`'s).
 
 ### Every analysis script (generated)
 
@@ -511,7 +438,7 @@ and the housekeeping rules at the bottom of this page keep it honest.
 | `dev/probe_evaluator.py` | Trace one call of an obfuscated function, to map its executed blocks. |
 | `dev/probe_node_types.py` | Recover the node-type registry table from the image. |
 | `dev/probe_policy_blocks.py` | Recover a function's block graph from the image bytes, and tell a computed |
-| `dev/queue.py` | The work queue and the progress number, by tier (`docs/tiers.md`). |
+| `dev/queue.py` | The work queue and the progress number, by tier (`docs/provenance.md`). |
 | `dev/rd.py` | Disassemble or hex-dump a virtual-address range of the local image. |
 | `dev/rdc.py` | Disassemble a VA range, resolving RIP-relative operands to their float quads. |
 | `dev/rea_session.py` | A persistent REA session, so a 65 MB image is analysed once, not per question. |
@@ -537,11 +464,9 @@ and the housekeeping rules at the bottom of this page keep it honest.
 ## Data probes: `crates/ow-tank`
 
 Read-only probes over the operator's installation. Each row is a cargo binary:
-`cargo run --release -p ow-tank --bin <binary> -- …` (its own usage line names
-it `ow-tank-<binary>`). Examples are
-`cargo run --release -p ow-tank --example <name> -- …`.
-
-### Bins
+`cargo run --release -p ow-tank --bin <binary> -- …` (its own usage line names it
+`ow-tank-<binary>`). Examples are `cargo run --release -p ow-tank --example
+<name> -- …`.
 
 | binary | answers |
 |---|---|
@@ -549,7 +474,7 @@ it `ow-tank-<binary>`). Examples are
 | `model` | a model asset: meshes, extents, texcoords, vertex attributes |
 | `skel` | which chunk of a model carries the skeleton |
 | `modelanim` | model → animation linkage, read from OWLib's own class table |
-| `anim` | the animation clip hunt: `--census` installed assets per type, `--scan` assets that name a target instance type, `--walk` asset references from a GUID, `--bones` a clip body's bone tables and float regions |
+| `anim` | the clip hunt: `--census` installed assets per type, `--scan` assets naming a target instance type, `--walk` asset references from a GUID, `--bones` a clip body's bone tables and float regions |
 | `combo` | asset associations at **component** granularity |
 | `assoc` | asset-level associations OWLib-style, optional JSON export |
 | `look` | follow a map placement's `look` reference and see whether it reaches a texture |
@@ -565,8 +490,6 @@ it `ow-tank-<binary>`). Examples are
 | `refwalk` | transitive asset references from a hero or asset, with the graphs and damage nodes reached |
 | `verify_probe` | the harness's tier-2 line protocol (internal, not a user tool) |
 
-### Examples
-
 | example | answers |
 |---|---|
 | `blendset_probe [hero]` | the first-person blend-tree set: items, clips, slots, weights, retarget params, posed arm/weapon positions |
@@ -581,14 +504,12 @@ it `ow-tank-<binary>`). Examples are
 | `bonemap_probe [-- --all]` | a mesh's bone indices against the skeleton `Lookup`: the permutation, the size fit, and the bind-distance test that picks the right rule |
 | `stu_probe <guid> <instances>` | raw STU payload bytes and the resolved layout of chosen instances |
 | `mover_fields_probe` | the mover component's declared field table (offset, hash, …) |
-| `collision_chunk_scan` | what the practice range's `MAP_CHUNK_COLLISION` payload actually holds |
+| `collision_chunk_scan` | what the practice range's `MAP_CHUNK_COLLISION` payload holds |
 | `holder_census` | what the practice range's models carry for collision, by shape mode |
 | `map_entity_probe` | the practice range's entity placeables and their component ids |
 | `mesh_world_dump` | the range's assembled mesh world, for `dev/probe_candidate_evaluator.py` |
 
-Other crates carry a probe each:
-
-| tool | answers |
+| other crate | answers |
 |---|---|
 | `ow-casc` bin `census` | a read-only byte census of the install's CASC store |
 | `ow-casc` example `cdn_fetch` | a live CDN probe for the read-only verification protocol |
@@ -620,20 +541,18 @@ non-interactive path takes a flag.
 | `cargo run --release -p ow-client -- --walk-column X Z` | walk a column at `(X, Z)`; add `--render-column` to render it too |
 | `cargo run --release -p ow-client -- --frames N` | exit after N rendered frames, printing the frame count and the walker position |
 | `cargo run --release -p ow-client -- --d3d11-frames N` | the same limit on the D3D11 backend (presented frames) |
-| `cargo run --release -p ow-client -- --hero-only` | the hero model on an empty scene and nothing else |
-| `cargo run --release -p ow-client -- --chunks-from <file>` | an explicit chunk list (one GUID per line, `#` comments); a chunk list is not a map, so the view does not move |
+| `cargo run --release -p ow-client -- --chunks` | an explicit chunk diagnostic (a chunk list is not a map, so the view does not move) |
 
 `cargo test --release -p ow-tank --test hero_select_real` checks the roster,
 names, marker and movement rows against the install.
 
 ## Decompilation: Ghidra
 
-The working project is `dev/ghidra_run/owmod_clean` (on the SSD, git-ignored).
-The only program is `Overwatch.exe`; [`ghidra-project.md`](ghidra-project.md)
-gives the base, the address rule and the workflow. A clean analysis PE (the
-install's headers plus the recovered `.text`) is built with
-`python dev/patch_clean_pe.py`; the output stays under the git-ignored
-`dev/data/offline_recover/`.
+The working project is `dev/ghidra_run/owmod_clean` (git-ignored); its only
+program is `Overwatch.exe`, and [`ghidra-project.md`](ghidra-project.md) gives the
+base, the address rule, the census and the workflow. A clean analysis PE (the
+install's headers plus the recovered `.text`) is built with `python
+dev/patch_clean_pe.py` under the git-ignored `dev/data/offline_recover/`.
 
 ### The `ghidra` MCP entry is a bridge, not an analyzer
 
@@ -641,38 +560,31 @@ The `ghidra` server in `~/.pi/agent/mcp.json` forwards to `GHIDRA_MCP_URL`
 (`127.0.0.1:8089`) and otherwise scans ports 8089-8104. Something must host
 GhidraMCP there: the GUI with the plugin, or the standalone
 `com.xebyte.headless.GhidraMCPHeadlessServer --port 8089` from
-`E:\ghidra\ghidra-mcp\build\libs\GhidraMCP-7.0.0.jar`. With neither running the
-bridge still answers, but every tool says `No instance connected`.
-
-Measured 2026-11-16, no Ghidra open: no 8089 listener, `list_instances` empty,
-`list_tool_groups` `No instance connected`. In the same session REA answered
-`open_binary` (0.8 s) and `rea analyze --provider ghidra` returned Ghidra
-12.1.4 Evidence carrying `process_launch: official-headless-script-v1` - REA
-spawns `analyzeHeadless.bat` itself and needs no GUI. Run from a plain shell
-rather than from pi, `rea` also misses the three `mcp.json` variables: a
-230 KB PE then dies at the default 330 s deadline.
+`E:/ghidra/ghidra-mcp/build/libs/GhidraMCP-7.0.0.jar`. With neither running the
+bridge still answers, but every tool says `No instance connected` (measured
+2026-11-16).
 
 ### REA's own Ghidra provider (`rea`, `npx rea-agents`)
 
-REA can drive a **second, independent** Ghidra analysis of the same bytes, which
-is worth having when the working project's bodies are cut (see the
-chained-continuation section of [`ghidra-project.md`](ghidra-project.md)). It
-reads environment variables from **its own process** and nothing else - there
-is no config file:
+REA drives a **second, independent** analysis of the same bytes, useful where the
+working project's bodies are cut ([`ghidra-project.md`](ghidra-project.md),
+chained continuations). It reads environment variables from **its own process**
+only — there is no config file:
 
 | variable | value on this machine |
 |---|---|
-| `GHIDRA_INSTALL_DIR` | `E:\ghidra\ghidra_12.1.4_PUBLIC` |
-| `JAVA_HOME` | `E:\ghidra\jdk-21` |
+| `GHIDRA_INSTALL_DIR` | `E:/ghidra/ghidra_12.1.4_PUBLIC` |
+| `JAVA_HOME` | `E:/ghidra/jdk-21` |
 | `REA_GHIDRA_STARTUP_TIMEOUT_MS` | `10800000` (3 h; default 330 000) |
 | `GHIDRA_HEADLESS_MAXMEM` | `12G` (Ghidra's default is `-Xmx2G`) |
 | `REA_GHIDRA_DISABLED_ANALYZERS` | the ten names below |
 
-The JDK one matters: without it REA finds the machine's runtime-only Java 8
-and refuses, because it requires a 64-bit full **JDK 21 or newer** - which is
-exactly the JDK Ghidra ships with. All of them are persisted at user level (the
-last three in `~/.pi/agent/mcp.json` under `mcpServers.rea`, so they reach the
-MCP server), and any *new* process sees them.
+Without `JAVA_HOME` REA finds the machine's runtime-only Java 8 and refuses: it
+needs a 64-bit full **JDK 21 or newer**, the JDK Ghidra ships with. All are
+persisted at user level (the last three in `~/.pi/agent/mcp.json` under
+`mcpServers.rea`) — but **a running MCP server keeps the environment it was
+started with**, so an already-running `rea` keeps reporting `not_configured`, or
+the 330 s deadline, until it restarts.
 
 ```sh
 rea doctor                                   # readiness, per check
@@ -680,47 +592,26 @@ rea decompile <exe> --procedure 0x140d42fd0 \
     --snapshot dev/data/rea/ow_clean.snapshot # caches this one answer
 ```
 
-`rea doctor` is the check that the provider is genuinely ready: it verifies the
-install, the headless launcher, the native decompiler, the JDK and the Windows
-native-authority controls. With those variables set it reports every one of
-them healthy.
+`rea doctor` verifies the install, the headless launcher, the native decompiler,
+the JDK and the Windows native-authority controls.
 
-**A running MCP server keeps the environment it was started with.** Setting the
-variables does not reach a `rea` MCP process that is already running - its REA
-tools keep reporting `not_configured`, or keep the 330 s deadline, until the
-server (or the client that owns it) restarts.
-
-**Measured 2026-11-21.** Working, and priced. `rea decompile` on a 230 KB
-single-section PE took **6 min 20 s** end to end and returned full Evidence
-(`ev_d7dd…`, ghidra `12.1.4`, sha256-matched subject) with an analysis profile
-advertising `function_body_evidence: complete-inclusive-ranges-v1` - which is
-exactly the whole-body property the working project loses to chained
-continuations, so it is the cross-check worth having.
-
-The cost is mostly fixed startup and analysis, not input size, but it is
-**per session**: `import_mode` is `ephemeral-source-immutable` and the database
-is deleted on close, so every new session re-analyses from scratch. The working
-Ghidra project stays the day-to-day route; REA is the independent second
-opinion.
-
-#### The startup failures, and the settings that answer them
+#### The startup failures and the settings that answer them
 
 **Measured 2026-11-15** on `Overwatch_clean.exe` (65 MB, 119,976 procedures,
 10.7 M instructions).
 
 | symptom | cause | setting |
 |---|---|---|
-| `provider_timeout` after 330 s; `Ghidra startup deadline elapsed` | the deadline covers **import + full auto-analysis**, not a handshake; 330 s is the default | `REA_GHIDRA_STARTUP_TIMEOUT_MS=10800000` |
-| pi cuts the tool call long before REA's deadline | pi's MCP `timeout` is **60 s** per request | `"timeout": 10800` in the `rea` entry |
+| `provider_timeout` after 330 s; `Ghidra startup deadline elapsed` | the deadline covers **import + full auto-analysis**, not a handshake | `REA_GHIDRA_STARTUP_TIMEOUT_MS=10800000` |
+| pi cuts the call long before REA's deadline | pi's MCP `timeout` is 60 s per request | `"timeout": 10800` in the `rea` entry |
 | a 1 h deadline still did not finish | `analyzeHeadless` defaults to `-Xmx2G` (the run wanted 5.4 GB), and Ghidra's default analyzers spend hours inventing function starts the `.pdata` map already has | `GHIDRA_HEADLESS_MAXMEM=12G` and `REA_GHIDRA_DISABLED_ANALYZERS` |
 
-`REA_GHIDRA_DISABLED_ANALYZERS` takes **analyzer names**, comma-separated, and
-REA applies them from a pre-script. A name Ghidra does not have makes that
-script fail while headless keeps analysing with the defaults, so a typo shows
-up as the same hours-long run, not as an error. The check is the log: with this
-list the `ClearFlowAndRepairCmd` function-body repair pass - the one that fills
-the baseline log within minutes - never starts. The list was checked against
-Ghidra 12.1.4 and is the function-start/repair set of
+`REA_GHIDRA_DISABLED_ANALYZERS` takes **analyzer names**, comma-separated, applied
+from a pre-script; a name Ghidra does not have makes that script fail while
+headless keeps analysing with the defaults, so a typo shows up as the same
+hours-long run, not as an error. The check is the log: with this list the
+`ClearFlowAndRepairCmd` pass never starts. Checked against Ghidra 12.1.4; it is
+the function-start/repair set of
 [`ghidra/ConfigureQualityAnalysis.java`](ghidra/ConfigureQualityAnalysis.java):
 
 ```text
@@ -730,30 +621,27 @@ Non-Returning Functions - Discovered, Non-Returning Functions - Known,
 PDB Universal, x86 Constant Reference Analyzer
 ```
 
-With those, one open of the clean PE is **48 min 11 s** end to end (import,
-analysis, then the overview query), peak heap 5.4 GB; the resulting analysis
-profile records `analyzer_preset: ghidra-default+disabled:<the ten names>`. The
-provider serves many queries after that from the one session, which lasts until
-the MCP server exits or `close_binary` is called - so the server is opened once
-and left running.
+With those, one open of the clean PE is **48 min 11 s** end to end, peak heap
+5.4 GB, `analyzer_preset: ghidra-default+disabled:<the ten names>`; that session
+then serves many queries until the MCP server exits or `close_binary` is called.
+**Measured 2026-11-21:** `rea decompile` on a 230 KB single-section PE took
+**6 min 20 s** and returned full Evidence (`ev_d7dd...`, ghidra `12.1.4`,
+sha256-matched subject) with `function_body_evidence:
+complete-inclusive-ranges-v1` — the whole-body property the working project loses
+to chained continuations. Cost is per session (`import_mode:
+ephemeral-source-immutable`, database deleted on close).
 
-**The snapshot is a query cache, not an analysis database.** It stores
-`operation + parameters` → result, bound to the target digest and the analysis
-profile. A repeated identical call returns from the file without starting
-Ghidra (measured 0.5 s); a *new* procedure, or any change to the profile
-(including the disabled-analyzer list), pays the full 48 minutes again. One
-long run does not make the next question instant.
+**The snapshot is a query cache, not an analysis database**: `operation +
+parameters` -> result, bound to the target digest and the analysis profile. A
+repeated identical call returns from the file without starting Ghidra (measured
+0.5 s); a *new* procedure, or any profile change, pays the full 48 minutes again.
 
 #### A session that survives the wait: `dev/rea_session.py`
 
-The MCP path has two properties that fight each other: `open_binary` is
-**lazy** (measured: it returned `ok` in **145 ms** and started nothing), and the
-*first query* after it pays the whole 48 minutes **inside one tool call**. An
-agent that blocks on that call cannot do anything useful meanwhile, and a call
-the client abandons does not stop the analysis - it leaves a session nobody
-reads.
-
-So REA gets a session of its own, driven through files:
+`open_binary` is **lazy** (measured `ok` in **145 ms**, starting nothing) and the
+*first query* after it pays the whole 48 minutes **inside one tool call**: an
+agent that blocks on it can do nothing meanwhile, and a call the client abandons
+does not stop the analysis. So REA is driven through files:
 
 ```sh
 python dev/rea_session.py start        # one MCP server, detached, 3 h deadline
@@ -763,35 +651,25 @@ python dev/rea_session.py call binary_overview '{}' --timeout 7200 --no-wait
 python dev/rea_session.py stop
 ```
 
-`--no-wait` is the point: the request is queued at once, the 48-minute analysis
-runs in the server, and the answer is written to `res/<id>.json` for a later
-`read`. The Ghidra session then stays warm for every later call - which is what
-makes REA a per-question tool instead of a dedicated job.
+`--no-wait` is the point: the request is queued at once, the answer is written to
+`res/<id>.json` for a later read, and the session stays warm, so REA becomes a
+per-question tool instead of a dedicated job. State lives in
+`dev/data/rea/session/` (`state.json`, `req/`, `res/`, `server.log`). The stored
+`dev/data/rea/ow_clean.snapshot` no longer matches the current profile, so
+importing it fails with `evidence_integrity_mismatch` (`profile_mismatch`) —
+harmless, but its cached answers are not reachable from a differently-configured
+server.
 
-Two things it records because they cost time:
-
-- `dev/data/rea/ow_clean.snapshot` does **not** match the current profile any
-  more; importing it fails with `evidence_integrity_mismatch`
-  (`profile_mismatch`), which is harmless (open without it) but means the
-  snapshot's cached answers are not reachable from a differently-configured
-  server.
-- the session's own log is `dev/data/rea/session/server.log`; state is
-  `session/state.json`, requests `session/req/`, answers `session/res/`.
-
-**Measured 2026-11-15 (later), warm session:** `analyze_function` on
-`0x1421551E0` answered in **0.64 s** with full Evidence (`ev_2b3e24…`, 106 KB,
-sha256-matched), after the one 48-minute analysis. Two limits worth knowing:
-
-- the tool names are REA's own - `analyze_function`, `procedure_pseudo_code`,
-  `read_function_instructions`, `binary_overview` - not `function`/`decompile`;
-  `python dev/rea_session.py call __tools_list__ '{}'` prints all 186.
-- **a body with no `.pdata` entry does not exist for REA either**: asking for
-  `0x1417ADE10` returns `No procedure exists at the requested address`. REA's
-  `complete-inclusive-ranges-v1` is bounded by the client's own unwind table,
-  which is exactly the bound the working project has - so a no-`.pdata` blob
-  is confirmable by neither instrument, and the earlier hope that REA would
-  close that gap is closed as a negative.
-
+**Measured 2026-11-15, warm session:** `analyze_function` on `0x1421551E0`
+answered in **0.64 s** with full Evidence (`ev_2b3e24...`, 106 KB,
+sha256-matched). Two limits: the tool names are REA's own (`analyze_function`,
+`procedure_pseudo_code`, `read_function_instructions`, `binary_overview`), not
+`function`/`decompile` — `python dev/rea_session.py call __tools_list__ '{}'`
+prints all 186; and **a body with no `.pdata` entry does not exist for REA
+either** — `0x1417ADE10` returns `No procedure exists at the requested address`.
+`complete-inclusive-ranges-v1` is bounded by the client's own unwind table, the
+same bound the working project has, so a no-`.pdata` blob is confirmable by
+neither instrument: that gap is closed as a negative.
 
 Canonical scripts are tracked in [`ghidra/`](ghidra/) and deployed to
 `C:/Users/Happy/ghidra_scripts/` (Ghidra only loads scripts from there):
@@ -804,28 +682,23 @@ Canonical scripts are tracked in [`ghidra/`](ghidra/) and deployed to
 | `DisassemblePdataFunctions.java` | fill the real `.pdata` bodies after a `-noanalysis` clean import |
 | `ExportAnnotations.java`, `ApplyAnnotations.java` | move annotations from the pre-clean project to the clean one |
 | `CreateMissingNames.java`, `CheckNames.java` | create the no-`.pdata` leaf names, then verify the CSV landed |
-| `ImportStructs.java` | apply `docs/struct-layouts.csv` to the program |
+| `ImportStructs.java` | apply [`struct-layouts.csv`](struct-layouts.csv) to the program |
 | `ConfigureQualityAnalysis.java` | reference/data/string analysis without function-start or body-repair heuristics |
 
-The recovery scripts (`BodySnapshot.java`, `ChainConflicts.java`,
-`FixFragmentedPdataFunctions.java`, `FixOuterBodies.java`, `FixOverlapNeighbours.java`,
-`MergeChainBodies.java`, `RecoverPdataFunctions.java`,
-`RecoverPointerFunctions.java`, `RecoverRealPdataFunctions.java`,
-`PdataRepairList.java`, `RecoveryAudit.java`, `ResizePdataFunction.java`,
-`DumpFunctionRanges.java`, `ProbeFlow.java`, `ClearFalseNoReturn.java`,
-`NoReturnImpact.java`, `NoReturnList.java`, `NoReturnProof.java`,
-`DisableNoisyAnalyzers.java`, `ImageAudit.java`, `ImageWorklist.java`,
-`DecompScope.java`, `ApplyMoverLabels.java`, `RenameProgram.java`) are the
-`.pdata`/`.text` repair pipeline described in
+The `.pdata`/`.text` repair pipeline of
 [`ghidra-image-audit.md`](ghidra-image-audit.md) and
-[`ghidra-migration.md`](ghidra-migration.md); each is named for the single
-repair it performs.
-
-Example:
+[`ghidra-migration.md`](ghidra-migration.md) is one script per repair:
+`BodySnapshot`, `ChainConflicts`, `FixFragmentedPdataFunctions`,
+`FixOuterBodies`, `FixOverlapNeighbours`, `MergeChainBodies`,
+`RecoverPdataFunctions`, `RecoverPointerFunctions`, `RecoverRealPdataFunctions`,
+`PdataRepairList`, `RecoveryAudit`, `ResizePdataFunction`, `DumpFunctionRanges`,
+`ProbeFlow`, `ClearFalseNoReturn`, `NoReturnImpact`, `NoReturnList`,
+`NoReturnProof`, `DisableNoisyAnalyzers`, `ImageAudit`, `ImageWorklist`,
+`DecompScope`, `ApplyMoverLabels`, `RenameProgram`.
 
 ```text
-analyzeHeadless.bat E:\overwatch-client-rs\dev\ghidra_run\owmod_clean Overwatch.exe \
-  -noanalysis -scriptPath C:\Users\Happy\ghidra_scripts \
+analyzeHeadless.bat E:/overwatch-client-rs/dev/ghidra_run/owmod_clean Overwatch.exe \
+  -noanalysis -scriptPath C:/Users/Happy/ghidra_scripts \
   -postScript McpDecompile.java E:/overwatch-client-rs/dev/data/corpus/args.txt E:/overwatch-client-rs/dev/data/corpus/out.c
 ```
 
@@ -837,7 +710,7 @@ analyzeHeadless.bat E:\overwatch-client-rs\dev\ghidra_run\owmod_clean Overwatch.
    parked.
 2. A tool that is a superset of another is deleted, and the surviving one's
    header says what it replaced.
-3. Every tool's header says what question it answers, in one line. That line
-   is the table entry: edit the header and run `python dev/make_index.py`.
+3. Every tool's header says what question it answers, in one line. That line is
+   the table entry: edit the header and run `python dev/make_index.py`.
 4. Outputs larger than about 1 MB go outside the repo.
 5. The tools must run from the repository root (`python dev/<tool>.py`).
