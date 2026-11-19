@@ -364,7 +364,6 @@ citations and 13 of `ow-casc`'s).
 <!-- dev-tools:begin -->
 | tool | what it answers |
 |---|---|
-| `dev/anim_chain_args.py` | Collect the animation-chain function list (main module) for headless. |
 | `dev/audit_image.py` | Audit the ground-truth image's function bookkeeping: `.pdata` facts, bridge counts and the name table. |
 | `dev/brush_mesh_oracle.py` | Oracle for stage 1 of the brush tree -> mesh conversion. |
 | `dev/brush_vertex_oracle.py` | Oracle for the brush's vertex decode, and a probe of the brush builder. |
@@ -372,39 +371,25 @@ citations and 13 of `ow-casc`'s).
 | `dev/callers.py` | Find every static reference to a set of addresses, and name the function it sits in. |
 | `dev/chain_placement.py` | Where do `UNW_FLAG_CHAININFO` fragments live, and how far from their parent? |
 | `dev/chunk11_probe.py` | Read windows of a chunk asset through `ow-tank-look --hex` and decode them. |
-| `dev/clip_dump.py` | Look at a clip section as bytes, in every cheap reading at once. |
 | `dev/clip_fp.py` | Byte-level orientation probes for the first-person clip family 0x00020400. |
 | `dev/clip_fp_lanes.py` | Column-consistency scanner over the FP-family clip value area. |
-| `dev/clip_kinds.py` | Census record kinds across extracted type-0x006 animation clips. |
 | `dev/clip_lab.py` | Analysis workbench for the animation clip chunk (asset type 0x006). |
-| `dev/clip_layout.py` | Map a clip's reference graph and solve for the element size of each block. |
-| `dev/clip_structure.py` | Dump the entire file structure to find pose data. |
 | `dev/cluster.py` | Pick and screen a cluster for §9: leaves first, then the head. |
 | `dev/codec_scan.py` | Enumerate the client's out-of-line 64-bit obfuscation primitives. |
 | `dev/corpus.py` | Build and query a standing corpus for the current image. |
 | `dev/crate_coverage.py` | Which client functions does a crate implement, and in what state. |
 | `dev/deviation_check.py` | Check that the legacy deviations and the code agree. |
 | `dev/disp_scan.py` | Every instruction in `.text` whose memory operand has a given displacement. |
-| `dev/eng_build.py` | Build the engine-slot table by walking the disassembly block by block. |
-| `dev/eng_bytescan.py` | Byte-level scan of ConstructEngineSubsystems for 64-bit stores with a |
 | `dev/eng_class_profile.py` | Profile every subsystem class: its constructor and its vtables. |
-| `dev/eng_csv.py` | Produce the engine-slot table from the linear-sweep disassembly. |
 | `dev/eng_csv2.py` | Emit dev/engine_subsystems.csv from dev/eng_tab.json plus tail/attach facts. |
 | `dev/eng_dump.py` | Linear-sweep disassemble a VA range of the offline image, skipping bad bytes. |
-| `dev/eng_filter.py` | Filtered view of the engine dump: keep only decision-relevant instructions. |
 | `dev/eng_gen_classes.py` | Write `crates/ow-engine/src/classes.rs` from the constructor/vtable profile. |
 | `dev/eng_gen_subsystems.py` | Generate `crates/ow-engine/src/subsystems.rs` from the verified census. |
-| `dev/eng_rip.py` | Resolve every rip-relative memory operand in the engine dump and report |
 | `dev/eng_tab.py` | Per-block reconstruction of ConstructEngineSubsystems (0x140554220). |
-| `dev/eng_table.py` | Reconstruct the engine-slot table of ConstructEngineSubsystems (0x140554220). |
 | `dev/eng_verify_schedule.py` | Re-derive ConstructEngineSubsystems' schedule from the instruction stream. |
-| `dev/eng_win.py` | Print raw disassembly windows (multiple ranges) from the engine dump. |
-| `dev/engine_ref_scan.py` | Find every RIP-relative reference to one or more data addresses in .text. |
 | `dev/engine_slot_consumers.py` | Which functions consume which `[engine + slot]`, and what they do with it. |
 | `dev/field_index.py` | Field-access index over the complete client image. |
-| `dev/find_anim_decoder.py` | Find code that reads the animation clip header, by the loads it must make. |
 | `dev/find_field_writes.py` | Find the code that reads or writes one struct-field offset. |
-| `dev/find_tables.py` | Find large arrays of code pointers (jump/dispatch tables) in the module image. |
 | `dev/fn.py` | Find and read the client's functions in the current image. |
 | `dev/fn_extent.py` | Recover a function's TRUE extent when the image stores it as `.pdata` fragments. |
 | `dev/fp_table.py` | Decode the client's config-var name table and read each var's default value. |
@@ -413,16 +398,8 @@ citations and 13 of `ow-casc`'s).
 | `dev/gh_apply_names.py` | Name the client's functions in the Ghidra project, and carry the written findings with them. |
 | `dev/gh_apply_types.py` | Apply the understood struct layouts and function prototypes to the Ghidra program. |
 | `dev/gh_decompile.py` | Decompile one client function by address and write it under dev/decompiles. |
-| `dev/gjk_closest_diff.py` | Differential probe: the closest-point GJK, client vs `ow-sim`. |
 | `dev/gjk_simplex_diff.py` | Differential probe: the closest-point sub-simplex bodies, client vs `ow-sim`. |
-| `dev/gjk_simplex_probe.py` | Oracle probe for the closest-point sub-simplex routines. |
-| `dev/gjk_trace.py` | Trace the type-3 triangle test's closest-point GJK over the diff corpus. |
-| `dev/gjk_trace_one.py` | Trace the client's closest-point GJK one descriptor at a time. |
 | `dev/imm_scan.py` | Scan warm .text pages for 4/8-byte little-endian immediate constants. |
-| `dev/ks_hash_test.py` | Test hash-based keystream constructions against the known page stream. |
-| `dev/ks_key_test.py` | Test candidate keys/counters against the known page keystream. |
-| `dev/ks_linear.py` | Berlekamp-Massey linear-complexity test on the page keystream. |
-| `dev/loader_imports.py` | (no header) |
 | `dev/make_index.py` | Build the tool tables in docs/tools.md from the tools' own headers. |
 | `dev/mesh_support_diff.py` | Differential probe: the type-3 support-point walk, client vs `ow-sim`. |
 | `dev/model_class_search.py` | Search the reference STU class definitions for a class whose declared field |
@@ -435,29 +412,17 @@ citations and 13 of `ow-casc`'s).
 | `dev/pool_scan.py` | Verified store/load census for the Domino world's pool-table fields. |
 | `dev/probe_candidate_evaluator.py` | Run the fan's candidate evaluator `0x1420328c0` offline with a built world. |
 | `dev/probe_cellbytes.py` | Diagnostic: settle MapChunkCellBytesFixup's array/record indirection. |
-| `dev/probe_evaluator.py` | Trace one call of an obfuscated function, to map its executed blocks. |
 | `dev/probe_node_types.py` | Recover the node-type registry table from the image. |
-| `dev/probe_policy_blocks.py` | Recover a function's block graph from the image bytes, and tell a computed |
 | `dev/queue.py` | The work queue and the progress number, by tier (`docs/provenance.md`). |
 | `dev/rd.py` | Disassemble or hex-dump a virtual-address range of the local image. |
-| `dev/rdc.py` | Disassemble a VA range, resolving RIP-relative operands to their float quads. |
 | `dev/rea_session.py` | A persistent REA session, so a 65 MB image is analysed once, not per question. |
 | `dev/reach.py` | Which client functions a unit's differential actually executes. |
 | `dev/read.py` | One command that prepares a reading session: the evidence pack for a function. |
-| `dev/remove_fns.py` | Remove a named set of functions from Rust files. |
 | `dev/rip_refs.py` | Find RIP-relative references (lea/mov/cmp, any opcode) to a set of addresses. |
-| `dev/slot_call_backscan.py` | Count every register-indirect dispatch that consumes a vtable slot value. |
-| `dev/slot_reg_scan.py` | Find vtable-slot dispatches that go through a **register**, not a memory operand. |
-| `dev/static_field_scan.py` | Where the client's own code compares an STU field hash or class hash. |
-| `dev/static_mesh_consumers.py` | Who builds a Domino shape, and does the builder read a stored mesh? |
-| `dev/static_model_schema.py` | Decode a class's field table from its field-table installer function. |
-| `dev/static_rva_tables.py` | The image-base-relative 4-byte RVA dispatch tables, and what they select. |
-| `dev/static_slots.py` | What a set of client functions read and call, by displacement. |
 | `dev/strscan.py` | Decode the image's XOR-obfuscated strings, and search them by regex. |
 | `dev/tex_oracle.py` | Cross-check our texture decoders against an independent implementation. |
 | `dev/throughput.py` | How much verified behaviour one unit buys, and what it costs per function. |
 | `dev/vtable_census.py` | The vtable census: every run of code pointers in `.rdata`/`.data`, as a table. |
-| `dev/vtable_dispatch_probe.py` | Can the oracle execute a virtual dispatch? |
 | `dev/xref_rva.py` | Scan a session image for code references to given rvas. |
 <!-- dev-tools:end -->
 

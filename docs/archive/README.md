@@ -17,10 +17,10 @@ any file is in this repository's history:
 
 ## Milestone logs
 
-| file | covers |
-|---|---|
-| [`modlog-2026-10.md`](modlog-2026-10.md) | 2026-10-26 .. 2026-10-31: renderer D1–D5, CASC/CDN/BLTE, textures, bundles, the engine base constructor |
-| [`modlog-2026-11.md`](modlog-2026-11.md) | 2026-11-01 .. 2026-11-19: collision, the fan, brush ingest, engine subsystems, Ghidra repair, CASC leaves, the jump law |
+The two milestone logs (`modlog-2026-10.md`, `modlog-2026-11.md`) were removed
+on 2026-11-22: every conclusion they held is recorded in the `formats/` pages,
+and the full text survives in this repository's history
+(`git log -p -- docs/archive/modlog-2026-11.md`).
 
 ## Rotated status and queue records
 

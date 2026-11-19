@@ -266,7 +266,7 @@ def global_accesses(
     """Rip-relative global references, split into read / write / addr.
 
     A function that *writes* a zero-fill global is that global's writer - the
-    answer the AGENTS note sends you looking for when a read returns zeros.
+    one to look for when a read returns zeros.
     `addr` is a `lea`: the address is taken and passed on, not dereferenced.
     """
     from capstone import CS_ARCH_X86, CS_MODE_64, Cs

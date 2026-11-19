@@ -60,6 +60,14 @@ offline page by page and checked against the warm build before the install's
 plaintext `.pdata` and PE headers were grafted back (`docs/ghidra-migration.md`,
 `dev/offline_page_recover.py`).
 
+How the keystream was ruled out before the loader pad was found: the page
+keystream measures strong (Berlekamp-Massey complexity ~ n/2, so no
+LFSR/xorshift family), and neither the install's own keys from `.build.info`
+(build, keyring, CDN) under the standard cipher/counter layouts nor any
+hash-based construction reproduces the first bytes of any page's stream. The
+pad that does is the static 16 KiB cycle in the plaintext loader — see the
+header of `dev/offline_page_recover.py`.
+
 - **All ten blocks hash-identical** to `module_offline.bin` (the audit prints
   per-block SHA-256; `dev/audit_image.py` prints the file-level one).
 - **`.pdata` is intact**: 201,246 entries, 0 with an unreadable unwind record, 0

@@ -45,7 +45,7 @@ ledger is [`not-1-to-1.md`](not-1-to-1.md).
 | 23 | Replay | B | `phl`/`prp` container and the verified prefix read; the frame payload is not decoded | `formats/replay.md` |
 | 24 | Content surfaces | B | unlocks, skin themes, loot boxes and voice conversations; the catalog (`0x063`) parses zero of its twenty installed assets | `formats/content.md` |
 | 25 | Renderer | C | D3D11 is the production path: device, swap chain, frame order, the 64-opcode replay and the D1–D5 handlers are implemented; the pass list, draw list and pipeline selection are **open** | `formats/renderer.md`, `crates/ow-render/` |
-| 26 | Engine object | C | the `0x470` object at `[0x143b7f410]`: creation step, both constructors (every field offset and value), the interface registry and the 65-slot subsystem schedule read and modelled | `formats/engine.md`, `dev/engine_classes.md`, `crates/ow-engine/` |
+| 26 | Engine object | C | the `0x470` object at `[0x143b7f410]`: creation step, both constructors (every field offset and value), the interface registry and the 65-slot subsystem schedule read and modelled | `formats/engine.md`, `crates/ow-engine/` |
 | 28 | Effects | B | `EFCT` root, the 0x34-entry kind table and the builder prologue read; the runtime record and the array consumers are **open** | `formats/effects.md` |
 | 29 | Frontend pipeline | — | the UI is an embedded CEF browser, read as a boundary (bridge, 50-type router, server-supplied content) plus the native map-load tail; the hero pick and its application to a player are **open** | `formats/frontend-pipeline.md` |
 

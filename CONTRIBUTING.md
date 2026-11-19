@@ -55,7 +55,6 @@ per-system state, and this file is the loop a session runs.
 
 ## Files every change keeps updated
 
-- `docs/archive/modlog-YYYY-MM.md` — one short entry per milestone, not a diary.
 - `docs/open-questions.md` — close or re-point entries your change settles.
 - `docs/formats/<system>.md` — the findings, addresses and evidence class.
 - `docs/tools.md` — the one tool list; its generated tables come from the
