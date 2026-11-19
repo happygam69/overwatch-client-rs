@@ -1,7 +1,7 @@
 """Which functions consume which `[engine + slot]`, and what they do with it.
 
 Phase A finds every RIP-relative reference to the engine global `0x143b7f410`
-(the same sliding-`disp32` technique as `dev/engine_ref_scan.py`, vectorised
+(the same sliding-`disp32` window scan `dev/rip_refs.py` uses, vectorised
 with numpy), and the `.pdata` function that contains it.
 
 Phase B disassembles each such function's whole body and follows three

@@ -21,9 +21,8 @@ What this proves and what it does not:
   only if the client hits and `ow-sim` misses while the walk's counters agree,
   which is what a regression in the solver would look like.
 
-The solver's own body is differenced separately, on captured and seeded
-descriptors, by `dev/gjk_closest_diff.py`; its three-vertex sub-solve by
-`dev/gjk_simplex_diff.py`.
+The solver's own body is differenced by the harness unit `fn/ClosestPointGjk`;
+its three-vertex sub-solve by `dev/gjk_simplex_diff.py`.
 
 The oracle dereferences the block's support pointer as a raw arena address and
 the probe resolves the same array against the element pointee, so the two sides
