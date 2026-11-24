@@ -8,7 +8,7 @@
   "entry": "chunk_guid",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "map",
@@ -38,7 +38,7 @@
     "seed": 4241
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/mapguid.rs, built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the chunk_guid entry. The ledger binds the verdict to mapguid.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/mapguid.rs, built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the chunk_guid entry. The ledger binds the verdict to mapguid.rs + the probe source + the git revision.",
     "Oracle is MapChunkGuid at exe 0x141b32e20 (v2b 0x7ff7c6852e20). It returns u64 in RAX; arguments are uint map (ECX) and int slot (EDX); there is no output pointer and no loop.",
     "The function reads the kind qword at +8 of the stride-0x20 table entry at exe 0x1439aa320 (v2b 0x7ff7c86ca320). Its 64-bit left shift by 32 discards the kind high 32 bits; the map argument is a uint, so only its low 32 bits are used. The shipped chunk_guid takes that kind and performs the same shift/OR.",
     "The probe reads the same table slot from the pointee and calls ow_tank::mapguid::chunk_guid(map, kind). The state block places the fixture table at the table image address, so the oracle reads the fixture bytes; the pointer argument carries the identical bytes to the probe.",

@@ -8,7 +8,7 @@
  "entry": "dynamic_index_normalize",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "returns": "void",
  "argFactory": "dynamic_index_normalize_fixture",

@@ -252,7 +252,7 @@ truncated payloads and counts past the payload are refused; **install** — `0x0
 chunk opens at 8,792,256 bytes and is refused by the collision reader. The measurements come from `dev/chunk11_probe.py`, which asks `cargo run -p ow-tank --bin look -- --hex` for the
 windows it needs and never copies the 21.8 MB asset.
 
-Not a harness unit: the differential harness drives a function through `crates/ow-tank/src/bin/verify_probe.rs` and a fixture generator under `dev/verify_harness/`. The fixup's exactness is
+Not a harness unit: the differential harness drives a function through `crates/ow-tank/src/bin/tank_probe.rs` and a fixture generator under `dev/verify_harness/`. The fixup's exactness is
 therefore proven by the synthetic edge cases plus the real payload, not by an oracle call. **Not tested** against the shipped bytes of `0x142e492a0`.
 
 ## 6. What is open

@@ -6,7 +6,7 @@
   "entry": "texture_descriptor",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     { "name": "out", "kind": "ptr", "ptr_len": 16 },
     { "name": "header", "kind": "ptr", "ptr_len": 32 }
@@ -25,7 +25,7 @@
     "seed": 4248
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/texture.rs, built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the texture_descriptor entry.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/texture.rs, built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the texture_descriptor entry.",
     "Oracle is FUN_142e2d900 at exe 0x142e2d900 (v2b 0x7ff7c7b4d900): object * (object *out, ushort *header). It reads the 0x20-byte header at +0..+0x13 and assembles the descriptor qword at out+0 and the flags dword at out+8. The probe parses the same header with the shipped TextureHeader::parse and writes descriptor() and object_flags() into the same 16-byte out.",
     "The fixture keeps every header inside the loader's accepted set (format <= 0x71, mip <= 0x10, width/height nonzero, payload_count < 5, base_mips <= mip_count) because the probe calls the shipped parse, which applies the same checks in the same order.",
     "state: 0x20 bytes at exe 0x1442a36d0 (v2b 0x7ff7c8fc36d0) covers the builder's process counters DAT_1442a36d8/e0/e8. The fixture pins total_size to 0, so DAT_1442a36d8 += total_size is a no-op; param_1[10] is set to 0 before the other two adds. The state channel therefore proves the builder's global writes stay within the declared counters and change nothing.",

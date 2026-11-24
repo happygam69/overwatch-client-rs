@@ -8,7 +8,7 @@
   "entry": "dynamic_index_hash",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-casc",
-  "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
   "suite": "casc",
   "args": [
     { "name": "data", "kind": "ptr", "ptr_len": 96 },
@@ -46,7 +46,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/index.rs, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the dynamic_index_hash entry. The ledger binds the verdict to index.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/index.rs, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the dynamic_index_hash entry. The ledger binds the verdict to index.rs + the probe source + the git revision.",
     "Oracle is DynamicIndexHash at exe 0x142512c60. Signature: (const uint8 *data, size_t len, uint32 *state0, uint32 *state1); the two state words are in/out and the function returns nothing. The same function checks the index file header hash and the rolling hash over the 18-byte entry block.",
     "The shipped implementation is ow_casc::index::hash_index, made public so the probe calls the real function; parse_bucket_file hashes the file header and every entry through it. Its unit tests pin the 0300000159.idx file header (0xc52f303d) and the first two entry rolling states, and all sixteen .idx files of the reference install agree.",
     "The client has three loop paths chosen by the data pointer's low two bits (16-bit aligned, odd, otherwise 16-bit). The fixture pins the arena offset so all three paths run; the three paths produce the same state, which is itself part of the contract.",

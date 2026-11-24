@@ -215,8 +215,9 @@ class Unit:
     arg_factory: Optional[str] = None
     # Candidate loader: "c" compiles the decompile (tier 1); "rust" runs
     # rust_probe.rs through the subprocess protocol (tier 2, legacy);
-    # "cargo" builds crates/<crate>/src/bin/verify_probe.rs and runs the real
-    # crate functions (tier 2, shipped path). `candidate_crate` and
+    # "cargo" builds crates/<crate>/src/bin/<crate's probe>.rs (verify_probe
+    # for ow-sim, casc_probe for ow-casc, tank_probe for ow-tank) and runs
+    # the real crate functions (tier 2, shipped path). `candidate_crate` and
     # `candidate_probe` select that crate/probe (default ow-sim).
     candidate_loader: str = "c"
     candidate_crate: str = ""

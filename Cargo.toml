@@ -17,7 +17,6 @@ edition = "2021"
 rust-version = "1.83"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/happygam69/overwatch-client-rs"
-description = "Clean-room Rust reimplementation of the Overwatch client, verified against your own install"
 
 [workspace.lints.clippy]
 # The readers mirror the shapes the client itself uses: wide argument lists,
@@ -29,10 +28,10 @@ type_complexity = "allow"
 needless_range_loop = "allow"
 
 [workspace.dependencies]
+# Only the crates another crate actually links are declared here: the three
+# leaves with no dependants (ow-engine, ow-scene, ow-render) are workspace
+# members but not workspace dependencies.
 ow-casc = { path = "crates/ow-casc" }
-ow-engine = { path = "crates/ow-engine" }
-ow-scene = { path = "crates/ow-scene" }
-ow-render = { path = "crates/ow-render" }
 ow-sim = { path = "crates/ow-sim" }
 ow-stu = { path = "crates/ow-stu" }
 ow-tank = { path = "crates/ow-tank" }

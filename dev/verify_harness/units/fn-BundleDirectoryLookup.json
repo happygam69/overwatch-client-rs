@@ -8,7 +8,7 @@
   "entry": "bundle_directory_lookup",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "directory",
@@ -61,7 +61,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/bundle.rs, built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the bundle_directory_lookup entry. The ledger binds the verdict to bundle.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/bundle.rs, built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the bundle_directory_lookup entry. The ledger binds the verdict to bundle.rs + the probe source + the git revision.",
     "Oracle is BundleDirectoryLookup at exe 0x141fd5160 (v2b 0x7ff7c6cf5160). Signature: (directory*, u64* out, u64 GUID). RCX is the directory object and is always the fixed global DAT_1441b3b88 (all five callers pass it); RDX is the out slot and R8 the target GUID. Returns param_2 (the out pointer), never an out-of-band value; the handle is *out. R9 is dead and carries the fixture's structure pool.",
     "State: the directory object and every structure it names live in one declared state region at the directory's real image address (exe 0x1441b3b88, v2b 0x7ff7c8ed3b88). That is required, not a convenience: the function loads the type-entry array twice, once through param_1+0x18 and once through the fixed qword at 0x1441b3ba0 (the same address), so the object must be at the global for the two loads to name one array. The fixture writes the object, the pool and the out slot into that region through guest pointer arguments; the oracle rebases the pool's relative pointer slots and the probe performs the same rebase into its own copy. Every read the oracle makes is inside the declared state (no allowedImageReads entries).",
     "Layout read from the client: directory +0x18 type-entry array, +0x20 type count (i32); type entry 0x20 bytes (+0 i32 type key, +8 type block, +0x10 handle array); type block +0 group array, +0x0c u16 group count (the +8 stride and +0x0e type id are not read); group 0x28 bytes (+0 listed array, +8 sorted GUID array, +0x10 u16 index array, +0x18 bundle GUID, +0x20 i32 sorted count, +0x24 i16 listed count). A hit's index array value is a listed-array position; adding the preceding groups' listed counts gives the row in the type's handle array.",

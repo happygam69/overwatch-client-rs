@@ -8,7 +8,7 @@
  "entry": "parse_bool_string",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "returns": "u8",
  "argFactory": "parse_bool_string_fixture",
@@ -56,7 +56,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/install.rs::parse_bool_string (now the body of parse_bool, which the .build.info row reader calls), built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the parse_bool_string entry.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/install.rs::parse_bool_string (now the body of parse_bool, which the .build.info row reader calls), built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the parse_bool_string entry.",
   "FRAME: this is the harness's first exe-frame unit (`address.exe` + `base: 0x140000000`). The function loads its 16 spelling pointers from two tables in .rdata (0x143472f10 and 0x143472f50), and those table entries are absolute link-time addresses. Run in the v2b frame the first dereference faults at 0x143070584 (the exe address of the spelling \"1\"); with the image at its own base both the RIP-relative table load and the baked pointer resolve.",
   "Oracle is ParseBoolString at exe 0x1424d8800, extent 0x1424d8800..0x1424d8916 (0x116 = 278 bytes through the ret), which is the declared coverageWindow. Signature: (const char *text, size_t len, u8 *flag) -> u8.",
   "The client's read: fold a byte with `LEA EAX,[RCX-0x41] / CMP EAX,0x19 / LEA EDX,[RCX+0x20] / CMOVA` (A..Z to lowercase, nothing else); walk the caller's (text,len) against each spelling in order, ending a walk on a difference, on the spelling's NUL (both sides then hold NUL), or on the caller's length running out; the true table is 8 entries at 0x143472f10 (`1 on enable enabled yes y true t`) and the false table 8 at 0x143472f50 (`0 off disable disabled no n false f`). A match writes 1 (true table) or 0 (false table) to the flag and returns 1; when all 16 fail it returns 0 and never writes the flag.",

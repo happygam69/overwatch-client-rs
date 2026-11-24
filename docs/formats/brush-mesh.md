@@ -544,7 +544,7 @@ rule is **not tested** — nothing builds a `C`.
 5. **A `dev/verify_harness` unit for either stage.** Both differentials are the
    emulator probe (the stages allocate through the image's allocator hook, so the
    probe installs the stub at `0x1442a0158`). A cargo unit needs an entry in
-   `crates/ow-tank/src/bin/verify_probe.rs`.
+   `crates/ow-tank/src/bin/tank_probe.rs`.
 
 ## Addresses from the older derivation
 

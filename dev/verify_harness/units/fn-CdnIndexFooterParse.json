@@ -8,7 +8,7 @@
  "entry": "cdn_index_footer_parse",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "args": [
   {
@@ -46,7 +46,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/container.rs, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the cdn_index_footer_parse entry. The ledger binds the verdict to container.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/container.rs, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the cdn_index_footer_parse entry. The ledger binds the verdict to container.rs + the probe source + the git revision.",
   "Oracle is FUN_1424d9af0 at exe 0x1424d9af0. Signature: (void *buffer, uint32 buffer_len, uint32 file_len, uint8 out[0x30]). The client reads the footer at buffer + buffer_len - 20; the probe passes the footer at the end of a 64-byte arena buffer and the same len field, so the address is the same. The function writes only AL: on success it does `XOR AL,AL` after leaving the total length in EAX, so RAX is `file_len & ~0xff`, not 0; on a reject AL=8 and RAX's upper bits hold whatever the last compare left. Callers test AL only, so the unit declares `returns: u8`: the runner masks both sides to the low byte (the harness's new `u8` return kind) and compares the status exactly, while the memory channel compares the footer copy and every derived field.",
   "Output layout, verified against the function bytes: out[0..0x14] is the footer copy; out[0x14]=pageSize=footer[3]<<10; out[0x18]=entrySize=footer[4]+footer[5]+footer[6]; out[0x1c]=pageSize/entrySize; out[0x20]=(elementCount-1+entriesPerPage)/entriesPerPage; out[0x24]=pageCount*keyBytes; out[0x28]=pageCount*checksumSize. All derived fields are host-order dwords and all arithmetic is 32-bit wrapping.",
   "The memory channel carries every accept/reject that is caller-visible: a bad footer hash leaves out[0xc..0x14] zeroed; a version, checksum-size, zero-page, zero-entry or zero-entries-per-page reject leaves all derived fields untouched at the fixture's 0xA5 fill; an accepted geometry writes the six dwords. Both buffers are compared, so an unintended input write is caught too.",

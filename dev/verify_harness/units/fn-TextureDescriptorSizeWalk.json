@@ -6,7 +6,7 @@
   "entry": "texture_descriptor_size_walk",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     { "name": "object", "kind": "ptr", "ptr_len": 104 },
     { "name": "bias", "kind": "u64" }
@@ -25,7 +25,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/texture.rs, built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the texture_descriptor_size_walk entry.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/texture.rs, built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the texture_descriptor_size_walk entry.",
     "Oracle is FUN_142e2dbb0 at exe 0x142e2dbb0 (v2b 0x7ff7c7b4dbb0): uint (object *descriptor, int bias). It reads the descriptor u64 at +0, the flags dword at +8 (only bit 2, volume) and the stored format byte at +0x60, shifts width/height/(volume depth) by bias & 31, clamps each at 1, passes `mip - bias` with 32-bit wrap to the size walk 0x142e37070, and returns the low 32 bits.",
     "The probe extracts those same three fields and calls the new shipped descriptor_size_walk, which is the wrapper's composition over the already-verified size_walk.",
     "allowedImageReads are the two read-only switch dispatch blocks: 0x7ff7c7b57164-0x7ff7c7b57189 (exe 0x142e37164-0x142e37189, the size walk's dword jump offsets and byte case table) and 0x7ff7c7b573d0-0x7ff7c7b57491 (exe 0x142e373d0-0x142e37491, the format switch's). They are compiler dispatch data, not game globals.",

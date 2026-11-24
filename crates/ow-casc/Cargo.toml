@@ -11,10 +11,11 @@ description = "Read-only access to an Overwatch CASC installation"
 [dependencies]
 flate2.workspace = true
 
-# A throwaway diagnostic driven by the verify harness, not API: it would clash
-# with the same-named bin in `ow-sim` and `ow-tank` when documenting.
+# A throwaway diagnostic driven by the verify harness, not API. Its own bin
+# name (not `verify_probe`) keeps the three crates' probes from colliding in
+# one target directory when documenting.
 [[bin]]
-name = "verify_probe"
-path = "src/bin/verify_probe.rs"
+name = "casc_probe"
+path = "src/bin/casc_probe.rs"
 doc = false
 

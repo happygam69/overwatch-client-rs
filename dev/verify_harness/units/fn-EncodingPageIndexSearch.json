@@ -8,7 +8,7 @@
   "entry": "encoding_page_index_search",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-casc",
-  "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
   "suite": "casc",
   "args": [
     { "name": "index", "kind": "ptr", "ptr_len": 64 },
@@ -29,7 +29,7 @@
     "allowedImageReads": []
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/encoding.rs::page_index_search, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the encoding_page_index_search entry. The ledger binds the verdict to encoding.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/encoding.rs::page_index_search, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the encoding_page_index_search entry. The ledger binds the verdict to encoding.rs + the probe source + the git revision.",
     "Oracle is EncodingPageIndexSearch at exe 0x142498880, 146 bytes (0x142498880..0x142498912). Signature: (index*, u32 pages, u8 width, key*, u8 key_len). The fifth argument (key_len) is a stack argument: the client reads it as a byte at the caller's [rsp+0x28]. The oracle writes stack arguments there, and fn/ApplyMoverSettings, fn/BuildBvh, fn/ShapeWorldTransform, fn/MrnmHandler and fn/MoverStateVector already rely on that. coverageWindow is the whole 146-byte extent, so the sweep sees exactly this function's branches.",
     "The client's arithmetic, in order: an entry stride of `width + 0x10`; `mid = ((hi - lo) >> 1) + lo` in 32-bit unsigned; `memcmp(key, index + mid * stride, key_len)` with the product taken in 32 bits; an equal result returns `mid`; a positive result sets `lo = mid + 1`; a negative one sets `hi = mid`; the loop runs while `lo < hi`; the miss is `lo - 1` in 32-bit wrapping arithmetic. The return is zero-extended (the client writes the answer with a 32-bit LEA/MOV), which is why the unit declares u64: a 0xFFFFFFFF miss is compared exactly, not masked.",
     "Compared channels are the return and both input buffers. The search writes nothing, so the index and key buffers are the 'no unintended write' guard: a candidate that stored into either is a divergence.",

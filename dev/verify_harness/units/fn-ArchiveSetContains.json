@@ -8,7 +8,7 @@
  "entry": "archive_set_contains",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "returns": "u8",
  "argFactory": "archive_set_contains_fixture",
@@ -45,7 +45,7 @@
   }
  ],
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/pagecache.rs::archive_set_contains, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the archive_set_contains entry. The ledger binds the verdict to pagecache.rs + the probe source + the git revision. The function is a pure, callee-free leaf: it reads the reader's open-archive set and writes nothing, so the shipped cache and the install path can call it directly.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/pagecache.rs::archive_set_contains, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the archive_set_contains entry. The ledger binds the verdict to pagecache.rs + the probe source + the git revision. The function is a pure, callee-free leaf: it reads the reader's open-archive set and writes nothing, so the shipped cache and the install path can call it directly.",
   "Oracle is ArchiveSetContains at exe 0x1424fcc80, extent 0x1424fcc80..0x1424fcd16 (150 bytes through the second ret at 0x1424fcd15; there is no .pdata entry, so the coverageWindow is the measured body), v2b 0x7ff7c721cc80 = 0x7ff7c4d20000 + (0x1424fcc80 - 0x140000000). Signature: (reader /*RCX*/, archive_number /*EDX*/) -> bool (AL). The two call sites (0x1424fc404..0x1424fc409 in ContainerReaderInit's open path and 0x1424fcda1..0x1424fcda6 in DynamicContainerReadPage) both do `mov edx, ebx; mov rcx, rdi; call 0x1424fcc80`, so the reader is the container reader object and the archive number is the u32 being opened/read.",
   "The read, instruction for instruction: the set pointer at reader+0x238 (0x1424fcc80, null -> 0 at 0x1424fcc8d/0x1424fcd13); the heads array at set+0 (0x1424fcc93, null -> 0 at 0x1424fccc6); the splitmix64 finalizer h ^= h>>33; h *= 0xff51afd7ed558ccd; h ^= h>>33; h *= 0xc4ceb9fe1a85ec53 over the zero-extended archive number (0x1424fcca0..0x1424fccc2); the bucket index ((h>>33) ^ (u32)h) & (bucket_count-1) with bucket_count the u32 at set+0x20 (0x1424fccd6..0x1424fcce8); the head entry heads[index] (0x1424fcceb, -1 -> 0 at 0x1424fccf2); the key compare keys[entry] == archive_number (0x1424fccfa, a match -> 1 at 0x1424fcd0c); and the next entry next[entry] (0x1424fcd04, -1 -> 0 at 0x1424fcd0a, else loop at 0x1424fccf8). The set object is the client's 0x28 bytes: heads at +0, keys at +8, next at +0x10, bucket_count at +0x20.",
   "Compared channels: the return byte (AL, compared through the harness's u8 channel because the client leaves RAX's upper bits holding the hash) and the whole 0x3000-byte blob. The function writes nothing, so the blob is compared unchanged; its untouched bytes are sentinel, so a stray write is visible. The probe returns the bool as a u64 and hands the blob back.",

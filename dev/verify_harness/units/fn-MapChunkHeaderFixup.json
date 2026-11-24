@@ -8,7 +8,7 @@
   "entry": "map_chunk_header_fixup",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "header",
@@ -31,7 +31,7 @@
     "coverageWindow": 61
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/chunkkind.rs (fixup_header_in_place), built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the map_chunk_header_fixup entry. The ledger binds the verdict to chunkkind.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/chunkkind.rs (fixup_header_in_place), built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the map_chunk_header_fixup entry. The ledger binds the verdict to chunkkind.rs + the probe source + the git revision.",
     "Oracle is MapChunkHeaderFixup at exe 0x142e49360 (v2b 0x7ff7c7b69360), 0x3D bytes. The client converts three self-relative RVAs of the record - at +0x00, +0x08 and +0x18 - to pointers by adding the record's own address, and a stored zero stays zero: each conversion is a `lea` of the value plus the base, a `test` of the value and a `cmove` back to zero when the value was zero. The record's +0x10 is not touched.",
     "The client takes the base from the record's own pointer (RCX) and has no second argument, so the fixture passes the record's arena base in the client's dead second slot: the oracle and the probe write the same absolute values and the whole 0x20-byte record is compared without masking.",
     "The fixture varies the three slots between zero, ordinary offsets and a value that wraps when the base is added, and puts a marker in +0x10 so a spurious write there is caught. The all-zero case is the null boundary the file actually carries.",

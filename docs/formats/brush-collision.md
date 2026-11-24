@@ -173,7 +173,7 @@ So on this route the brush belongs to an **asset of GUID type `0x00A`**, and tha
    in the CASC index without a manifest record. Neither is read.
 3. **A differential harness unit for the brush functions.** Both allocate
    through the image's allocator hook, and the cargo tier needs an entry in
-   `crates/ow-tank/src/bin/verify_probe.rs`. Until then the differential runs
+   `crates/ow-tank/src/bin/tank_probe.rs`. Until then the differential runs
    from `dev/brush_vertex_oracle.py` and its exact outputs are pinned in the unit
    tests. To make it a unit: a probe entry `brush_vertex_decode` taking
    `(out ptr 16, vertex ptr 32)` and answering nothing, plus a

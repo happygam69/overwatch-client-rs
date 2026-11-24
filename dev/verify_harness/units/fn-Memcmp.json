@@ -8,7 +8,7 @@
  "entry": "client_memcmp",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "returns": "u64",
  "argFactory": "client_memcmp_fixture",
@@ -38,7 +38,7 @@
   "allowedImageReads": []
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/bytes.rs::client_memcmp, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the client_memcmp entry. The ledger binds the verdict to bytes.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/bytes.rs::client_memcmp, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the client_memcmp entry. The ledger binds the verdict to bytes.rs + the probe source + the git revision.",
   "Oracle is Memcmp at exe 0x142efecf0, extent 0x142efecf0..0x142efedb7 (199 bytes through the ret at 0x142efedb6), which is the declared coverageWindow. v2b 0x7ff7c7c1ecf0 is 0x7ff7c4d20000 + (0x142efecf0 - 0x140000000). Signature: (const void *a, const void *b, size_t count) -> int in EAX (RCX, RDX, R8).",
   "The read, instruction for instruction: `sub rdx, rcx` turns the second pointer into a displacement from the first. A count below 8 skips to the byte tail (`cmp r8, 8` / `jb` at 0x142efecf7). An unaligned first pointer is walked a byte at a time until `cl & 7 == 0` (`test cl, 7` at 0x142efecf9 / 0x142efed0d), so every wide compare is 8-byte aligned. The wide walk compares four qwords per 32-byte iteration (`cmp rax, [rcx+rdx]` and its three siblings at 0x142efed40..0x142efed63), then single qwords (`cmp` at 0x142efed80), then the 0..7 byte tail.",
   "Every mismatch lands on one of two result sites. The head and tail byte walks compare the byte pair directly (`cmp al, [rcx+rdx]` at 0x142efed02 / 0x142efed22) and fall into `sbb eax, eax` / `sbb eax, -1` (0x142efed33..0x142efed38). The wide walk adjusts the cursor to the failing qword (0x142efed98/9c/a0), reloads the second operand (`mov rcx, [rdx+rcx]`), byte-swaps both words (`bswap` at 0x142efeda8/ab) and compares unsigned before the same sbb pair - that is the lexicographic order of the eight bytes, i.e. the first differing byte decides. The sbb pair writes EAX, so RAX carries 0x0000_0000_ffff_ffff for below, 1 for above; an equal run returns 0 (`xor rax, rax` at 0x142efed2f).",

@@ -8,7 +8,7 @@
   "entry": "cell_bytes_fixup",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "header",
@@ -43,7 +43,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/collision.rs (fixup_cell_bytes), built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the cell_bytes_fixup entry. The ledger binds the verdict to collision.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/collision.rs (fixup_cell_bytes), built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the cell_bytes_fixup entry. The ledger binds the verdict to collision.rs + the probe source + the git revision.",
     "Oracle is MapChunkCellBytesFixup at exe 0x141ff51a0 (v2b 0x7ff7c6d151a0). The function is 0x237 bytes in the image's .pdata (0x141ff51a0..0x141ff53d7), and the unit declares that exact coverage window.",
     "The client's argument is one pointer to a {inner header, mode} pair. Mode 1 reads the count from inner+8 and the entry table from inner+0; any other mode reads the count from inner+0 and the entry table from inner+8. Each 0x10-byte entry is {Q, entry_mode}: entry mode 1 stores the record pointer at Q, any other mode stores it at *(Q+8).",
     "The compared channel is the whole 0xC00-byte block. Relative pointers (outer header, inner header field, entry Q, record-pointer slot) are declared relocations and masked; the 17 record qwords written by the function are data and are compared exactly, including a wrapping boundary value.",

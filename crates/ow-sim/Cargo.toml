@@ -10,8 +10,10 @@ description = "Exact client arithmetic read from Overwatch.exe: mover ramp, wish
 
 [dependencies]
 
-# A throwaway diagnostic driven by the verify harness, not API: it would clash
-# with the same-named bin in `ow-casc` and `ow-tank` when documenting.
+# A throwaway diagnostic driven by the verify harness, not API. This crate
+# keeps the `verify_probe` name (the harness's default); `ow-casc` and
+# `ow-tank` name theirs `casc_probe` / `tank_probe` so the three never
+# collide in one target directory.
 [[bin]]
 name = "verify_probe"
 path = "src/bin/verify_probe.rs"

@@ -8,7 +8,7 @@
  "entry": "block_read_stored",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "returns": "u8",
  "argFactory": "blte_block_read_stored_fixture",
@@ -71,7 +71,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs::block_read_stored, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the block_read_stored entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs::block_read_stored, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the block_read_stored entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
   "Oracle is BlteBlockReadStored at exe 0x1424d7850, merged extent 0x1424d7850..0x1424d792b (220 bytes through the ret at 0x1424d792b). The .pdata root is only 0x1424d7850..0x1424d78cc (0x7c bytes) and the body chains past it; the merged extent is the declared coverageWindow. v2b 0x7ff7c71f7850 is 0x7ff7c4d20000 + (0x1424d7850 - 0x140000000).",
   "Signature (MS x64): (state /*RCX*/, dst /*RDX*/, dst_len u32 /*R8D*/, src /*R9*/, src_len u32 /*stack5*/, out_decoded u32* /*stack6*/, out_consumed u32* /*stack7*/) -> u8 status. BlteBlockRead (0x1424d61b0) reaches it through the object vtable slot [rax + 8] at 0x1424d668a, after the initializer 0x1424d7840 sets state+0x08 from [rdi+0x5c] and state+0x10 to 1.",
   "The read, instruction for instruction: *out_decoded = 0; *out_consumed = 0; `test rdx,rdx` / `test r9,r9` return 3 for a null dst/src; end = src + src_len; `cmp byte ptr [rsi+0x10], 0` / `je` skips the mode byte when the flag is zero; otherwise `cmp edx,1` / `jb` returns 0 for a src_len below 1, the mode byte is loaded and compared with 0x4e ('N'), a mismatch returns 8, and 'N' stores 0 at state+0x10 and increments *out_consumed; `test r8d,r8d` / `je` returns 0 for a zero dst_len; `cmp r9,rcx` / `je` returns 0 when src == end; the copy length is `min(end - src, dst_len)` (`sub ecx,r9d` / `cmp ecx,r8d` / `cmovb r8d,ecx`); `memcpy(dst, src, len)` is the client's 0x142efe2b0; *out_decoded += len; *out_consumed += len; the dword at state+0xc += len; return 0.",

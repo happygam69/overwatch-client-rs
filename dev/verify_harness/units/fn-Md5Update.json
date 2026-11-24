@@ -8,7 +8,7 @@
  "entry": "md5_update",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "args": [
   {
@@ -42,7 +42,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs::md5_update, the input buffering the shipped md5() composes its hash from, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the md5_update entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs::md5_update, the input buffering the shipped md5() composes its hash from, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the md5_update entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
   "Oracle is Md5Update at exe 0x1426a4f40, extent 0x1426a4f40..0x1426a500b (203 bytes, the `.pdata` extent), which is the declared coverageWindow. Signature: (ctx, const void *data, u64 len).",
   "The client's four edges, read from the disassembly, are the ones the corpus pins: `0x1426a4f81 je` (fill != 0 && len >= 0x40 - fill: complete and transform the buffered block), `0x1426a4fb2 jb` (len >= 0x40: transform whole blocks straight from the input), `0x1426a4fd6 jne` (the block loop's back edge) and `0x1426a4fdb je` (a remainder exists: copy it to buf + fill).",
   "Two details are load-bearing and both are in the compared bytes: `fill` is `(count as u32) & 0x3f` taken from the **pre-add** count (0x1426a4f58 `mov r15d, [rcx]`, 0x1426a4f63 `and r15d, 0x3f`), while `count` itself is advanced by the full 64-bit length first (0x1426a4f60 `add qword ptr [rcx], r8`). The unit's cases drive the count across the 32-bit boundary (0xFFFFFFFF and 0x100000007) so a candidate that mixed the two widths diverges.",

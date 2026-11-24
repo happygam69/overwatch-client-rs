@@ -28,9 +28,10 @@ import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
+# HERE is the harness directory itself (see test_harness_smoke.py for why
+# the parent must not go on the path).
 HERE = os.path.dirname(os.path.abspath(__file__))
-HARNESS = os.path.dirname(HERE)
-sys.path.insert(0, HARNESS)
+sys.path.insert(0, HERE)
 
 import emu_oracle  # noqa: E402
 import ledger  # noqa: E402
