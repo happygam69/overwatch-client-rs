@@ -8,4 +8,7 @@ repository.workspace = true
 description = "The project's own commands: one way to check that the tree is healthy"
 publish = false
 
+[lints]
+workspace = true
+
 [dependencies]

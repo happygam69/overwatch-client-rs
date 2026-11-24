@@ -485,8 +485,8 @@ fn quad_length_sq(q: [f32; 4]) -> f32 {
 /// | 0 | `quad + record` (lane by lane) |
 /// | 1 | `quad * record` |
 /// | 2 | `record` |
-/// | 3 | `record` when `|quad| > |record|` (the shorter wins) |
-/// | 4 | `record` when `|quad| < |record|` (the longer wins) |
+/// | 3 | `record` when `\|quad\| > \|record\|` (the shorter wins) |
+/// | 4 | `record` when `\|quad\| < \|record\|` (the longer wins) |
 ///
 /// The length is `quad_length_sq`. With `mode == 1` the `y` lane is put back
 /// the way it arrived, per record - which is why the lateral lanes are the ones

@@ -8,7 +8,7 @@
   "entry": "cmf_iv_154504",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "name",
@@ -48,7 +48,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/manifest.rs, built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the cmf_iv_154504 entry. The ledger binds the verdict to manifest.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/manifest.rs, built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the cmf_iv_154504 entry. The ledger binds the verdict to manifest.rs + the probe source + the git revision.",
     "Oracle is CmfIv154504 at exe 0x142e48700 (v2b 0x7ff7c7b68700). Signature: (string*, Header*, uint8 out[16], int len). The 512-byte table is the client's global at exe 0x1436100c0 (v2b 0x7ff7c83300c0), supplied as the unit state.",
     "The client computes SHA-1 of the file name inside the IV routine (the three SHA-1 helpers it calls) and reads buildVersion at header +0 and dataCount at header +0x20. The probe computes the same SHA-1 with the crate's sha1 dependency and passes the digest to the shipped iv_154504. This adapter is the only difference between the two sides; the derivation itself is the shipped function.",
     "The string argument is the client's 32-byte string layout: the 16-byte inline buffer at +0, the size dword at +0x10, and the capacity dword at +0x14. Names of 16 bytes or more use the heap form, where +0 is the data pointer; the fixture stores the relative offset 0x20 there, the oracle rebases it into its arena, and the probe reads the same relative offset from the object buffer. The runner masks that reloc slot, so only the name bytes and the other object bytes are compared. Names shorter than 16 bytes use the inline form and exercise the other side of the branch.",

@@ -2718,7 +2718,8 @@ pub fn mesh_sweep_with_points(
 ///
 /// The mesh leaf takes them from the query block (`+0x72` and zero); the
 /// character's narrowphase (`0x142cfc090`) passes one for both, which is what
-/// makes it answer a sweep that starts inside a shape. See [`mesh_triangle`].
+/// makes it answer a sweep that starts inside a shape. See `mesh_triangle`
+/// (the private leaf below).
 pub fn mesh_sweep_with_flags(
     record: &[u8],
     world: &MeshWorld,

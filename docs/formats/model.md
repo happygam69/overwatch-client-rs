@@ -110,7 +110,7 @@ Three functions, each a `dev/verify_harness` unit built from the shipped code:
 | `MrnmHandler` `0x141b88f10` | `fn/MrnmHandler` | fills the runtime block: header, then submesh `0xa0`, vertex-buffer `0xf8` and index-buffer `0x18` records. |
 
 The Rust port is `ow-tank::mrnm`; the ledger binds it to the shipped crate and
-the probe (`crates/ow-tank/src/bin/verify_probe.rs`, entries `mrnm_fixup`,
+the probe (`crates/ow-tank/src/bin/tank_probe.rs`, entries `mrnm_fixup`,
 `mrnm_runtime_size`, `mrnm_load`).
 
 ### The runtime block

@@ -8,7 +8,7 @@
   "entry": "cmf_key_154504",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "header",
@@ -39,7 +39,7 @@
     "seed": 154504
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/manifest.rs, built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the cmf_key_154504 entry. The ledger binds the verdict to manifest.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/manifest.rs, built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the cmf_key_154504 entry. The ledger binds the verdict to manifest.rs + the probe source + the git revision.",
     "Oracle is CmfKey154504 at exe 0x142e48a20 (v2b 0x7ff7c7b68a20). Signature: (Header*, uint8 out[32], int len); the header is passed in RCX and not read. The 512-byte table is the client's global at exe 0x1436100c0 (v2b 0x7ff7c83300c0), supplied as the unit state and read by the key routine.",
     "The real body sits behind the client's overlapping-instruction opaque-predicate prologue. The emulator executes the same real path a normal call takes; the prologue only shuffles ESP, and the security cookie is written and checked around it.",
     "The key routine seeds the cursor from table[0x100 + len] (len is 32, so table[0x120]), writes table[SignedMod(cursor, 512)] and advances the 32-bit cursor by 3. The client's SignedMod sequence (AND 0x800001ff plus the sign fix-ups) is exactly cursor & 511; the shipped signed_mod does the same on the truncated 32-bit value.",

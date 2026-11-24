@@ -25,10 +25,11 @@ import subprocess
 import sys
 import tempfile
 
+# HERE is the harness directory itself (see test_harness_smoke.py for why
+# the parent must not go on the path).
 HERE = os.path.dirname(os.path.abspath(__file__))
-HARNESS = os.path.dirname(HERE)
-REPO_ROOT = os.path.dirname(HARNESS)
-sys.path.insert(0, HARNESS)
+REPO_ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
 
 import batch as batch_mod  # noqa: E402
 import mutate as mutate_mod  # noqa: E402
@@ -72,11 +73,11 @@ def test_plan_shape():
     ms = mutants_of(source, "scale")
     check("batch/mutants-found", len(ms) >= 1, f"{len(ms)} mutants")
     if not ms:
-        return None
+        return
     plan = batch_mod.plan_batch(source, "scale", ms, base_dir=".")
     check("batch/plan-built", plan is not None)
     if plan is None:
-        return None
+        return
     check(
         "batch/one-arm-per-mutant",
         len(plan.arms) == len(ms),
@@ -111,7 +112,6 @@ def test_plan_shape():
         all(ranges[i][1] < ranges[i + 1][0] for i in range(len(ranges) - 1)),
         ranges,
     )
-    return plan
 
 
 def test_nested_function():

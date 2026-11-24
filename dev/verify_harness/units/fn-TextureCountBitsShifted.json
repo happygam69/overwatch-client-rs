@@ -8,7 +8,7 @@
   "entry": "texture_count_bits_shifted",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "value",
@@ -29,7 +29,7 @@
     "seed": 4241
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/texture.rs, built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the texture_count_bits_shifted entry.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/texture.rs, built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the texture_count_bits_shifted entry.",
     "Oracle is FUN_142e374d0 at exe 0x142e374d0 (v2b 0x7ff7c7b574d0). It returns uint in EAX; arguments are uint value (ECX) and char bias (DL).",
     "The function popcounts value >> ((bias + 2) & 31). The loader calls it with bias 1 (0x142e376d0(DAT_143a7c390), DAT_143a7c390 = 1), which is the shift-3 popcount behind TextureHeader::streamed_chunks. The fixture pins every shift for dense and one-hot values and the signed-char bias wrap."
   ],

@@ -453,7 +453,7 @@ Read-only probes over the operator's installation. Each row is a cargo binary:
 | `combat` | a per-hero combat table: pools, weapon graphs, every volley literal |
 | `params` | statescript graph parameters, by hero or by asset |
 | `refwalk` | transitive asset references from a hero or asset, with the graphs and damage nodes reached |
-| `verify_probe` | the harness's tier-2 line protocol (internal, not a user tool) |
+| `tank_probe` | the harness's tier-2 line protocol (internal, not a user tool) |
 
 | example | answers |
 |---|---|

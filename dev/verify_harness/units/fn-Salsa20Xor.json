@@ -8,7 +8,7 @@
  "entry": "salsa20_xor",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "args": [
   {
@@ -61,7 +61,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the salsa20_xor entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the salsa20_xor entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
   "The shipped salsa20 now builds every block's state through the client-layout salsa20_state_init (its own unit is fn/Salsa20StateInit) and maps it to the quarter-round word order with one fixed permutation; the ciphertext vectors below are unchanged by that refactor.",
   "Oracle is Salsa20Xor at exe 0x1424e32c0. The client signature is (uint32 state[16], void *data, uint32 len): the state is 64 bytes, the buffer is XORed in place, and the counter in the state advances.",
   "Salsa20StateInit at 0x1424e3230 builds the state from a 16-byte key, an 8-byte nonce and a 64-bit counter. The state is stored in diagonal order: words 0..3 are the four 'expand 16-byte k' constants, the key words are at 5, 4, 9, 12, the nonce words at 6, 11, and the counter at 8 (low) / 13 (high). The fixture builds that state and the pinned state vector is asserted in salsa20_fixture.py.",

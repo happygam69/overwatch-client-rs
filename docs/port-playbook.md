@@ -408,7 +408,8 @@ then make the unit — five steps, §4 to §8.
 ### 4. Wire the probe
 
 The shipped Rust is called by `crates/ow-sim/src/bin/verify_probe.rs` (default) or
-a crate-local probe (`crates/ow-crate/src/bin/verify_probe.rs`). One match arm
+a crate-local probe (each crate names its own: `casc_probe.rs` in `ow-casc`,
+`tank_probe.rs` in `ow-tank`). One match arm
 per entry:
 
 ```rust
@@ -431,7 +432,8 @@ fn mover_physics_command_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>),
   response` and the differential fails at case 0. Void functions return `"-"`.
 - Register the entry in `dev/verify_harness/candidate_rust.py`: `ENTRY_SOURCES`
   (files the ledger binds) and `ENTRY_MUTATION` (the symbol mutants edit).
-- `cargo build --release --bin verify_probe -p ow-sim` before running a unit.
+- `cargo build --release --bin verify_probe -p ow-sim` before running a unit
+  (`casc_probe` / `tank_probe` for the other two crates).
 
 ### 5. Give it an input domain
 
@@ -476,7 +478,7 @@ def make_args(i: int) -> List[ArgSpec]:
   "entry": "mover_physics_command",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-casc",
-  "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
   "suite": "casc",
   "args": [ { "name": "body", "kind": "ptr", "ptr_len": 6800 } ],
   "returns": "void",
@@ -573,7 +575,7 @@ where one call's writes feed the next call's control flow.
 3. The fixture exports `make_steps(i) -> list[list[ArgSpec]]`: case `i` is a list
    of steps, and the snapshot is **fixed per unit**, so variation comes from
    *which* region the arguments select. The probe entry takes `&mut State`
-   (`shape_pool_alloc_guest` in `crates/ow-tank/src/bin/verify_probe.rs`, or
+   (`shape_pool_alloc_guest` in `crates/ow-tank/src/bin/tank_probe.rs`, or
    `scope_pop_guest` in `crates/ow-sim/src/bin/verify_probe.rs`, which also shows
    `State::off`): slice `state.buf`, call, write back. **Never clone
    `state.snapshot` for the working copy** — that trap made
@@ -603,8 +605,10 @@ match and report it `(cached)`; a single named unit always re-runs (`--cache`
 opts it back in, `--force` re-proves a suite). `--unit-jobs`, `--jobs` and
 `--slots` change throughput only; `--unit-jobs` defaults to one process, because
 each one compiles. **`cli.py all` refuses and exits 2**: its cost follows the
-unit count, not the change. Editing the shared `verify_probe.rs` fans out over
-every cargo unit because each candidate digest covers the whole probe file —
+unit count, not the change. Editing a shared probe file (`verify_probe.rs`,
+`casc_probe.rs`, `tank_probe.rs`) fans out over
+every cargo unit of that crate because each candidate digest covers the whole
+probe file —
 real *bookkeeping* staleness, not behavioural. Re-prove the units whose arms you
 touched, and when a shared probe helper moves, the entries that call it; the
 structural fix is one probe file per entry.
@@ -788,7 +792,8 @@ The full list is [`tools.md`](tools.md); these are the ones a port needs.
 `corpus.py build … --asm-only` if `show` says the address is not in the corpus);
 read it (§2); write the Rust with a doc comment naming the address and the
 instructions that decide each branch (§3); add the probe arm and
-`cargo build --release --bin verify_probe -p <crate>` (§4); add the
+`cargo build --release --bin <verify_probe|casc_probe|tank_probe> -p <crate>`
+(§4); add the
 `ENTRY_SOURCES`/`ENTRY_MUTATION` rows (§4); write the fixture (§5); write the unit
 JSON (§6); `cli.py fn/<Name>` until `verified` (§7); add the
 [`function-names.csv`](function-names.csv) row and

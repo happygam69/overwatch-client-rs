@@ -8,7 +8,7 @@
  "entry": "cdn_index_page_checksums",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "args": [
   {
@@ -56,7 +56,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/container.rs::verify_page_checksums (with IndexFooter::from_descriptor for the 0x30-byte descriptor the probe decodes), built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the cdn_index_page_checksums entry. The ledger binds the verdict to container.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/container.rs::verify_page_checksums (with IndexFooter::from_descriptor for the 0x30-byte descriptor the probe decodes), built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the cdn_index_page_checksums entry. The ledger binds the verdict to container.rs + the probe source + the git revision.",
   "Oracle is CdnIndexPageChecksums at exe 0x1424d9f20, extent 0x1424d9f20..0x1424da094 (372 bytes, the `.pdata` extent), which is the declared coverageWindow. Signature: (const u8 *file, u32 len, const Footer *footer) -> u8 status.",
   "The client's read: `bodies = pageCount * pageSize` in 32-bit arithmetic (0x1424d9f5e `imul r8d, [r8+0x14]`); `len < bodies` returns 3; the checksum array starts at `file + lastKeyBytes + bodies` (both u32, zero-extended, added in 64 bits, 0x1424d9f6c..f77); `pageCount == 0` returns 0; each page hashes `file + (page*pageSize) as u32` over `pageSize` bytes with Md5Init/Update/Final and compares the first `checksumSize` bytes against the array at `file + lastKeyBytes + bodies + (page*checksumSize) as u32`; a mismatch returns 8; all matching returns 0. The two strides wrap in 32 bits, which is why the shipped function computes them itself instead of using IndexFooter::checksum_offset (the 64-bit form).",
   "The descriptor is the 0x30-byte block CdnIndexFooterParse (0x1424d9af0, unit fn/CdnIndexFooterParse) writes: checksum size at +0x07, page size at +0x14, page count at +0x20, last-key bytes at +0x24. Only those four are read here; the fixture fills the rest consistently so a wrong offset diverges.",

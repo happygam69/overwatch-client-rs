@@ -28,13 +28,23 @@ import struct
 import sys
 import tempfile
 
+# HERE is the harness directory itself: the modules under test (emu_oracle,
+# coverage, gen, ...) sit next to this file. Inserting the parent (dev/)
+# instead would put dev/queue.py on the path ahead of the stdlib queue module.
 HERE = os.path.dirname(os.path.abspath(__file__))
-HARNESS = os.path.dirname(HERE)
-sys.path.insert(0, HARNESS)
+sys.path.insert(0, HERE)
 
 import emu_oracle  # noqa: E402
 from emu_oracle import ArgSpec, EmuOracle  # noqa: E402
+
+# The harness's own coverage.py, imported as `coverage`: a test runner
+# (pytest with a coverage plugin) can have the site-packages `coverage`
+# already in sys.modules before this file's sys.path.insert runs, so any
+# such module is evicted first and re-imported from the harness directory.
+sys.modules.pop("coverage", None)
+import coverage  # noqa: E402
 from coverage import BranchTracker, _pdata_function_bounds  # noqa: E402
+
 from gen import F64_EDGE_POOL, U64_EDGE_VALUES, UnitArg, focused_f32_edge_cases, generate_args  # noqa: E402
 from mutate import generate_mutants  # noqa: E402
 from ledger import HARNESS_VERSION, LedgerEntry, check_entry  # noqa: E402

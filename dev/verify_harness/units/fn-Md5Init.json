@@ -8,7 +8,7 @@
  "entry": "md5_init",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "args": [
   {
@@ -28,7 +28,7 @@
   "coverageWindow": 36
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs::md5_init, the initialiser the shipped md5() composes its hash from, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the md5_init entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs::md5_init, the initialiser the shipped md5() composes its hash from, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the md5_init entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
   "Oracle is Md5Init at exe 0x1426a5100. The body is six stores: `mov qword ptr [rcx], 0` at +0x1426a511c (the 64-bit message count) and four `mov dword ptr [rcx+8/0xc/0x10/0x14], imm32` for the RFC 1321 words (0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476), then `ret`. Nothing else in the context is written, which is why the fixture fills the 64-byte buffer with non-zero patterns.",
   "Reading note: Md5Init has no `.pdata` unwind entry (the function register jumps from Md5Final's end 0x1426a50f7 to 0x1426a5130), yet 44 call sites target 0x1426a5100 exactly and the body ends in `ret` + `int3` padding. The extent is therefore 0x1426a5100..0x1426a5124 (36 bytes through the RET); coverageWindow is that measured extent rather than the 0x2000-byte sweep ceiling, which would count the next function's branches.",
   "The 88-byte argument is the whole client context, so the channel proves both the offsets (count at +0x00, the four words at +0x08..+0x18) and that the buffer at +0x18 survives untouched. It is the layout fn/Md5Update and fn/Md5Final operate on.",

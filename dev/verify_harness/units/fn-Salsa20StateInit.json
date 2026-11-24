@@ -8,7 +8,7 @@
   "entry": "salsa20_state_init",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-casc",
-  "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
   "suite": "casc",
   "args": [
     { "name": "state", "kind": "ptr", "ptr_len": 64 },
@@ -30,7 +30,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the salsa20_state_init entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the salsa20_state_init entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
     "Oracle is Salsa20StateInit at exe 0x1424e3230. Signature: (uint8 state[64], const uint32 key[4], const uint32 nonce[2], uint64 counter); the client writes all 64 bytes of the output buffer and returns that same pointer. The return is declared void so the arena address and the probe's host address are not compared.",
     "The client's state is stored in diagonal order: words 0..3 are the four 'expand 16-byte k' constants, the key words are at 5, 4, 9 and 12, the nonce at 6 and 11, and the 64-bit counter at 8 (low) and 13 (high). The counter split (low word all ones, high word one, both words all ones) is in the pinned cases.",
     "The probe calls ow_casc::blte::salsa20_state_init, the function the shipped BLTE path uses for every 64-byte block: salsa20 builds each block's state through it and maps the stored diagonal order to the quarter-round order. This unit therefore tests shipped code on the real decryption path, not a copy.",

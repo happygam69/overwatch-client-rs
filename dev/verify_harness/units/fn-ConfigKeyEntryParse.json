@@ -8,7 +8,7 @@
  "entry": "config_key_entry_parse",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "returns": "u8",
  "argFactory": "config_key_entry_parse_fixture",
@@ -74,7 +74,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/install.rs::config_key_entry_parse, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the config_key_entry_parse entry. The ledger binds the verdict to install.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/install.rs::config_key_entry_parse, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the config_key_entry_parse entry. The ledger binds the verdict to install.rs + the probe source + the git revision.",
   "Oracle is ConfigKeyEntryParse at exe 0x1424cebd0, extent 0x1424cebd0..0x1424cedb1 (481 bytes, the `.pdata` extent), which is the declared coverageWindow. v2b 0x7ff7c71eebd0 is 0x7ff7c4d20000 + (0x1424cebd0 - 0x140000000). Signature: (ctx *ctx, const char *key_begin, const char *key_end, const char *val_begin, const char *val_end) -> u8 disposition (RCX, RDX, R8, R9, then the one stack argument, which the client reads at [rsp+0x60] after its frame). The context's only read field is the qword at +8, the entry vector; the vector is {allocator at +0, base at +8, count u32 at +0x10, capacity u32 at +0x14} and the records are 24 bytes ({u64 id, [u8;16] key}).",
   "The read, in order: the key span must start with 'k' (0x1424cebdd), its 32-bit pointer difference must exceed 4 (0x1424cebfb), its first dword must be 0x2d79656b = `key-` (0x1424cec06); the token scan then walks from key_begin+4 to the first space, TAB/LF/VT/FF/CR or key_end (0x1424cec19..0x1424cec34). When count == capacity the client grows the vector (declared open); it then zeros one 24-byte record at base + count*24 and stores count+1 (0x1424cecdd..0x1424ceced). The first non-whitespace byte of the token onward is ParseHexKeyId'd into the record's first 8 bytes (0x1424ced38): a zero consumed count returns 1. Then val_begin >= val_end returns 0 (0x1424ced51); the value's leading whitespace is skipped with the same predicate, running off the end returning 0 (0x1424ced53..0x1424ced67); and ParseHexKey fills the record's 16-byte key (0x1424ced8c): a non-zero consumed count returns 1, a zero one returns 0.",
   "The disposition is the client's, not a boolean success: a line whose id parses and whose value carries 32 hex digits returns 1, and a line whose value is too short returns 0. The record is appended before either parse, so a rejected line still grows the vector.",

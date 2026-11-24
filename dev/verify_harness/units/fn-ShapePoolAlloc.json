@@ -8,7 +8,7 @@
   "entry": "shape_pool_alloc",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "pool",
@@ -50,7 +50,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/domino_world.rs (shape_pool_alloc), built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the shape_pool_alloc entry. The ledger binds the verdict to domino_world.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/domino_world.rs (shape_pool_alloc), built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the shape_pool_alloc entry. The ledger binds the verdict to domino_world.rs + the probe source + the git revision.",
     "Oracle is ShapePoolAlloc at exe 0x142cb00c0 (v2b 0x7ff7c79d00c0), 0x142 bytes. On the pop path it takes the free head from pool+0x14, writes the popped entry's own link dword (entry+0xA0) into the head slot, writes the index back into that entry's link, increments the used count at pool+0x08, and raises the high-water mark at pool+0x10 to the larger of itself and index+1 (a signed compare). It returns the index.",
     "The client takes one pointer - the pool record - and reaches the entries through the record's base pointer at +0x00. The fixture keeps that base relative and declares it as a relocation, so the oracle rebases it to the arena; the probe is handed the entries array directly and rebases the same slot with the arena base it is given. Both sides therefore read and write the same array, and the pool record and the entries are compared exactly.",
     "The fixture varies the free head over every index of a one-to-six entry array, the used count (including the wrapping maximum), the high-water mark (below and above the index), and the free chain's shape (a single index, a two-link chain, the last index). Data outside the link field is filled so a spurious write is caught.",

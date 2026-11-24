@@ -10,7 +10,10 @@ description = "Native D3D11 backend for the read client renderer (D1-D5: device,
 [lints]
 workspace = true
 
-[dependencies]
+# The crate body is `#![cfg(windows)]` (D3D11): on other targets nothing
+# links `windows`, so the dependency is target-scoped to keep the manifest
+# warning-free off Windows.
+[target.'cfg(windows)'.dependencies]
 windows = { version = "0.52", features = [
     "Win32_Foundation",
     "Win32_Graphics_Direct3D",

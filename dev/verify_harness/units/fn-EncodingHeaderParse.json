@@ -8,7 +8,7 @@
   "entry": "encoding_header_parse",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-casc",
-  "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
   "suite": "casc",
   "args": [
     { "name": "out", "kind": "ptr", "ptr_len": 40 },
@@ -32,7 +32,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/encoding.rs, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the encoding_header_parse entry. The ledger binds the verdict to encoding.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/encoding.rs, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the encoding_header_parse entry. The ledger binds the verdict to encoding.rs + the probe source + the git revision.",
     "Oracle is EncodingHeaderParse at exe 0x142498920. Signature: (void *out, const uint8 *data, uint32 len), returning 0 for an accepted header and 8 for a rejected one in EAX/RAX. The client writes only the low byte of RAX; every value-producing instruction before either return is a MOVZX from a byte or XOR AL, AL, so RAX is exactly 0 or 8 (the emulator starts RAX at zero). The probe returns the same u64.",
     "Output layout, verified against the function bytes: out[0x11]=data[3] (ckey width), out[0x12]=data[4] (ekey width), out[0x18]=be16(data[5..7])<<10 (ckey->ekey page bytes), out[0x20]=be16(data[7..9])<<10 (ekey->espec page bytes), out[0x14]=be32(data[9..13]), out[0x1c]=be32(data[13..17]), out[0x24]=be32(data[18..22]). The client shifts each big-endian field together in that order; write_header_fields follows the same sequence and stores host-order dwords.",
     "Accept gates, in the client's order: data non-null, len >= 22, data[0]=='E', data[1]=='N', data[2]==1, data[17]==0. Only then are the seven fields written. The value checks run after those writes: ckey width 1..16, ekey width 1..16 via (u8)(ekey-1) <= 15, both be16 page sizes non-zero, both be32 page counts non-zero, and the be32 espec block non-zero. A value failure therefore leaves every field written and returns 8 - the fixture compares those bytes too.",

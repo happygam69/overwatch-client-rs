@@ -50,6 +50,15 @@ DEFAULT_PROBE = "crates/ow-sim/src/bin/verify_probe.rs"
 OW_SIM_ROOT = os.path.join(REPO_ROOT, "crates", "ow-sim")
 CARGO_PROBE_SRC = os.path.join(OW_SIM_ROOT, "src", "bin", "verify_probe.rs")
 
+# The probe source each crate ships. The bin names are distinct on purpose:
+# one shared name would make three packages write the same target/debug path
+# (cargo's output-filename collision, warned toward a hard error).
+CRATE_PROBES = {
+    "ow-sim": "crates/ow-sim/src/bin/verify_probe.rs",
+    "ow-casc": "crates/ow-casc/src/bin/casc_probe.rs",
+    "ow-tank": "crates/ow-tank/src/bin/tank_probe.rs",
+}
+
 # Which source file implements each probe entry. The ledger's candidate digest
 # covers the file(s) listed here plus the probe itself and the crate revision.
 # A new entry must add itself here. An unknown entry falls back to the named
@@ -518,7 +527,9 @@ def candidate_binding(
     import hashlib
 
     if probe is None:
-        probe = f"crates/{crate}/src/bin/verify_probe.rs"
+        # Each crate's probe bin carries its own name (verify_probe/casc_probe/
+        # tank_probe), so two crates never collide in one target directory.
+        probe = CRATE_PROBES.get(crate, f"crates/{crate}/src/bin/verify_probe.rs")
     rel = entry_sources(entry, crate)
     h = hashlib.sha256()
     resolved: List[str] = []
@@ -676,7 +687,7 @@ class RustCandidate:
     def _mutant_target_dir(self, slot: int) -> str:
         """One of this crate's warm cargo target directories for mutants.
 
-        Keyed by crate because two crates can each ship a `verify_probe`
+        Keyed by crate because two crates can each ship a tier-2 probe
         binary; mixing them in one target dir would let one crate's build
         answer the other's probe. A slot is a cache: it only ever supplies
         compiled dependencies. The mutant's own binary is copied out before
@@ -738,9 +749,9 @@ class RustCandidate:
             manifest = os.path.join(self.crate_dir, "Cargo.toml")
             if not os.path.exists(manifest):
                 raise RuntimeError(f"cargo crate manifest not found: {manifest}")
-            # A per-crate target directory: two crates can each ship a
-            # `verify_probe` binary, and one shared output path would let a
-            # stale build of the other crate's probe answer a call.
+            # A per-crate target directory: two crates can each ship a tier-2
+            # probe binary, and one shared output path would let a stale
+            # build of the other crate's probe answer a call.
             base_target = os.environ.get("CARGO_TARGET_DIR") or os.path.join(
                 REPO_ROOT, "target"
             )

@@ -8,7 +8,7 @@
  "entry": "cdn_index_file_parse",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "args": [
   {
@@ -50,7 +50,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/container.rs::parse_index_file (with parse_index_footer, terminal_checksum_matches, key_checksum_matches and verify_page_checksums), built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the cdn_index_file_parse entry. The ledger binds the verdict to container.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/container.rs::parse_index_file (with parse_index_footer, terminal_checksum_matches, key_checksum_matches and verify_page_checksums), built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the cdn_index_file_parse entry. The ledger binds the verdict to container.rs + the probe source + the git revision.",
   "Oracle is CdnIndexFileParse at exe 0x1424d9c90, extent 0x1424d9c90..0x1424d9f12 (642 bytes, the `.pdata` extent), which is the declared coverageWindow. Signature: (const u8 *key, const u8 *data, u32 len, u8 *out) -> u8 status; `out` is the 0x30-byte derived-footer block the client fills.",
   "The client's read, stage by stage: (1) `len < 0x14` returns 8; copy the last 20 bytes from `data + len - 0x14` into `out`, MD5 them with `out[12..20]` zeroed and compare the first 8 bytes with the remembered hash (a mismatch returns 8 and leaves the hash zeroed, 0x1424d9d34); restore the hash; version > 1 returns 8; checksum size > 16 returns 8; `pageSize = footer[3] << 10`, `entrySize = footer[4]+footer[5]+footer[6]`, both non-zero, `entriesPerPage = pageSize / entrySize`, `pageCount = (elements - 1 + entriesPerPage) / entriesPerPage`, `lastKeyBytes = pageCount * footer[6]`, `checksumBytes = pageCount * footer[7]`, and `len` must equal `checksumSize + 20 + (checksumSize + footer[6] + pageSize) * pageCount` in 32-bit arithmetic. (2) 0x1424d9e54: MD5 over the `lastKeyBytes + checksumBytes` bytes at `data + pageCount*pageSize` and compare its first `checksumSize` bytes with the terminal bytes that follow them; a mismatch returns 8. (3) 0x1424d9ed1: MD5(terminal + the 20 footer bytes) must equal the 16-byte `key`, compared as two u64s; a mismatch hex-encodes the key into a stack buffer and returns 8. (4) `CdnIndexPageChecksums(data, len, out)`'s status is returned unchanged.",
   "The `out` block is an output channel: `out[0..20]` is the footer copy, `out[0x14]` page size, `out[0x18]` entry size, `out[0x1c]` entries per page, `out[0x20]` page count, `out[0x24]` last-key bytes, `out[0x28]` checksum bytes. The client writes nothing past +0x2c; the fixture's 0xA5 tail proves it.",

@@ -8,7 +8,7 @@
  "entry": "encoding_find_ekey",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "args": [
   {
@@ -41,7 +41,7 @@
   "seed": 4248
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/encoding.rs::find_ekey_record, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the encoding_find_ekey entry. The ledger binds the verdict to encoding.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/encoding.rs::find_ekey_record, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the encoding_find_ekey entry. The ledger binds the verdict to encoding.rs + the probe source + the git revision.",
   "Oracle is FUN_142498610 at exe 0x142498610. Signature: (info*, key*, u8 key_len, u64* out). It zeroes *out, calls the page-index search FUN_142498880 with the ekey width and the caller's FULL key length, then scans the selected page from `page * page_bytes`. A record is `ekey[width]`, a big-endian u32 espec index and a big-endian u40 stored size; an espec index of 0xFFFFFFFF ends the page. The record comparison uses min(key_len, width), unlike the search's raw length.",
   "The fixture embeds the info struct, the ekey page index and the page bodies in one arena buffer. The info's +0x40/+0x48 section pointers are absolute arena addresses; +0x68 holds the info buffer's own arena address (never read) so the probe can translate them. The out slot is compared, so the exact record address is proven, not merely hit/miss.",
   "Return channel: `void` because the client's RAX on a miss can hold a transient body pointer while callers test only AL. The out slot is zeroed first and written only on a hit, so the memory channel is the caller-visible result.",

@@ -8,7 +8,7 @@
  "entry": "md5_final",
  "candidateLoader": "cargo",
  "candidateCrate": "ow-casc",
- "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+ "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
  "suite": "casc",
  "args": [
   {
@@ -39,7 +39,7 @@
   ]
  },
  "notes": [
-  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs::md5_final, the padding and digest stage the shipped md5() composes its hash from, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the md5_final entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
+  "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/blte.rs::md5_final, the padding and digest stage the shipped md5() composes its hash from, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the md5_final entry. The ledger binds the verdict to blte.rs + the probe source + the git revision.",
   "Oracle is Md5Final at exe 0x1426a5010, extent 0x1426a5010..0x1426a50f7 (231 bytes, the `.pdata` extent), which is the declared coverageWindow. Signature: (ctx, u8 digest[16]).",
   "The client's three conditional sites, read from the disassembly: 0x1426a5044 `jbe` (n = fill + 1 <= 0x38: one transform, pad to 0x38), 0x1426a504a `jae` under a fresh `cmp r8d, 0x40` at 0x1426a5046 (n >= 0x40, i.e. n == 0x40: no interior zeroing before the first transform) and 0x1426a508e `jae` (n >= 0x38, i.e. n == 0x38: nothing to zero to 0x38). The two `jae`s are why `fill = 0x37` and `fill = 0x3f` are pinned cases rather than random draws.",
   "The message length is `count << 3` over the buffer's last eight bytes (0x1426a50b2 `shl rax, 3`, 0x1426a50b9 `mov qword ptr [rbx + 0x50], rax`) and the digest is the four chained words copied little-endian (0x1426a50c2..0x1426a50ec). Both are on the compared surface: the 88-byte context covers the length word and the padding, and the digest pointee starts at 0xA5 so a partial write of the 16 bytes diverges. Counts 0xFFFFFFFF and 1<<61 pin the wrapping shift.",

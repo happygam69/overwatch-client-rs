@@ -860,7 +860,7 @@ pub const CONFIG_KEY_ENTRY_SIZE: usize = 24;
 ///    `0x1424cec0a`): the first four bytes are `key-`, compared as a
 ///    little-endian dword.
 /// 4. The token scan (`0x1424cec19..0x1424cec34`) starts at `key_begin + 4`
-///    and stops at `key_end`, at `0x20`, or at any other [`config_space`]
+///    and stops at `key_end`, at `0x20`, or at any other `config_space`
 ///    byte; that end is `token_end`.
 /// 5. The vector grow (`cmp eax, ecx` / `jne` at `0x1424cec42`): when the
 ///    count equals the capacity the client reallocates through the allocator

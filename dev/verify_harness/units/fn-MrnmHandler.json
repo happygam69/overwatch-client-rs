@@ -8,7 +8,7 @@
   "entry": "mrnm_load",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-tank",
-  "candidateProbe": "crates/ow-tank/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-tank/src/bin/tank_probe.rs",
   "args": [
     {
       "name": "payload",
@@ -49,7 +49,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/mrnm.rs (load), built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the mrnm_load entry. The ledger binds the verdict to mrnm.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/mrnm.rs (load), built by cargo and called by crates/ow-tank/src/bin/tank_probe.rs through the mrnm_load entry. The ledger binds the verdict to mrnm.rs + the probe source + the git revision.",
     "Oracle is MrnmHandler at exe 0x141b88f10 (v2b 0x7ff7c68a8f10). Its .pdata entry covers only 0x141b88f10..0x141b88f42 (0x33 bytes), one of the truncated extents the image audit records; the decompile and the emulator both follow the body past that boundary, so the unit declares no coverageWindow and the sweep keeps its default 0x2000 ceiling.",
     "The client's first two stores are part of the handler: model+0x00 = dst (the model object's back-pointer) and dst+0x00 = 0. The probe reproduces the model store because the crate returns an owned block instead of carving the model object; the block's first qword (the OR of every submesh's +0x28 mask, skipping -1) is produced by the library.",
     "The payload arrives with the dispatcher's fixup applied: the fixture declares the same relocation slots as fn/MrnmFixup and both sides rebase them to the same arena address. The destination is zeroed on both sides, which is the only initial state the block's unwritten gaps (0x14..0x20, 0x96..0xa0 of a submesh record, the index record's +0x0c) can have in this test.",

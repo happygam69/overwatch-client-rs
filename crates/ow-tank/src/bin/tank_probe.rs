@@ -1,7 +1,7 @@
 //! Tier-2 verification probe for `ow-tank`, spoken over the harness's line
 //! protocol.
 //!
-//! Built by `cargo build --release --bin verify_probe` from `ow-tank`'s own
+//! Built by `cargo build --release --bin tank_probe` from `ow-tank`'s own
 //! manifest. Every entry calls the function the crate actually links; the
 //! harness binds its verdict to that function's source file and the crate
 //! revision (see `dev/verify_harness/candidate_rust.py`).

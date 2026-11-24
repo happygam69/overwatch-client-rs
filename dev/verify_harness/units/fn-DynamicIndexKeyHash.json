@@ -8,7 +8,7 @@
   "entry": "dynamic_index_key_hash",
   "candidateLoader": "cargo",
   "candidateCrate": "ow-casc",
-  "candidateProbe": "crates/ow-casc/src/bin/verify_probe.rs",
+  "candidateProbe": "crates/ow-casc/src/bin/casc_probe.rs",
   "suite": "casc",
   "args": [
     { "name": "key", "kind": "ptr", "ptr_len": 96 },
@@ -28,7 +28,7 @@
     ]
   },
   "notes": [
-    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/index.rs, built by cargo and called by crates/ow-casc/src/bin/verify_probe.rs through the dynamic_index_key_hash entry. The ledger binds the verdict to index.rs + the probe source + the git revision.",
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-casc/src/index.rs, built by cargo and called by crates/ow-casc/src/bin/casc_probe.rs through the dynamic_index_key_hash entry. The ledger binds the verdict to index.rs + the probe source + the git revision.",
     "Oracle is DynamicIndexKeyHash at exe 0x142513230. Signature: (const void *key, size_t len, uint32 initval), returning uint32 in EAX. The entry reads RCX = key, RDX = len, R8D = initval, seeds a = b = c = 0xdeadbeef + (uint32)len + initval, and returns c. The client reads initval through R8D, so the upper 32 bits are ignored.",
     "The body is Bob Jenkins' lookup3 hashlittle: twelve-byte groups are mixed, the 1..=12 byte tail is added, then the final mix returns c. A zero-length key is the client's case 0 and returns c before the final mix (0xdeadbeef + init). The shipped ow_casc::index::key_hash implements that contract; its unit tests pin the client's outputs for empty, every tail length, the block loop and the 19-byte page-key shape.",
     "DynamicIndexSegmentParse (0x14250fcf0) calls it once per 24-byte page record as key_hash(record+4, 0x13, 0) and accepts the record when (hash | 0x80000000) equals the record's first dword. All sixteen install .idx files have a zero-filled page table, so no stored page-record hash exists to test against; the unit verifies the function on the client's own outputs, not on a record the client accepted.",
