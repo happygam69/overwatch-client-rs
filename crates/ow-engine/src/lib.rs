@@ -37,6 +37,11 @@
 //!   one installs, in store order and at the object offset it lands on. A class
 //!   that installs the same base six times and then six specialised tables is
 //!   an aggregation, and the ordering makes that readable.
+//! * [`codec`] also carries the masked service/handle chains the deserializer
+//!   and teardown tiers resolve through (the per-session type table, the
+//!   per-frame handle table, the entity-root mixer, the store-row and
+//!   session/gate-service chains), and [`handles`] models the third handle
+//!   table: the `0x2000`-slot generational manager behind `0x1407dd9c0`.
 //!
 //! ## What is *not* modelled yet
 //!
@@ -54,6 +59,7 @@
 
 pub mod classes;
 pub mod codec;
+pub mod handles;
 pub mod interface_map;
 pub mod registry;
 pub mod subsystems;

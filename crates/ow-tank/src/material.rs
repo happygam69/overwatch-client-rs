@@ -248,6 +248,109 @@ pub fn texture_of_hash_in_data(md: &[u8], input: u32) -> Option<u64> {
         .map(|record| record.texture)
 }
 
+/// The eight input-name hashes the client's texture-set consumer expects, in
+/// the table's own order (`DAT_143359748`, eight u32 rows ending at
+/// `0x143359768`).
+///
+/// This is the table `FUN_141f1ca80` walks: `piVar15 = &DAT_143359748` steps
+/// one row each time a material's record array yields a record whose `input`
+/// equals the current row, and the walk stops when the row pointer reaches
+/// `0x143359768` — eight rows. The fill is **in table order**: for each
+/// expected hash, every material of the set is scanned until one carries it.
+pub const EXPECTED_INPUT_HASHES: [u32; 8] = [
+    0x4B9F_2A16,
+    0x3C98_1A80,
+    0xA591_4B3A,
+    0xD296_7BAC,
+    0x4CF2_EE0F,
+    0x3BF5_DE99,
+    0xA2FC_8F23,
+    0xD5FB_BFB5,
+];
+
+/// The eight-slot texture fill the client's texture-set consumer performs
+/// (`FUN_141f1ca80`).
+///
+/// The output row is written only when a record matches the current table
+/// row; a table row with no hit anywhere stays `None`, which is what the
+/// consumer's zero-init of its eight-slot scratch leaves. (The consumer then
+/// stores the whole array into the row it is building; the resolve through
+/// `func_0x000141fd3950` and the release pass over `FUN_141fd7050` are
+/// runtime object-cache behaviour, out of scope here.)
+///
+/// The payloads are given in the consumer's own order — the material set it
+/// was handed. A duplicate hash inside one payload resolves to the first
+/// record, matching [`texture_of_hash_in_data`].
+pub fn texture_set_of_data(payloads: &[&[u8]]) -> [Option<u64>; 8] {
+    let mut out: [Option<u64>; 8] = [None; 8];
+    let records: Vec<Vec<MaterialTexture>> = payloads.iter().map(|p| texture_records(p)).collect();
+    for (slot, hash) in EXPECTED_INPUT_HASHES.iter().enumerate() {
+        'scan: for md in &records {
+            for record in md {
+                if record.input == *hash {
+                    out[slot] = Some(record.texture);
+                    break 'scan;
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The texture GUID the fallback consumer `0x141f1e2e0` substitutes when no
+/// material of the set carries input hash `0x0CDA8A9E`.
+///
+/// Read from the body: the scan over the set is keyed on
+/// `input == 0x0CDA8A9E` (`puVar4[1] == 0xcda8a9e`), a hit takes the
+/// record's GUID, and when the scan ends with none the closing test
+/// (`uVar9 == 0`) writes `0x0C00_0000_0000_01EE` before the resolve call.
+pub const FALLBACK_TEXTURE_CD_A8A9E: u64 = 0x0C00_0000_0000_01EE;
+
+/// The fallback consumer's rule: the texture for input hash `0x0CDA8A9E`
+/// across the material set, or the constant fallback when no record carries
+/// it.
+///
+/// `FUN_141f1e2e0` first scans the object being processed for a record with
+/// input `0xD167BD81` (`== -0x2e98427f`) to locate the row to fill, then
+/// scans the material set for `0x0CDA8A9E`; this function is that second
+/// scan plus the fallback, which is the part a data-only caller can answer.
+pub fn texture_of_input_cd_a8a9e(payloads: &[&[u8]]) -> u64 {
+    for md in payloads {
+        for record in texture_records(md) {
+            if record.input == 0x0CDA8A9E {
+                return record.texture;
+            }
+        }
+    }
+    FALLBACK_TEXTURE_CD_A8A9E
+}
+
+/// The sibling fallback consumer's scan hashes (`FUN_141f1db80`).
+///
+/// The pair is the same two-step shape with its own hashes: the object side
+/// keys on `input == 0x166D2120` and the material-set side on
+/// `input == 0xD9987936` (the comparison `== -0x266786ca`, which is
+/// `0xD9987936` as the stored u32). The hit is then resolved through the
+/// object cache (`func_0x000141fd3950`), so unlike the `0x0CDA8A9E` sibling
+/// there is **no constant fallback GUID** in the body; this function answers
+/// only what the records store.
+pub const SIBLING_SCAN_SOURCE_166D2120: u32 = 0x166D_2120;
+/// The material-set-side scan hash of the sibling consumer.
+pub const SIBLING_SCAN_SET_D9987936: u32 = 0xD998_7936;
+
+/// The sibling consumer's rule: the texture for input hash `0xD9987936`
+/// across the material set, or `None` when no record carries it (the client
+/// resolves a miss through the object cache, whose answer is not in the
+/// records; the body names no constant fallback).
+pub fn texture_of_input_d9987936(payloads: &[&[u8]]) -> Option<u64> {
+    payloads.iter().find_map(|md| {
+        texture_records(md)
+            .into_iter()
+            .find(|record| record.input == SIBLING_SCAN_SET_D9987936)
+            .map(|record| record.texture)
+    })
+}
+
 /// The texture bound to a shader input name, hashed with [`crc32`].
 pub fn texture_of_input_in_data(md: &[u8], name: &str) -> Option<u64> {
     texture_of_hash_in_data(md, input_hash(name))
@@ -611,5 +714,52 @@ mod tests {
         });
         assert_eq!(material_of_id(&clash, 0xB), None);
         assert_eq!(material_of_id(&clash, 0xA), Some(0x11));
+    }
+
+    #[test]
+    fn the_eight_slot_fill_is_in_table_order_not_record_order() {
+        // Two payloads whose record orders differ: payload 0 carries slot 3
+        // then slot 0, payload 1 carries slot 1 then slot 0 (a *different*
+        // texture for the same hash — the first payload in the set order
+        // must win, as it does in the client's scan).
+        let a = material_data(&[
+            (0x0C00_0000_0000_0E49u64, EXPECTED_INPUT_HASHES[3], 0u32),
+            (0x0C00_0000_0000_0E4Au64, EXPECTED_INPUT_HASHES[0], 0u32),
+        ]);
+        let b = material_data(&[
+            (0x0C00_0000_0000_0E4Bu64, EXPECTED_INPUT_HASHES[1], 0u32),
+            (0x0C00_0000_0000_0E4Du64, EXPECTED_INPUT_HASHES[0], 0u32),
+        ]);
+        let set = texture_set_of_data(&[&a, &b]);
+        assert_eq!(set[0], Some(0x0C00_0000_0000_0E4A));
+        assert_eq!(set[1], Some(0x0C00_0000_0000_0E4B));
+        assert_eq!(set[3], Some(0x0C00_0000_0000_0E49));
+        // No record carries slot 2's hash: the client's zero-init leaves it
+        // empty, not filled from a neighbouring record.
+        assert_eq!(set[2], None);
+        assert_eq!(set[4], None);
+        assert_eq!(set[7], None);
+    }
+
+    #[test]
+    fn the_fallback_rule_for_the_cd_a8a9e_hash() {
+        // No record carries 0x0CDA8A9E: the consumer substitutes the
+        // constant fallback.
+        let a = material_data(&[(0x0C00_0000_0000_0E49u64, EXPECTED_INPUT_HASHES[0], 0u32)]);
+        assert_eq!(texture_of_input_cd_a8a9e(&[&a]), FALLBACK_TEXTURE_CD_A8A9E);
+
+        // A record carrying the hash wins over the fallback.
+        let b = material_data(&[(0x0C00_0000_0000_0E99u64, 0x0CDA8A9E, 0u32)]);
+        assert_eq!(texture_of_input_cd_a8a9e(&[&b]), 0x0C00_0000_0000_0E99);
+        // The first payload in the set order is scanned first.
+        assert_eq!(texture_of_input_cd_a8a9e(&[&a, &b]), 0x0C00_0000_0000_0E99);
+
+        // The sibling consumer's set-side hash, for completeness.
+        assert_eq!(texture_of_input_d9987936(&[&a]), None);
+        let c = material_data(&[(0x0C00_0000_0000_0E77u64, SIBLING_SCAN_SET_D9987936, 0u32)]);
+        assert_eq!(
+            texture_of_input_d9987936(&[&c]),
+            Some(0x0C00_0000_0000_0E77)
+        );
     }
 }

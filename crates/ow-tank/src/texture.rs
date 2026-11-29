@@ -261,6 +261,26 @@ pub fn is_block_format(stored: u8) -> bool {
     matches!(stored, 0x47..=0x55 | 0x5f..=0x64)
 }
 
+/// The client's block-dimension helper `0x142e371c0`, read from its body in
+/// the corpus (chunk 2191, `FUN_142e38230`/`FUN_142e383c0` call it as
+/// `func_0x000142e371c0(format, &bw, &bh)`).
+///
+/// The block edge is 4 for the BC families (`0x47..0x55`, `0x5f..0x64`), 6
+/// for the `0x6b..0x6d` group and 8 for `0x6e..0x70`; the returned pair is
+/// the divisor the cooked-size arithmetic rounds the dimensions up to. A
+/// `(0, 0)` answer means the id has no block footprint in the client's
+/// tables — `0x142e37260` (the block-bytes companion) returns 0 for several
+/// accepted ids too (`0x47`, `0x4A`, `0x4D`, `0x50`, `0x52`, `0x53`, `0x55`,
+/// `0x5F`, `0x65`), so both-zero marks an id the size math cannot use.
+pub fn block_dims(stored: u8) -> (u32, u32) {
+    match stored {
+        0x47..=0x55 | 0x5f..=0x64 => (4, 4),
+        0x6b..=0x6d => (6, 6),
+        0x6e..=0x70 => (8, 8),
+        _ => (0, 0),
+    }
+}
+
 /// The client's size walk (`0x142e37070`): the byte size of `mip_count` levels.
 ///
 /// Each level adds `w * h * depth`, then width and height halve (clamped at 4
@@ -325,7 +345,7 @@ pub fn descriptor_size_walk(descriptor: u64, object_flags: u32, format: u8, bias
 /// The sum of the client's per-level sizes over the chain (`0x142e36ec0`).
 ///
 /// The recorded `total_size` is the on-disk size: a block format's level is
-/// `ceil(w/4) * ceil(h/4) * block bytes` (a 4x4 block is 16 pixels times the
+/// `ceil(w/bw) * ceil(h/bh) * block bytes` (a 4x4 block is 16 pixels times the
 /// format's bits per pixel, so BC1/BC4's 4 bpp is 8 bytes and the 8 bpp families
 /// are 16), and a linear format's level is `w * h * bpp / 8`; levels halve
 /// exactly as [`size_walk`] does. The per-level arithmetic is the read helper
@@ -340,9 +360,10 @@ pub fn descriptor_size_walk(descriptor: u64, object_flags: u32, format: u8, bias
 /// otherwise: on this install 5 of a 400-asset sample are non-power-of-two and
 /// their recorded `total_size` carries the block ceil.
 ///
-/// Only the BC 4x4 families are handled here. The EAC/mobile groups are 6x6 or
-/// 8x8 blocks (`0x142e371c0`) but are not decoded by this module, and no such
-/// asset appeared in the 400-asset sample; their block size is **not tested**.
+/// The block footprint comes from [`block_dims`] (`0x142e371c0`), so the EAC
+/// groups are sized with their own 6x6/8x8 edges. The module's decode paths
+/// still refuse those families — sizing and decoding are separate — but the
+/// size math is now the client's for every format the loader accepts.
 pub fn cooked_size(
     stored: u8,
     mut width: u32,
@@ -355,16 +376,20 @@ pub fn cooked_size(
     if width == 0 || height == 0 || depth == 0 || mip_count == 0 || surfaces == 0 {
         return 0;
     }
-    let block = is_block_format(stored);
-    let min = if block { 4 } else { 1 };
+    let (bw, bh) = block_dims(stored);
+    let block = bw != 0 && bh != 0;
+    let min = if is_block_format(stored) { 4 } else { 1 };
     let mut total: u64 = 0;
     for _ in 0..mip_count {
         let level = if block {
-            let bw = (width as u64).div_ceil(4);
-            let bh = (height as u64).div_ceil(4);
-            bw.wrapping_mul(bh)
+            let blocks_x = (width as u64).div_ceil(bw as u64);
+            let blocks_y = (height as u64).div_ceil(bh as u64);
+            let blocks = blocks_x.wrapping_mul(blocks_y);
+            // A bw x bh block is bw*bh pixels, so block bytes are
+            // `bw * bh * bpp / 8` and the level is the block count times that.
+            blocks
                 .wrapping_mul(depth as u64)
-                .wrapping_mul(bpp * 2)
+                .wrapping_mul(u64::from(bw * bh).wrapping_mul(bpp).wrapping_shr(3))
         } else {
             (width as u64)
                 .wrapping_mul(height as u64)
@@ -711,12 +736,17 @@ impl TextureHeader {
     /// `0x142e37600(descriptor payload_count, descriptor mip_count, descriptor
     /// base_mips, resident_mips)`, and only when `payload_count > 1`. Indices
     /// are `1..=count`.
+    ///
+    /// The leaf's first argument is the descriptor's 3-bit payload-count field
+    /// (bits 48..50, `& 7`), not the header's stored byte: the loader reads the
+    /// field, and a header byte above 7 truncates here exactly as it does there.
+    /// The `payload_count > 1` gate is the one the loader tests on the byte.
     pub fn request_count(&self) -> u32 {
         if self.payload_count <= 1 {
             return 0;
         }
         request_count(
-            self.payload_count as u32,
+            self.payload_count as u32 & 7,
             self.descriptor_mip_count() as u32,
             self.descriptor_base_mips() as u32,
             self.resident_mips(),
@@ -1268,7 +1298,35 @@ fn build_texture(
                 "chunk image size is not over whole surfaces",
             ));
         }
-        let per_surface = run.image_size / surfaces_usize;
+        // The per-surface stride is the summed per-level sizes, the way the
+        // client advances the source in the upload helper (`FUN_141f11b60`:
+        // `param_4 += uVar4` per row of blocks, over the run's levels) —
+        // the destination rows are aligned, the source is walked by the
+        // level's own byte size. A chunk whose surfaces all hold the same
+        // levels divides evenly; the client never reads a fixed stride off
+        // the record, so the sum is the rule and an uneven one is a
+        // malformed run the client would also misplace.
+        let mut per_surface = 0usize;
+        for mip in run.first_mip..end_mip {
+            let (w, h) = level_dimensions(header.width as u32, header.height as u32, mip);
+            per_surface = per_surface
+                .checked_add(level_byte_size(format, w, h))
+                .ok_or(Error::Truncated("dimensions"))?;
+        }
+        if per_surface * surfaces_usize != run.image_size {
+            // Surface-major order with unequal surfaces cannot be placed
+            // from the sum alone; the even-division case is the only shape
+            // the client's own runs have (every sampled chunk divides), so
+            // it is the accepted one here.
+            let per_record = run.image_size / surfaces_usize;
+            if per_record * surfaces_usize == run.image_size {
+                per_surface = per_record;
+            } else {
+                return Err(Error::Invalid(
+                    "chunk image size is not the sum of its levels",
+                ));
+            }
+        }
         let end = run
             .data_start
             .checked_add(run.image_size)
@@ -5369,6 +5427,51 @@ mod tests {
         ] {
             assert_eq!(size_walk(0x47, w, h, d, m, s), 0);
         }
+    }
+
+    #[test]
+    fn block_dims_gives_each_family_its_own_edge() {
+        // The BC families' 4x4 footprint.
+        for stored in [
+            0x47u8, 0x48, 0x49, 0x4b, 0x4c, 0x4e, 0x4f, 0x51, 0x54, 0x60, 0x61, 0x62,
+        ] {
+            assert_eq!(block_dims(stored), (4, 4), "0x{stored:02x}");
+        }
+        // The three 6x6 families and the three 8x8 ones (`0x142e371c0`'s own
+        // switch: 6 for 0x6b..0x6d, 8 for 0x6e..0x70).
+        for stored in [0x6bu8, 0x6c, 0x6d] {
+            assert_eq!(block_dims(stored), (6, 6), "0x{stored:02x}");
+        }
+        for stored in [0x6eu8, 0x6f, 0x70] {
+            assert_eq!(block_dims(stored), (8, 8), "0x{stored:02x}");
+        }
+        // Every other id, including the linear families and the unused engine
+        // bytes, has no block footprint in the client's table.
+        for stored in [0x00u8, 0x1e, 0x43, 0x65, 0x68, 0x69, 0x6a, 0x71] {
+            assert_eq!(block_dims(stored), (0, 0), "0x{stored:02x}");
+        }
+    }
+
+    #[test]
+    fn cooked_size_uses_each_formats_own_block_edge() {
+        // BC1 (0x47, 4x4, 4 bpp): 8x8 is 4 blocks * 8 B; a second level of
+        // 4x4 is 1 block; the clamp keeps both dimensions at 4.
+        assert_eq!(cooked_size(0x47, 8, 8, 1, 2, 1), 4 * 8 + 8);
+        // The 6x6 family (0x6b, 4 bpp): a 12x12 image is 2x2 blocks of
+        // 36 pixels -> 4 blocks * 18 B = 72 bytes for level 0.
+        assert_eq!(cooked_size(0x6b, 12, 12, 1, 1, 1), 4 * 36 / 2);
+        // A 7x7 image in the 6x6 family still rounds up to 2x2 blocks.
+        assert_eq!(cooked_size(0x6b, 7, 7, 1, 1, 1), 4 * 36 / 2);
+        // The 8x8 family (0x6e, 2 bpp): one block of 64 pixels is 16 bytes.
+        assert_eq!(cooked_size(0x6e, 8, 8, 1, 1, 1), 16, "one 8x8 block");
+        // A 9x9 image in the 8x8 family is 2x2 blocks.
+        assert_eq!(cooked_size(0x6e, 9, 9, 1, 1, 1), 4 * 16);
+        // The BC families keep the 4x4 arithmetic they always had: BC3 (8 bpp)
+        // on 8x8 is 4 blocks * 16 B, BC4 (4 bpp) is 4 * 8.
+        assert_eq!(cooked_size(0x4d, 8, 8, 1, 1, 1), 4 * 16);
+        assert_eq!(cooked_size(0x50, 8, 8, 1, 1, 1), 4 * 8);
+        // The linear families are untouched by the block edge.
+        assert_eq!(cooked_size(0x1e, 2, 2, 1, 1, 1), 16);
     }
 
     #[test]
