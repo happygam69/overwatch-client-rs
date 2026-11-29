@@ -12,6 +12,11 @@
 //! of the mover's input→velocity path (Domino dispatch) and the map ingest the
 //! policy reads are still open (`docs/open-questions.md`), so they are not
 //! implemented in this crate.
+//!
+//! Three read-but-unconsumed tiers also live here because they are pure
+//! arithmetic: `bitstream`/`entitybits` are the state-protocol bit reader and
+//! the entity records it decodes; `hashfam` is the client's recurring hash
+//! ladders; `easing` is the marker tier's curve sampler.
 
 pub mod aabb;
 pub mod air;
@@ -25,10 +30,13 @@ pub mod collide;
 pub mod collider;
 pub mod controller;
 pub mod domino;
+pub mod easing;
+pub mod entitybits;
 pub mod fan;
 pub mod fixed;
 pub mod frame;
 pub mod gate;
+pub mod hashfam;
 pub mod hierarchy;
 pub mod jump;
 pub mod keytable;

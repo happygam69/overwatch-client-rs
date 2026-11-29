@@ -3,6 +3,13 @@
 //! This is the data half of the viewers: it decodes map chunks, resolves the
 //! models they place, and produces one vertex/index buffer plus per-placement
 //! instances -- everything a renderer needs, with no renderer in it.
+//!
+//! [`loadstate`] carries the map/scene load lifecycle's twelve-state machine
+//! (the state vocabulary, the forward driver's edges and the hotfix-stall
+//! watcher's timers) — the behavioural half of a scene load, with no install
+//! needed to read it.
+
+pub mod loadstate;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]

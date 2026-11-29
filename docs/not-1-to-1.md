@@ -95,7 +95,7 @@ differential-only (coverage gap).
 |---|---|---|
 | Streaming policy | which chunks load when is unread | `formats/maps.md` |
 | Kind-`0x12` cell-to-shape | container and 17-pointer fixup verified; the arrays are not turned into shapes | `formats/maps.md`, `formats/domino.md` |
-| Replay frame payload | container prefix only | `formats/replay.md` |
+| Replay frame payload | container prefix read; the bitstream tier's constants ported from the research records (demo magic, record-type dispatch, the 26-key FourCC vocabulary, the playback command model, the highlight file layer) in `replay_demo.rs`/`highlight.rs`; the per-record field layouts behind the FourCCs are not recorded, and the Zstd decompression stays out of the crate by policy | `formats/replay.md`, `replay_demo.rs` |
 | Audio decode | Wwise metadata and WEM headers only | `formats/sound.md` |
 
 ## Textures
@@ -104,12 +104,12 @@ differential-only (coverage gap).
 
 | finding | tree | client | next anchor |
 |---|---|---|---|
-| `image_size` as an exact stride | requires `prefix * surfaces == image_size` | `0x141e296a0` advances by each level's own `0x142e36ec0` size | derive the stride from the summed level sizes; test sum±1 |
-| EAC/mobile block sizes | all block formats assumed 4x4 | `0x142e371c0` is 6x6 for `0x6b..0x6d`, 8x8 for `0x6e..0x70`; `0x142e37260` returns 0 for nine ids | implement `block_dims`; return unsupported where both are 0 |
+| ~~`image_size` as an exact stride~~ **closed** | `build_texture` now derives the per-surface stride from the summed per-level sizes (the `0x141f11b60` upload helper's source advance, `param_4 += uVar4` per row), with the even division as the accepted fallback | `0x141e296a0` advances by each level's own `0x142e36ec0` size | the stride is the sum; a run whose surfaces hold unequal level sets is refused as malformed |
+| ~~EAC/mobile block sizes~~ **closed** | `block_dims` gives `0x6b..0x6d` a 6x6 edge and `0x6e..0x70` an 8x8 edge; `cooked_size` uses each format's own footprint | `0x142e371c0` is 6x6 for `0x6b..0x6d`, 8x8 for `0x6e..0x70`; `0x142e37260` returns 0 for nine ids | decode paths still refuse the EAC families (sizing and decoding are separate) |
 | Descriptor field truncation | layout uses u16 width/height, u8 mips | descriptor stores 14-bit width/height and 4-bit mips | test 20000×20000 and `mip_count == 16` |
 | Eager all-payload decode | decodes every payload the header names | requests `1..=requests` immediately, streamed highest lazily | read the arrival bookkeeping; model the resident tail |
 | Header shorter than 0x20 | rejected | the callback reads `+3` first; 0x20 is a job-registration guarantee | policy, not a client check |
-| Request leaf width | passes the header's 8-bit payload count | passes the descriptor's 3-bit field | pass `& 7` |
+| ~~Request leaf width~~ **closed** | `TextureHeader::request_count` passes the descriptor's 3-bit payload field (`& 7`) | passes the descriptor's 3-bit field | the header byte above 7 truncates exactly as the client's read does |
 | `surfaces == 0` | decoder builds 2048 layers, `Texture.surfaces` stays 0 | descriptor yields 2048 too | unit on one mip |
 
 ### Decode and upload: viewer substitutions
@@ -136,13 +136,17 @@ order** from the expected table at `0x143359748`:
 
 `0x4B9F2A16 0x3C981A80 0xA5914B3A 0xD2967BAC 0x4CF2EE0F 0x3BF5DE99 0xA2FC8F23 0xD5FBBFB5`
 
-The viewer takes the **first sRGB record in record order**, so a material with
-albedo and emissive entries can paint the wrong one. The eight input names are
-not recovered. Also open: the fallback texture `0x0C000000000001EE` that
-`0x141f1e2e0` substitutes for hash `0x0CDA8A9E` (sibling `0x141f1db80` uses
-`0xD9987936`), the `0x0F1` alias indirection, and the material-data → shader
-join key (the viewer matches the full u64 MDLC value; the runtime uses 32-bit
-keys).
+The table-ordered fill, the `0x0CDA8A9E` fallback (`0x0C000000000001EE`,
+`0x141f1e2e0`) and the sibling `0x166D2120`/`0xD9987936` scan pair
+(`0x141f1db80`) are implemented in `ow-tank::material`
+(`texture_set_of_data`, `texture_of_input_cd_a8a9e`,
+`texture_of_input_d9987936`), read from the corpus bodies of all three
+consumers. The eight input names are not recovered (only their CRC32s are
+known), so a caller cannot yet ask for "albedo" by name; the lookup is by
+slot. Still open: the `0x0F1` alias indirection (the consumer copies either
+GUID without a type test, but the alias's own resolution is unread), and the
+material-data → shader join key (the viewer matches the full u64 MDLC value;
+the runtime uses 32-bit keys).
 
 On the practice range: 289 looks, 594 material entries, 120 decoded textures,
 872 draws, 55 placeholders, 148 flat fills. Printed, not asserted.
@@ -152,7 +156,7 @@ On the practice range: 289 looks, 594 material entries, 120 decoded textures,
 1. R16_UNORM live upload on a device with and without `TEXTURE_FORMAT_16BIT_NORM`.
 2. View dimensions: pin the `0x14264be60` SRV-dimension switch and bind 1D, array, cube and 3D views; read the cube-face order.
 3. UINT path: a separate integer bind layout, or an explicit unsupported report.
-4. Material selection: implement the ordered 8-hash fill from `0x141f1ca80`, recover the input names, add the `0x0CDA8A9E` fallback and the `0x0F1` alias.
-5. Parser edges: per-level bound instead of the `image_size` equality gate; model EAC block sizes.
+4. Material selection: ~~implement the ordered 8-hash fill~~ done — recover the eight input names (only the CRC32s are known), and read the `0x0F1` alias indirection.
+5. Parser edges: ~~per-level bound~~ done — model the EAC decode paths (sizing now uses each format's own block edge; decoding still refuses those families).
 6. Sampler: read the client's sampler state.
 7. Units for the loader `0x141dacf00`, the chunk accessors `0x142e38730/40/50`, the record builder `0x141e296a0`, the per-level size `0x142e36ec0` and the material consumer `0x141f1ca80`.
