@@ -1,0 +1,34 @@
+{
+  "id": "fn/MoverAdvance",
+  "title": "SCAFFOLD: MoverAdvance at 0x140ca7f30 (2471 bytes)",
+  "address": {
+    "v2b": "0x7ff7c59c7f30"
+  },
+  "image": "E:\\overwatch-client-rs\\dev\\data\\offline_recover\\module_offline.bin",
+  "c_file": "dev/decompiles/MoverAdvance_0x140ca7f30.c",
+  "entry": "mover_advance",
+  "candidateLoader": "cargo",
+  "scaffold": true,
+  "args": [
+    {
+      "name": "this",
+      "kind": "ptr",
+      "ptr_len": 2471
+    }
+  ],
+  "returns": "void",
+  "options": {
+    "iterations": 200,
+    "coverageThreshold": 85,
+    "mutationCount": 12,
+    "mutationKillRate": 0.8,
+    "seed": 4241
+  },
+  "notes": [
+    "SCAFFOLD - not a verification claim. Fill in the real args, returns, argFactory and",
+    "entry, then remove the scaffold flag and run the harness.",
+    ".pdata extent: RVA 0xca7f30..0xca88fd (2509 bytes), run_info 0x36b3168; decompiler body 2471 bytes",
+    "decompile: dev/decompiles/MoverAdvance_0x140ca7f30.c (signature: undefined FUN_140ca7f30(void))",
+    "Evidence class: read code from Overwatch.exe (current build, preferred base 0x140000000)."
+  ]
+}

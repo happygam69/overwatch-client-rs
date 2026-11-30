@@ -1,0 +1,33 @@
+
+        uVar20 = 0;
+        piVar12 = (int *)&DAT_143610490;
+        do {
+          if (*piVar12 == 0x45434543) {
+            uVar11 = (&UNK_143610494)[(ulonglong)uVar20 * 8];
+            goto LAB_142e4b301;
+          }
+          uVar20 = uVar20 + 1;
+          piVar12 = piVar12 + 2;
+        } while (uVar20 < 0x35);
+        uVar11 = 0x35;
+LAB_142e4b301:
+        *(undefined1 *)(param_3 + 0xb8) = uVar11;
+        iVar23 = 4;
+        lVar19 = *(longlong *)(param_1 + 0x10);
+        *(undefined8 *)(uVar13 + param_3) = *(undefined8 *)(lVar19 + 0x10);
+        *(undefined8 *)(uVar13 + 8 + param_3) = *(undefined8 *)(lVar19 + 0x18);
+        *(undefined8 *)(uVar13 + 0x10 + param_3) = *(undefined8 *)(lVar19 + 0x20);
+        *(undefined8 *)(uVar13 + 0x18 + param_3) = *(undefined8 *)(lVar19 + 0x28);
+        *(undefined4 *)(uVar13 + 0x20 + param_3) = *(undefined4 *)(lVar19 + 0x30);
+        *(undefined2 *)(uVar13 + 0x24 + param_3) = *(undefined2 *)(lVar19 + 0x34);
+        *(undefined2 *)(uVar13 + 0x26 + param_3) = *(undefined2 *)(lVar19 + 0x36);
+        *(undefined2 *)(uVar13 + 0x28 + param_3) = *(undefined2 *)(lVar19 + 0x38);
+        *(undefined2 *)(uVar13 + 0x2a + param_3) = *(undefined2 *)(lVar19 + 0x3a);
+        *(undefined2 *)(uVar13 + 0x2c + param_3) = *(undefined2 *)(lVar19 + 0x3c);
+        *(undefined2 *)(uVar13 + 0x2e + param_3) = *(undefined2 *)(lVar19 + 0x3e);
+        *(undefined2 *)(uVar13 + 0x30 + param_3) = *(undefined2 *)(lVar19 + 0x40);
+        *(undefined2 *)(uVar13 + 0x32 + param_3) = *(undefined2 *)(lVar19 + 0x42);
+        lVar15 = lVar19 + 0x46;
+        lVar16 = (ulonglong)uVar17 + 0x36 + param_3;
+        *(undefined2 *)(uVar13 + 0x34 + param_3) = *(undefined2 *)(lVar19 + 0x44);
+        break;

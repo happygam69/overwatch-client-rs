@@ -1,0 +1,448 @@
+{
+ "root": {
+  "off": 74956800,
+  "char": 0,
+  "ts": 0,
+  "named": 0,
+  "ids": 4
+ },
+ "types": [
+  {
+   "type_id": 3,
+   "type_name": "RT_ICON",
+   "dir_off": 74956848,
+   "char": 0,
+   "names": [
+    {
+     "name_id": 1,
+     "dir_off": 74957016,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957328,
+       "data_entry": 74957328,
+       "data_rva": 74957536,
+       "size": 1128,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "d70a11328f0d0007b4f95e765d2a017caca1a7a973e70a0d216a1e0e003dc726",
+       "payload_file": "rsrc/RT_ICON_1_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 2,
+     "dir_off": 74957040,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957344,
+       "data_entry": 74957344,
+       "data_rva": 74958664,
+       "size": 2440,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "25dea2b6a0b6d429f4d8e0fa175a5ac78353eb0db640e409686cbee82ebb79a1",
+       "payload_file": "rsrc/RT_ICON_2_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 3,
+     "dir_off": 74957064,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957360,
+       "data_entry": 74957360,
+       "data_rva": 74961104,
+       "size": 4264,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "1c3a40556b02f4e0fad2f84fae92064313b0fe68e0ebcc2fc2ff9807c8def8b6",
+       "payload_file": "rsrc/RT_ICON_3_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 4,
+     "dir_off": 74957088,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957376,
+       "data_entry": 74957376,
+       "data_rva": 74965368,
+       "size": 9640,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "d6efd18a77daf586cf24df0f652a445104e74c7ce9a3177f9dc42cf8d831bbc5",
+       "payload_file": "rsrc/RT_ICON_4_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 5,
+     "dir_off": 74957112,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957392,
+       "data_entry": 74957392,
+       "data_rva": 74975008,
+       "size": 16241,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "3d97b2b939487140cebfce724e7e7f2f12b98e1a83412beb3007dd6010620576",
+       "payload_file": "rsrc/RT_ICON_5_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 6,
+     "dir_off": 74957136,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957408,
+       "data_entry": 74957408,
+       "data_rva": 74991336,
+       "size": 1128,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "730ba349e268337b565c99b8df4d656b082679895181ed2c79b12578dd14971c",
+       "payload_file": "rsrc/RT_ICON_6_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 7,
+     "dir_off": 74957160,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957424,
+       "data_entry": 74957424,
+       "data_rva": 74992464,
+       "size": 2440,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "a6c5b6e2318a39cedafae0d84d94c77f8caf79d6c6c90218317f858eb595a8ca",
+       "payload_file": "rsrc/RT_ICON_7_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 8,
+     "dir_off": 74957184,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957440,
+       "data_entry": 74957440,
+       "data_rva": 74994904,
+       "size": 4264,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "85ec62d869a1e131cc948774b03e1bbcd7926ae4094dc784b7e11f1de9e1a8b4",
+       "payload_file": "rsrc/RT_ICON_8_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 9,
+     "dir_off": 74957208,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957456,
+       "data_entry": 74957456,
+       "data_rva": 74999168,
+       "size": 9640,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "f6c4b34552f4ff0057f361dddcd647cda3d1af369768c4aa5e3ca2e2afba4680",
+       "payload_file": "rsrc/RT_ICON_9_1033.bin"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": 14,
+   "type_name": "RT_GROUP_ICON",
+   "dir_off": 74956936,
+   "char": 0,
+   "names": [
+    {
+     "name_id": 101,
+     "dir_off": 74957232,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957472,
+       "data_entry": 74957472,
+       "data_rva": 74991256,
+       "size": 76,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "1cb12a8609d0bdb0865c96314dd2847522dc5632742bfb2052313b337f68a520",
+       "payload_file": "rsrc/RT_GROUP_ICON_101_1033.bin"
+      }
+     ]
+    },
+    {
+     "name_id": 102,
+     "dir_off": 74957256,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957488,
+       "data_entry": 74957488,
+       "data_rva": 75008808,
+       "size": 62,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "a507d6322a65055cf33b4c9d0d7e754eda78a7ebcb8640c7fa8015e028f7d455",
+       "payload_file": "rsrc/RT_GROUP_ICON_102_1033.bin"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": 16,
+   "type_name": "RT_VERSION",
+   "dir_off": 74956968,
+   "char": 0,
+   "names": [
+    {
+     "name_id": 1,
+     "dir_off": 74957280,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957504,
+       "data_entry": 74957504,
+       "data_rva": 75008872,
+       "size": 684,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "5929dfaa413b378222674d1d6a418f60e4abae7eab4ce3236ef20f17ecf8c29b",
+       "payload_file": "rsrc/RT_VERSION_1_1033.bin"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type_id": 24,
+   "type_name": "RT_MANIFEST",
+   "dir_off": 74956992,
+   "char": 0,
+   "names": [
+    {
+     "name_id": 1,
+     "dir_off": 74957304,
+     "char": 0,
+     "langs": [
+      {
+       "lang": 1033,
+       "lang_dir_off": 74957520,
+       "data_entry": 74957520,
+       "data_rva": 75009560,
+       "size": 662,
+       "codepage": 0,
+       "reserved": 0,
+       "sha256": "f7c9eac732ea81a1b8454ae8b2f518abc7ea203761adaa4c3ea7947e5c4ab02f",
+       "payload_file": "rsrc/RT_MANIFEST_1_1033.bin"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "entries": [
+  {
+   "type_name": "RT_ICON",
+   "name_id": 1,
+   "lang": 1033,
+   "lang_dir_off": 74957328,
+   "data_entry": 74957328,
+   "data_rva": 74957536,
+   "size": 1128,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "d70a11328f0d0007b4f95e765d2a017caca1a7a973e70a0d216a1e0e003dc726",
+   "payload_file": "rsrc/RT_ICON_1_1033.bin"
+  },
+  {
+   "type_name": "RT_ICON",
+   "name_id": 2,
+   "lang": 1033,
+   "lang_dir_off": 74957344,
+   "data_entry": 74957344,
+   "data_rva": 74958664,
+   "size": 2440,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "25dea2b6a0b6d429f4d8e0fa175a5ac78353eb0db640e409686cbee82ebb79a1",
+   "payload_file": "rsrc/RT_ICON_2_1033.bin"
+  },
+  {
+   "type_name": "RT_ICON",
+   "name_id": 3,
+   "lang": 1033,
+   "lang_dir_off": 74957360,
+   "data_entry": 74957360,
+   "data_rva": 74961104,
+   "size": 4264,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "1c3a40556b02f4e0fad2f84fae92064313b0fe68e0ebcc2fc2ff9807c8def8b6",
+   "payload_file": "rsrc/RT_ICON_3_1033.bin"
+  },
+  {
+   "type_name": "RT_ICON",
+   "name_id": 4,
+   "lang": 1033,
+   "lang_dir_off": 74957376,
+   "data_entry": 74957376,
+   "data_rva": 74965368,
+   "size": 9640,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "d6efd18a77daf586cf24df0f652a445104e74c7ce9a3177f9dc42cf8d831bbc5",
+   "payload_file": "rsrc/RT_ICON_4_1033.bin"
+  },
+  {
+   "type_name": "RT_ICON",
+   "name_id": 5,
+   "lang": 1033,
+   "lang_dir_off": 74957392,
+   "data_entry": 74957392,
+   "data_rva": 74975008,
+   "size": 16241,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "3d97b2b939487140cebfce724e7e7f2f12b98e1a83412beb3007dd6010620576",
+   "payload_file": "rsrc/RT_ICON_5_1033.bin"
+  },
+  {
+   "type_name": "RT_ICON",
+   "name_id": 6,
+   "lang": 1033,
+   "lang_dir_off": 74957408,
+   "data_entry": 74957408,
+   "data_rva": 74991336,
+   "size": 1128,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "730ba349e268337b565c99b8df4d656b082679895181ed2c79b12578dd14971c",
+   "payload_file": "rsrc/RT_ICON_6_1033.bin"
+  },
+  {
+   "type_name": "RT_ICON",
+   "name_id": 7,
+   "lang": 1033,
+   "lang_dir_off": 74957424,
+   "data_entry": 74957424,
+   "data_rva": 74992464,
+   "size": 2440,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "a6c5b6e2318a39cedafae0d84d94c77f8caf79d6c6c90218317f858eb595a8ca",
+   "payload_file": "rsrc/RT_ICON_7_1033.bin"
+  },
+  {
+   "type_name": "RT_ICON",
+   "name_id": 8,
+   "lang": 1033,
+   "lang_dir_off": 74957440,
+   "data_entry": 74957440,
+   "data_rva": 74994904,
+   "size": 4264,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "85ec62d869a1e131cc948774b03e1bbcd7926ae4094dc784b7e11f1de9e1a8b4",
+   "payload_file": "rsrc/RT_ICON_8_1033.bin"
+  },
+  {
+   "type_name": "RT_ICON",
+   "name_id": 9,
+   "lang": 1033,
+   "lang_dir_off": 74957456,
+   "data_entry": 74957456,
+   "data_rva": 74999168,
+   "size": 9640,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "f6c4b34552f4ff0057f361dddcd647cda3d1af369768c4aa5e3ca2e2afba4680",
+   "payload_file": "rsrc/RT_ICON_9_1033.bin"
+  },
+  {
+   "type_name": "RT_GROUP_ICON",
+   "name_id": 101,
+   "lang": 1033,
+   "lang_dir_off": 74957472,
+   "data_entry": 74957472,
+   "data_rva": 74991256,
+   "size": 76,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "1cb12a8609d0bdb0865c96314dd2847522dc5632742bfb2052313b337f68a520",
+   "payload_file": "rsrc/RT_GROUP_ICON_101_1033.bin"
+  },
+  {
+   "type_name": "RT_GROUP_ICON",
+   "name_id": 102,
+   "lang": 1033,
+   "lang_dir_off": 74957488,
+   "data_entry": 74957488,
+   "data_rva": 75008808,
+   "size": 62,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "a507d6322a65055cf33b4c9d0d7e754eda78a7ebcb8640c7fa8015e028f7d455",
+   "payload_file": "rsrc/RT_GROUP_ICON_102_1033.bin"
+  },
+  {
+   "type_name": "RT_VERSION",
+   "name_id": 1,
+   "lang": 1033,
+   "lang_dir_off": 74957504,
+   "data_entry": 74957504,
+   "data_rva": 75008872,
+   "size": 684,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "5929dfaa413b378222674d1d6a418f60e4abae7eab4ce3236ef20f17ecf8c29b",
+   "payload_file": "rsrc/RT_VERSION_1_1033.bin"
+  },
+  {
+   "type_name": "RT_MANIFEST",
+   "name_id": 1,
+   "lang": 1033,
+   "lang_dir_off": 74957520,
+   "data_entry": 74957520,
+   "data_rva": 75009560,
+   "size": 662,
+   "codepage": 0,
+   "reserved": 0,
+   "sha256": "f7c9eac732ea81a1b8454ae8b2f518abc7ea203761adaa4c3ea7947e5c4ab02f",
+   "payload_file": "rsrc/RT_MANIFEST_1_1033.bin"
+  }
+ ]
+}

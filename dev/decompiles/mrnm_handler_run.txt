@@ -1,0 +1,73 @@
+[1/5] load fn/MrnmHandler
+  oracle bytes @ 0x7ff7c68a8f10: 8192 (sha256 c3cdfd01cbca...)
+  candidate cargo probe: E:\overwatch-client-rs\target\verify_probe\ow-tank\release\verify_probe.exe
+[2/5] determinism
+  ok
+[3/5] differential (96 iterations + edge pool)
+  ok (160 cases, every channel)
+[4/5] coverage (oracle, both branch edges of the compared runs)
+  branch coverage 100.0% (9/9 reachable branches of 9 sites)
+[5/5] mutation (12 mutants, kill gate 80%)
+  probing 12 mutant(s) on 4 worker(s), mutation call timeout 10s
+  mutant cmp-flip <to<=@413 does not compile (counted killed): cargo mutant build failed:
+Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling ow-tank v0.1.0 (C:\Temp\mutant_lz8lgtvc\crate)
+error: expected one of `!`, `(`, `+`, `::`, `<`, `where`, or `{`, found `<=`
+   --> crate\src\mrnm.rs:413:12
+    |
+413 | ) -> Result<=Loaded> {
+    |            ^^ expected one of 7 possible tokens
+
+error: could not compile `ow-tank` (lib) due to 1 previous error
+  mutant cmp-flip >to>=@413 does not compile (counted killed): cargo mutant build failed:
+Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling ow-tank v0.1.0 (C:\Temp\mutant_r74q_mvh\crate)
+error: expected type, found `=`
+   --> crate\src\mrnm.rs:413:5
+    |
+413 | ) ->= Result<Loaded> {
+    |     ^ expected type
+
+error: could not compile `ow-tank` (lib) due to 1 previous error
+  mutant cmp-flip >to>=@434 killed: case 0: candidate fault: load-malformedMRNM:runtimeblockisshorterthanitsarrays
+  mutant op-swap +->-@448 killed: case 0: candidate fault: rust probe died: thread 'main' (1724) panicked at crate\src\mrnm.rs:449:14:
+range start index 18446744073709551612 out of range for slice of length 624
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  mutant op-swap *->/@448 killed: case 0: pointee differs
+  mutant op-swap +->-@449 killed: case 0: candidate fault: rust probe died: thread 'main' (16628) panicked at crate\src\mrnm.rs:449:14:
+range end index 18446744073709551612 out of range for slice of length 624
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  mutant op-swap +->-@451 killed: case 0: candidate fault: rust probe died: thread 'main' (17040) panicked at crate\src\mrnm.rs:451:10:
+slice index starts at 168 but ends at 160
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  mutant op-swap +->-@453 killed: case 0: candidate fault: rust probe died: thread 'main' (13016) panicked at crate\src\mrnm.rs:453:10:
+slice index starts at 176 but ends at 168
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  mutant op-swap +->-@455 killed: case 0: candidate fault: rust probe died: thread 'main' (15828) panicked at crate\src\mrnm.rs:455:10:
+slice index starts at 184 but ends at 176
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  mutant op-swap +->-@468 killed: case 2: candidate fault: rust probe died: thread 'main' (16476) panicked at crate\src\mrnm.rs:469:29:
+range start index 18446744073709551488 out of range for slice of length 1464
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  mutant op-swap *->/@468 killed: case 2: pointee differs
+  mutant op-swap +->-@469 killed: case 0: candidate fault: rust probe died: thread 'main' (15340) panicked at crate\src\mrnm.rs:469:29:
+slice index starts at 192 but ends at 32
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  kill rate 100% (12/12)
+  VERIFIED
+  => fn/MrnmHandler: verified
+     note: SHIPPED-CODE tier-2 unit. The candidate is crates/ow-tank/src/mrnm.rs (load), built by cargo and called by crates/ow-tank/src/bin/verify_probe.rs through the mrnm_load entry. The ledger binds the verdict to mrnm.rs + the probe source + the git revision.
+     note: Oracle is MrnmHandler at exe 0x141b88f10 (v2b 0x7ff7c68a8f10). The function's .pdata entry covers only 0x33 bytes (the image audit's known truncated extent); the body is read in full from the decompile and runs to 0x141b890bd, which is why the unit declares no coverageWindow and the sweep keeps its default ceiling.
+     note: The client's first two stores are part of the handler: model+0x00 = dst (the model object's back-pointer) and dst+0x00 = 0. The probe reproduces the model store because the crate returns an owned block instead of carving the model object; the block's first qword (the OR of every submesh's +0x28 mask, skipping -1) is produced by the library.
+     note: The payload arrives with the dispatcher's fixup applied: the fixture declares the same relocation slots as fn/MrnmFixup and both sides rebase them to the same arena address. The destination is zeroed on both sides, which is the only initial state the block's unwritten gaps (0x14..0x20, 0x96..0xa0 of a submesh record, the index record's +0x0c) can have in this test.
+     note: Coverage exercises each of the three descriptor loops at zero and non-zero counts, an element count of zero, a separate-asset flag (0x10) set and clear, a submesh byte +0x7b of zero (taking the model object's +0xaa default) and non-zero, and a used mask of zero, a pattern and -1.
+     note: The two bases are passed in the client's dead R9 and first stack argument slots; the client reads RCX/RDX/R8 only, so the extra values are invisible to the oracle.
+     note: The handler's element-array copy enters the CRT memcpy, which reads its feature flag at exe 0x143ac5f98 and its internal jump tables at exe 0x143619480..0x14361951f; the function's own prologue reads the /GS cookie at exe 0x143ac5f40. Those three ranges are declared image reads: fixed code/CRT data the candidate's copy does not consult, not game state.
+
+  PASS  fn/MrnmHandler  verified
+gate: PASS

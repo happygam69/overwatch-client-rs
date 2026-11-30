@@ -1,0 +1,5 @@
+module base 0x7ff70e520000; mover vtables 0x7ff7117031f8 / 0x7ff7117030c8 / 0x7ff711703160
+173 mover instance(s)
+watching for 6000 ms — press W and walk, then stop, then jump once...
+0 instance(s) changed:
+MOVERS CAN EXIT=1

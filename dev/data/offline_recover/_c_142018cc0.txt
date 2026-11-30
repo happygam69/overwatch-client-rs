@@ -1,0 +1,26 @@
+
+void FUN_142018cc0(longlong *param_1,longlong param_2)
+
+{
+  undefined4 uVar1;
+  
+  if (*(longlong *)(param_2 + 0x250) != 0) {
+    if (*(char *)(*(longlong *)(param_2 + 0x250) + 0x712) == '\0') {
+      FUN_1420189d0(param_1 + -4,1);
+    }
+    FUN_14201a760(param_1 + -4,param_2);
+    FUN_142022030(param_1 + -4);
+    FUN_14201e1d0(param_1 + -4);
+    if (param_1[0x21] != 0) {
+      uVar1 = FUN_142086e80();
+      FUN_142090b80(param_1[0x21],uVar1,0,0,*(undefined1 *)((longlong)param_1 + 0xd9));
+    }
+    if (param_1[0x43] != 0) {
+      FUN_1420d0ce0();
+    }
+    (**(code **)(*param_1 + 0x90))(param_1,param_2);
+    func_0x000141fffe20(param_2);
+  }
+  return;
+}
+

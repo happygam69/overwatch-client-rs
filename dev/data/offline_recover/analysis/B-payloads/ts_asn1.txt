@@ -1,0 +1,298 @@
+    0:d=0  hl=4 l=5982 cons: SEQUENCE          
+    4:d=1  hl=2 l=   9 prim:  OBJECT            :pkcs7-signedData
+   15:d=1  hl=4 l=5967 cons:  cont [ 0 ]        
+   19:d=2  hl=4 l=5963 cons:   SEQUENCE          
+   23:d=3  hl=2 l=   1 prim:    INTEGER           :03
+   26:d=3  hl=2 l=  15 cons:    SET               
+   28:d=4  hl=2 l=  13 cons:     SEQUENCE          
+   30:d=5  hl=2 l=   9 prim:      OBJECT            :sha256
+   41:d=5  hl=2 l=   0 prim:      NULL              
+   43:d=3  hl=2 l= 119 cons:    SEQUENCE          
+   45:d=4  hl=2 l=  11 prim:     OBJECT            :id-smime-ct-TSTInfo
+   58:d=4  hl=2 l= 104 cons:     cont [ 0 ]        
+   60:d=5  hl=2 l= 102 prim:      OCTET STRING      [HEX DUMP]:306402010106096086480186FD6C07013031300D06096086480165030402010500042023ED5EFFDB9F1C5E91231A30D05BB7052CD08887D07D04C34C06B3377B07AB9C02107D5BA631DF41E6455A0F419F6649BD68180F32303236313030383031343130315A
+  164:d=3  hl=4 l=4922 cons:    cont [ 0 ]        
+  168:d=4  hl=4 l=1773 cons:     SEQUENCE          
+  172:d=5  hl=4 l=1237 cons:      SEQUENCE          
+  176:d=6  hl=2 l=   3 cons:       cont [ 0 ]        
+  178:d=7  hl=2 l=   1 prim:        INTEGER           :02
+  181:d=6  hl=2 l=  16 prim:       INTEGER           :084FDC334F7E454EDBC30F8FF9921835
+  199:d=6  hl=2 l=  13 cons:       SEQUENCE          
+  201:d=7  hl=2 l=   9 prim:        OBJECT            :sha256WithRSAEncryption
+  212:d=7  hl=2 l=   0 prim:        NULL              
+  214:d=6  hl=2 l= 105 cons:       SEQUENCE          
+  216:d=7  hl=2 l=  11 cons:        SET               
+  218:d=8  hl=2 l=   9 cons:         SEQUENCE          
+  220:d=9  hl=2 l=   3 prim:          OBJECT            :countryName
+  225:d=9  hl=2 l=   2 prim:          PRINTABLESTRING   :US
+  229:d=7  hl=2 l=  23 cons:        SET               
+  231:d=8  hl=2 l=  21 cons:         SEQUENCE          
+  233:d=9  hl=2 l=   3 prim:          OBJECT            :organizationName
+  238:d=9  hl=2 l=  14 prim:          PRINTABLESTRING   :DigiCert, Inc.
+  254:d=7  hl=2 l=  65 cons:        SET               
+  256:d=8  hl=2 l=  63 cons:         SEQUENCE          
+  258:d=9  hl=2 l=   3 prim:          OBJECT            :commonName
+  263:d=9  hl=2 l=  56 prim:          PRINTABLESTRING   :DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1
+  321:d=6  hl=2 l=  30 cons:       SEQUENCE          
+  323:d=7  hl=2 l=  13 prim:        UTCTIME           :260805000000Z
+  338:d=7  hl=2 l=  13 prim:        UTCTIME           :371104235959Z
+  353:d=6  hl=2 l=  99 cons:       SEQUENCE          
+  355:d=7  hl=2 l=  11 cons:        SET               
+  357:d=8  hl=2 l=   9 cons:         SEQUENCE          
+  359:d=9  hl=2 l=   3 prim:          OBJECT            :countryName
+  364:d=9  hl=2 l=   2 prim:          PRINTABLESTRING   :US
+  368:d=7  hl=2 l=  23 cons:        SET               
+  370:d=8  hl=2 l=  21 cons:         SEQUENCE          
+  372:d=9  hl=2 l=   3 prim:          OBJECT            :organizationName
+  377:d=9  hl=2 l=  14 prim:          PRINTABLESTRING   :DigiCert, Inc.
+  393:d=7  hl=2 l=  59 cons:        SET               
+  395:d=8  hl=2 l=  57 cons:         SEQUENCE          
+  397:d=9  hl=2 l=   3 prim:          OBJECT            :commonName
+  402:d=9  hl=2 l=  50 prim:          PRINTABLESTRING   :DigiCert SHA256 RSA4096 Timestamp Responder 2026 1
+  454:d=6  hl=4 l= 546 cons:       SEQUENCE          
+  458:d=7  hl=2 l=  13 cons:        SEQUENCE          
+  460:d=8  hl=2 l=   9 prim:         OBJECT            :rsaEncryption
+  471:d=8  hl=2 l=   0 prim:         NULL              
+  473:d=7  hl=4 l= 527 prim:        BIT STRING        
+ 1004:d=6  hl=4 l= 405 cons:       cont [ 3 ]        
+ 1008:d=7  hl=4 l= 401 cons:        SEQUENCE          
+ 1012:d=8  hl=2 l=  12 cons:         SEQUENCE          
+ 1014:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Basic Constraints
+ 1019:d=9  hl=2 l=   1 prim:          BOOLEAN           :255
+ 1022:d=9  hl=2 l=   2 prim:          OCTET STRING      [HEX DUMP]:3000
+ 1026:d=8  hl=2 l=  29 cons:         SEQUENCE          
+ 1028:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Subject Key Identifier
+ 1033:d=9  hl=2 l=  22 prim:          OCTET STRING      [HEX DUMP]:041414C9638A302ED44AFB6E94F3E6E3407EF5ECCDE2
+ 1057:d=8  hl=2 l=  31 cons:         SEQUENCE          
+ 1059:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Authority Key Identifier
+ 1064:d=9  hl=2 l=  24 prim:          OCTET STRING      [HEX DUMP]:30168014EF6F534AE9E4067C7ACAE29056F62FD449ECCB4E
+ 1090:d=8  hl=2 l=  14 cons:         SEQUENCE          
+ 1092:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Key Usage
+ 1097:d=9  hl=2 l=   1 prim:          BOOLEAN           :255
+ 1100:d=9  hl=2 l=   4 prim:          OCTET STRING      [HEX DUMP]:03020780
+ 1106:d=8  hl=2 l=  22 cons:         SEQUENCE          
+ 1108:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Extended Key Usage
+ 1113:d=9  hl=2 l=   1 prim:          BOOLEAN           :255
+ 1116:d=9  hl=2 l=  12 prim:          OCTET STRING      [HEX DUMP]:300A06082B06010505070308
+ 1130:d=8  hl=3 l= 149 cons:         SEQUENCE          
+ 1133:d=9  hl=2 l=   8 prim:          OBJECT            :Authority Information Access
+ 1143:d=9  hl=3 l= 136 prim:          OCTET STRING      [HEX DUMP]:308185302406082B060105050730018618687474703A2F2F6F6373702E64696769636572742E636F6D305D06082B060105050730028651687474703A2F2F636163657274732E64696769636572742E636F6D2F446967694365727454727573746564473454696D655374616D70696E6752534134303936534841323536323032354341312E637274
+ 1282:d=8  hl=2 l=  95 cons:         SEQUENCE          
+ 1284:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 CRL Distribution Points
+ 1289:d=9  hl=2 l=  88 prim:          OCTET STRING      [HEX DUMP]:30563054A052A050864E687474703A2F2F63726C332E64696769636572742E636F6D2F446967694365727454727573746564473454696D655374616D70696E6752534134303936534841323536323032354341312E63726C
+ 1379:d=8  hl=2 l=  32 cons:         SEQUENCE          
+ 1381:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Certificate Policies
+ 1386:d=9  hl=2 l=  25 prim:          OCTET STRING      [HEX DUMP]:30173008060667810C010402300B06096086480186FD6C0701
+ 1413:d=5  hl=2 l=  13 cons:      SEQUENCE          
+ 1415:d=6  hl=2 l=   9 prim:       OBJECT            :sha256WithRSAEncryption
+ 1426:d=6  hl=2 l=   0 prim:       NULL              
+ 1428:d=5  hl=4 l= 513 prim:      BIT STRING        
+ 1945:d=4  hl=4 l=1716 cons:     SEQUENCE          
+ 1949:d=5  hl=4 l=1180 cons:      SEQUENCE          
+ 1953:d=6  hl=2 l=   3 cons:       cont [ 0 ]        
+ 1955:d=7  hl=2 l=   1 prim:        INTEGER           :02
+ 1958:d=6  hl=2 l=  16 prim:       INTEGER           :0DC7AC5705FF21992E4043220C3A4986
+ 1976:d=6  hl=2 l=  13 cons:       SEQUENCE          
+ 1978:d=7  hl=2 l=   9 prim:        OBJECT            :sha256WithRSAEncryption
+ 1989:d=7  hl=2 l=   0 prim:        NULL              
+ 1991:d=6  hl=2 l=  98 cons:       SEQUENCE          
+ 1993:d=7  hl=2 l=  11 cons:        SET               
+ 1995:d=8  hl=2 l=   9 cons:         SEQUENCE          
+ 1997:d=9  hl=2 l=   3 prim:          OBJECT            :countryName
+ 2002:d=9  hl=2 l=   2 prim:          PRINTABLESTRING   :US
+ 2006:d=7  hl=2 l=  21 cons:        SET               
+ 2008:d=8  hl=2 l=  19 cons:         SEQUENCE          
+ 2010:d=9  hl=2 l=   3 prim:          OBJECT            :organizationName
+ 2015:d=9  hl=2 l=  12 prim:          PRINTABLESTRING   :DigiCert Inc
+ 2029:d=7  hl=2 l=  25 cons:        SET               
+ 2031:d=8  hl=2 l=  23 cons:         SEQUENCE          
+ 2033:d=9  hl=2 l=   3 prim:          OBJECT            :organizationalUnitName
+ 2038:d=9  hl=2 l=  16 prim:          PRINTABLESTRING   :www.digicert.com
+ 2056:d=7  hl=2 l=  33 cons:        SET               
+ 2058:d=8  hl=2 l=  31 cons:         SEQUENCE          
+ 2060:d=9  hl=2 l=   3 prim:          OBJECT            :commonName
+ 2065:d=9  hl=2 l=  24 prim:          PRINTABLESTRING   :DigiCert Trusted Root G4
+ 2091:d=6  hl=2 l=  30 cons:       SEQUENCE          
+ 2093:d=7  hl=2 l=  13 prim:        UTCTIME           :250507000000Z
+ 2108:d=7  hl=2 l=  13 prim:        UTCTIME           :380114235959Z
+ 2123:d=6  hl=2 l= 105 cons:       SEQUENCE          
+ 2125:d=7  hl=2 l=  11 cons:        SET               
+ 2127:d=8  hl=2 l=   9 cons:         SEQUENCE          
+ 2129:d=9  hl=2 l=   3 prim:          OBJECT            :countryName
+ 2134:d=9  hl=2 l=   2 prim:          PRINTABLESTRING   :US
+ 2138:d=7  hl=2 l=  23 cons:        SET               
+ 2140:d=8  hl=2 l=  21 cons:         SEQUENCE          
+ 2142:d=9  hl=2 l=   3 prim:          OBJECT            :organizationName
+ 2147:d=9  hl=2 l=  14 prim:          PRINTABLESTRING   :DigiCert, Inc.
+ 2163:d=7  hl=2 l=  65 cons:        SET               
+ 2165:d=8  hl=2 l=  63 cons:         SEQUENCE          
+ 2167:d=9  hl=2 l=   3 prim:          OBJECT            :commonName
+ 2172:d=9  hl=2 l=  56 prim:          PRINTABLESTRING   :DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1
+ 2230:d=6  hl=4 l= 546 cons:       SEQUENCE          
+ 2234:d=7  hl=2 l=  13 cons:        SEQUENCE          
+ 2236:d=8  hl=2 l=   9 prim:         OBJECT            :rsaEncryption
+ 2247:d=8  hl=2 l=   0 prim:         NULL              
+ 2249:d=7  hl=4 l= 527 prim:        BIT STRING        
+ 2780:d=6  hl=4 l= 349 cons:       cont [ 3 ]        
+ 2784:d=7  hl=4 l= 345 cons:        SEQUENCE          
+ 2788:d=8  hl=2 l=  18 cons:         SEQUENCE          
+ 2790:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Basic Constraints
+ 2795:d=9  hl=2 l=   1 prim:          BOOLEAN           :255
+ 2798:d=9  hl=2 l=   8 prim:          OCTET STRING      [HEX DUMP]:30060101FF020100
+ 2808:d=8  hl=2 l=  29 cons:         SEQUENCE          
+ 2810:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Subject Key Identifier
+ 2815:d=9  hl=2 l=  22 prim:          OCTET STRING      [HEX DUMP]:0414EF6F534AE9E4067C7ACAE29056F62FD449ECCB4E
+ 2839:d=8  hl=2 l=  31 cons:         SEQUENCE          
+ 2841:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Authority Key Identifier
+ 2846:d=9  hl=2 l=  24 prim:          OCTET STRING      [HEX DUMP]:30168014ECD7E382D2715D644CDF2E673FE7BA98AE1C0F4F
+ 2872:d=8  hl=2 l=  14 cons:         SEQUENCE          
+ 2874:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Key Usage
+ 2879:d=9  hl=2 l=   1 prim:          BOOLEAN           :255
+ 2882:d=9  hl=2 l=   4 prim:          OCTET STRING      [HEX DUMP]:03020186
+ 2888:d=8  hl=2 l=  19 cons:         SEQUENCE          
+ 2890:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Extended Key Usage
+ 2895:d=9  hl=2 l=  12 prim:          OCTET STRING      [HEX DUMP]:300A06082B06010505070308
+ 2909:d=8  hl=2 l= 119 cons:         SEQUENCE          
+ 2911:d=9  hl=2 l=   8 prim:          OBJECT            :Authority Information Access
+ 2921:d=9  hl=2 l= 107 prim:          OCTET STRING      [HEX DUMP]:3069302406082B060105050730018618687474703A2F2F6F6373702E64696769636572742E636F6D304106082B060105050730028635687474703A2F2F636163657274732E64696769636572742E636F6D2F446967694365727454727573746564526F6F7447342E637274
+ 3030:d=8  hl=2 l=  67 cons:         SEQUENCE          
+ 3032:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 CRL Distribution Points
+ 3037:d=9  hl=2 l=  60 prim:          OCTET STRING      [HEX DUMP]:303A3038A036A0348632687474703A2F2F63726C332E64696769636572742E636F6D2F446967694365727454727573746564526F6F7447342E63726C
+ 3099:d=8  hl=2 l=  32 cons:         SEQUENCE          
+ 3101:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Certificate Policies
+ 3106:d=9  hl=2 l=  25 prim:          OCTET STRING      [HEX DUMP]:30173008060667810C010402300B06096086480186FD6C0701
+ 3133:d=5  hl=2 l=  13 cons:      SEQUENCE          
+ 3135:d=6  hl=2 l=   9 prim:       OBJECT            :sha256WithRSAEncryption
+ 3146:d=6  hl=2 l=   0 prim:       NULL              
+ 3148:d=5  hl=4 l= 513 prim:      BIT STRING        
+ 3665:d=4  hl=4 l=1421 cons:     SEQUENCE          
+ 3669:d=5  hl=4 l=1141 cons:      SEQUENCE          
+ 3673:d=6  hl=2 l=   3 cons:       cont [ 0 ]        
+ 3675:d=7  hl=2 l=   1 prim:        INTEGER           :02
+ 3678:d=6  hl=2 l=  16 prim:       INTEGER           :0E9B188EF9D02DE7EFDB50E20840185A
+ 3696:d=6  hl=2 l=  13 cons:       SEQUENCE          
+ 3698:d=7  hl=2 l=   9 prim:        OBJECT            :sha384WithRSAEncryption
+ 3709:d=7  hl=2 l=   0 prim:        NULL              
+ 3711:d=6  hl=2 l= 101 cons:       SEQUENCE          
+ 3713:d=7  hl=2 l=  11 cons:        SET               
+ 3715:d=8  hl=2 l=   9 cons:         SEQUENCE          
+ 3717:d=9  hl=2 l=   3 prim:          OBJECT            :countryName
+ 3722:d=9  hl=2 l=   2 prim:          PRINTABLESTRING   :US
+ 3726:d=7  hl=2 l=  21 cons:        SET               
+ 3728:d=8  hl=2 l=  19 cons:         SEQUENCE          
+ 3730:d=9  hl=2 l=   3 prim:          OBJECT            :organizationName
+ 3735:d=9  hl=2 l=  12 prim:          PRINTABLESTRING   :DigiCert Inc
+ 3749:d=7  hl=2 l=  25 cons:        SET               
+ 3751:d=8  hl=2 l=  23 cons:         SEQUENCE          
+ 3753:d=9  hl=2 l=   3 prim:          OBJECT            :organizationalUnitName
+ 3758:d=9  hl=2 l=  16 prim:          PRINTABLESTRING   :www.digicert.com
+ 3776:d=7  hl=2 l=  36 cons:        SET               
+ 3778:d=8  hl=2 l=  34 cons:         SEQUENCE          
+ 3780:d=9  hl=2 l=   3 prim:          OBJECT            :commonName
+ 3785:d=9  hl=2 l=  27 prim:          PRINTABLESTRING   :DigiCert Assured ID Root CA
+ 3814:d=6  hl=2 l=  30 cons:       SEQUENCE          
+ 3816:d=7  hl=2 l=  13 prim:        UTCTIME           :220801000000Z
+ 3831:d=7  hl=2 l=  13 prim:        UTCTIME           :311109235959Z
+ 3846:d=6  hl=2 l=  98 cons:       SEQUENCE          
+ 3848:d=7  hl=2 l=  11 cons:        SET               
+ 3850:d=8  hl=2 l=   9 cons:         SEQUENCE          
+ 3852:d=9  hl=2 l=   3 prim:          OBJECT            :countryName
+ 3857:d=9  hl=2 l=   2 prim:          PRINTABLESTRING   :US
+ 3861:d=7  hl=2 l=  21 cons:        SET               
+ 3863:d=8  hl=2 l=  19 cons:         SEQUENCE          
+ 3865:d=9  hl=2 l=   3 prim:          OBJECT            :organizationName
+ 3870:d=9  hl=2 l=  12 prim:          PRINTABLESTRING   :DigiCert Inc
+ 3884:d=7  hl=2 l=  25 cons:        SET               
+ 3886:d=8  hl=2 l=  23 cons:         SEQUENCE          
+ 3888:d=9  hl=2 l=   3 prim:          OBJECT            :organizationalUnitName
+ 3893:d=9  hl=2 l=  16 prim:          PRINTABLESTRING   :www.digicert.com
+ 3911:d=7  hl=2 l=  33 cons:        SET               
+ 3913:d=8  hl=2 l=  31 cons:         SEQUENCE          
+ 3915:d=9  hl=2 l=   3 prim:          OBJECT            :commonName
+ 3920:d=9  hl=2 l=  24 prim:          PRINTABLESTRING   :DigiCert Trusted Root G4
+ 3946:d=6  hl=4 l= 546 cons:       SEQUENCE          
+ 3950:d=7  hl=2 l=  13 cons:        SEQUENCE          
+ 3952:d=8  hl=2 l=   9 prim:         OBJECT            :rsaEncryption
+ 3963:d=8  hl=2 l=   0 prim:         NULL              
+ 3965:d=7  hl=4 l= 527 prim:        BIT STRING        
+ 4496:d=6  hl=4 l= 314 cons:       cont [ 3 ]        
+ 4500:d=7  hl=4 l= 310 cons:        SEQUENCE          
+ 4504:d=8  hl=2 l=  15 cons:         SEQUENCE          
+ 4506:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Basic Constraints
+ 4511:d=9  hl=2 l=   1 prim:          BOOLEAN           :255
+ 4514:d=9  hl=2 l=   5 prim:          OCTET STRING      [HEX DUMP]:30030101FF
+ 4521:d=8  hl=2 l=  29 cons:         SEQUENCE          
+ 4523:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Subject Key Identifier
+ 4528:d=9  hl=2 l=  22 prim:          OCTET STRING      [HEX DUMP]:0414ECD7E382D2715D644CDF2E673FE7BA98AE1C0F4F
+ 4552:d=8  hl=2 l=  31 cons:         SEQUENCE          
+ 4554:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Authority Key Identifier
+ 4559:d=9  hl=2 l=  24 prim:          OCTET STRING      [HEX DUMP]:3016801445EBA2AFF492CB82312D518BA7A7219DF36DC80F
+ 4585:d=8  hl=2 l=  14 cons:         SEQUENCE          
+ 4587:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Key Usage
+ 4592:d=9  hl=2 l=   1 prim:          BOOLEAN           :255
+ 4595:d=9  hl=2 l=   4 prim:          OCTET STRING      [HEX DUMP]:03020186
+ 4601:d=8  hl=2 l= 121 cons:         SEQUENCE          
+ 4603:d=9  hl=2 l=   8 prim:          OBJECT            :Authority Information Access
+ 4613:d=9  hl=2 l= 109 prim:          OCTET STRING      [HEX DUMP]:306B302406082B060105050730018618687474703A2F2F6F6373702E64696769636572742E636F6D304306082B060105050730028637687474703A2F2F636163657274732E64696769636572742E636F6D2F4469676943657274417373757265644944526F6F7443412E637274
+ 4724:d=8  hl=2 l=  69 cons:         SEQUENCE          
+ 4726:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 CRL Distribution Points
+ 4731:d=9  hl=2 l=  62 prim:          OCTET STRING      [HEX DUMP]:303C303AA038A0368634687474703A2F2F63726C332E64696769636572742E636F6D2F4469676943657274417373757265644944526F6F7443412E63726C
+ 4795:d=8  hl=2 l=  17 cons:         SEQUENCE          
+ 4797:d=9  hl=2 l=   3 prim:          OBJECT            :X509v3 Certificate Policies
+ 4802:d=9  hl=2 l=  10 prim:          OCTET STRING      [HEX DUMP]:300830060604551D2000
+ 4814:d=5  hl=2 l=  13 cons:      SEQUENCE          
+ 4816:d=6  hl=2 l=   9 prim:       OBJECT            :sha384WithRSAEncryption
+ 4827:d=6  hl=2 l=   0 prim:       NULL              
+ 4829:d=5  hl=4 l= 257 prim:      BIT STRING        
+ 5090:d=3  hl=4 l= 892 cons:    SET               
+ 5094:d=4  hl=4 l= 888 cons:     SEQUENCE          
+ 5098:d=5  hl=2 l=   1 prim:      INTEGER           :01
+ 5101:d=5  hl=2 l= 125 cons:      SEQUENCE          
+ 5103:d=6  hl=2 l= 105 cons:       SEQUENCE          
+ 5105:d=7  hl=2 l=  11 cons:        SET               
+ 5107:d=8  hl=2 l=   9 cons:         SEQUENCE          
+ 5109:d=9  hl=2 l=   3 prim:          OBJECT            :countryName
+ 5114:d=9  hl=2 l=   2 prim:          PRINTABLESTRING   :US
+ 5118:d=7  hl=2 l=  23 cons:        SET               
+ 5120:d=8  hl=2 l=  21 cons:         SEQUENCE          
+ 5122:d=9  hl=2 l=   3 prim:          OBJECT            :organizationName
+ 5127:d=9  hl=2 l=  14 prim:          PRINTABLESTRING   :DigiCert, Inc.
+ 5143:d=7  hl=2 l=  65 cons:        SET               
+ 5145:d=8  hl=2 l=  63 cons:         SEQUENCE          
+ 5147:d=9  hl=2 l=   3 prim:          OBJECT            :commonName
+ 5152:d=9  hl=2 l=  56 prim:          PRINTABLESTRING   :DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1
+ 5210:d=6  hl=2 l=  16 prim:       INTEGER           :084FDC334F7E454EDBC30F8FF9921835
+ 5228:d=5  hl=2 l=  13 cons:      SEQUENCE          
+ 5230:d=6  hl=2 l=   9 prim:       OBJECT            :sha256
+ 5241:d=6  hl=2 l=   0 prim:       NULL              
+ 5243:d=5  hl=3 l= 209 cons:      cont [ 0 ]        
+ 5246:d=6  hl=2 l=  26 cons:       SEQUENCE          
+ 5248:d=7  hl=2 l=   9 prim:        OBJECT            :contentType
+ 5259:d=7  hl=2 l=  13 cons:        SET               
+ 5261:d=8  hl=2 l=  11 prim:         OBJECT            :id-smime-ct-TSTInfo
+ 5274:d=6  hl=2 l=  28 cons:       SEQUENCE          
+ 5276:d=7  hl=2 l=   9 prim:        OBJECT            :signingTime
+ 5287:d=7  hl=2 l=  15 cons:        SET               
+ 5289:d=8  hl=2 l=  13 prim:         UTCTIME           :261008014101Z
+ 5304:d=6  hl=2 l=  43 cons:       SEQUENCE          
+ 5306:d=7  hl=2 l=  11 prim:        OBJECT            :id-smime-aa-signingCertificate
+ 5319:d=7  hl=2 l=  28 cons:        SET               
+ 5321:d=8  hl=2 l=  26 cons:         SEQUENCE          
+ 5323:d=9  hl=2 l=  24 cons:          SEQUENCE          
+ 5325:d=10 hl=2 l=  22 cons:           SEQUENCE          
+ 5327:d=11 hl=2 l=  20 prim:            OCTET STRING      [HEX DUMP]:51D9ABDA034973D84F4266ACA48248E6B369C439
+ 5349:d=6  hl=2 l=  47 cons:       SEQUENCE          
+ 5351:d=7  hl=2 l=   9 prim:        OBJECT            :messageDigest
+ 5362:d=7  hl=2 l=  34 cons:        SET               
+ 5364:d=8  hl=2 l=  32 prim:         OCTET STRING      [HEX DUMP]:95710086B779C3CF8A928E68EC717AB76ADB77C4B7A1CB49CE5D970149D9002A
+ 5398:d=6  hl=2 l=  55 cons:       SEQUENCE          
+ 5400:d=7  hl=2 l=  11 prim:        OBJECT            :id-smime-aa-signingCertificateV2
+ 5413:d=7  hl=2 l=  40 cons:        SET               
+ 5415:d=8  hl=2 l=  38 cons:         SEQUENCE          
+ 5417:d=9  hl=2 l=  36 cons:          SEQUENCE          
+ 5419:d=10 hl=2 l=  34 cons:           SEQUENCE          
+ 5421:d=11 hl=2 l=  32 prim:            OCTET STRING      [HEX DUMP]:2DA09DA7F4131F9FE72DB6C5E6E9C9656755AF043F1EA742CC0D2120E141EBFC
+ 5455:d=5  hl=2 l=  13 cons:      SEQUENCE          
+ 5457:d=6  hl=2 l=   9 prim:       OBJECT            :rsaEncryption
+ 5468:d=6  hl=2 l=   0 prim:       NULL              
+ 5470:d=5  hl=4 l= 512 prim:      OCTET STRING      [HEX DUMP]:124204D39C0891D4A37A53FDC3A748AB78923930C3F1425BE2E39E1C063C1684D3ECA725E921E607219F68792CCD1F4261B7C8BAFA3D03B1E6577249F6D88C9E95722F0AB5730F238025416C68CDDC1ABDC02E20A5B0F2F72F51E5EC8F0AF022395546B640798F4F166C50AD8FF23E4362965964B2C24B88820B43E748CADD374F0FD8F8F5DF9CF1038E9B056AACCD037C611F9386B3648AE6F509323C2A38413A4CDED885D30C776CDF6E86D8C2A1E522EC093A253D9D57F1D360B6BDD0D5CAD17EA30F5908766A6F6E6E1D53C276FDEE3A370C24E4C2147B0B093C861077E2C0A35A88A2FE51B3E8E4F67ABF49FFFC7296DCF6342DD65CB8546B3AAF5D4E8943A32803442953F78616FEADF2A0A7552D8147E5CB0F53975DB28B558F702400BFF5963D6A52B8F6D5B4F0178643BB89D4C6AE0D04B236EE4F396D291F23DBAC2557DAF80D6A3E657F6E8819937F9DD64D879E220A2142688E3399EC2A253B836BE46102F51A8C053F64D4360353FC7B26F78267954D9473619DD7C4E7CED4953423D66A24670C775F4A54489C738B8422696074A4D09DEC5E9FDA0BE9371314B1F6A005034A9EA442434F4D0160F84186D871B4D3F040CD05592A1997F6EF862B034BDB0A168A709CAB91D11EBA4BF9A03DCAB8DAD084787543C9C05AE30EE5C9082EEB0869B7BE254A3FE5300D088BE59339EC8F06B545081D4A65E4F54A7F

@@ -1,0 +1,132 @@
+{
+ "oracle": {
+  "agree": 2284,
+  "disagree": 0,
+  "accuracy": 1.0,
+  "splice_rows": 1,
+  "splice_check": [
+   {
+    "page_rva": 5480448,
+    "oracle_w_prefix": 1524,
+    "oracle_w_suffix": 1512,
+    "oracle_split": 1056,
+    "recovered_w_prefix": 1524,
+    "recovered_w": 1512,
+    "recovered_split": 1056,
+    "mode": "splice",
+    "match": true
+   }
+  ],
+  "sample_disagreements": []
+ },
+ "confidence_histogram": {
+  "edges": [
+   0,
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   0.9,
+   0.95,
+   0.99,
+   1.0
+  ],
+  "counts": [
+   0,
+   3,
+   45,
+   258,
+   871,
+   1172,
+   877,
+   8850
+  ]
+ },
+ "gap": {
+  "mean": 2.2002,
+  "median": 2.2186,
+  "p01": 1.3332,
+  "min": 0.249
+ },
+ "modes": {
+  "counts": {
+   "code": 12071,
+   "splice": 1,
+   "code-island": 1,
+   "table": 3
+  },
+  "table_pages": [
+   37466112,
+   48361472,
+   48365568
+  ]
+ },
+ "ambiguous_resolution": [
+  {
+   "page_rva": 5505024,
+   "w": 14760,
+   "mode": "code-island",
+   "reason": "weak-structure-small-gap+entry-plaintext-island",
+   "warm_equal_bytes": 4080,
+   "warm_checked": true,
+   "resolved": true
+  }
+ ],
+ "warm_images": {
+  "module_v21_clean.bin": {
+   "base": "0x7ff7c4d20000",
+   "readable_pages": 4888,
+   "exact": 4887,
+   "exact_rate": 0.999795,
+   "differing": 1,
+   "differing_bytes": 16,
+   "cold": 1149,
+   "sample_differences": [
+    {
+     "page_rva": 5505024,
+     "w": 14760,
+     "ambiguous": 1,
+     "diff_bytes": 16,
+     "equal_bytes": 4080,
+     "first_diff": 4080,
+     "last_diff": 4095
+    }
+   ]
+  },
+  "module_v21d.bin": {
+   "base": "0x7ff7c4d20000",
+   "readable_pages": 5351,
+   "exact": 5350,
+   "exact_rate": 0.999813,
+   "differing": 1,
+   "differing_bytes": 16,
+   "cold": 686,
+   "sample_differences": [
+    {
+     "page_rva": 5505024,
+     "w": 14760,
+     "ambiguous": 1,
+     "diff_bytes": 16,
+     "equal_bytes": 4080,
+     "first_diff": 4080,
+     "last_diff": 4095
+    }
+   ]
+  }
+ },
+ "pdata": {
+  "pages": 590,
+  "entries": 201246,
+  "warm_compare": {
+   "module_v21_clean.bin": {
+    "identical": true,
+    "differing_bytes": 0
+   },
+   "module_v21d.bin": {
+    "identical": true,
+    "differing_bytes": 0
+   }
+  }
+ },
+ "relocations_applied_v2b": 347879
+}

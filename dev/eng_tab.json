@@ -1,0 +1,1249 @@
+[
+ {
+  "block": 69,
+  "slot": 544,
+  "store": 5374301042,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "",
+  "ctor": "",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "",
+  "factory_call": "0x140555325->0x1405437f0",
+  "call_insn": 5374301078,
+  "vt_all": []
+ },
+ {
+  "block": 6,
+  "slot": 568,
+  "store": 5374297212,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x7d0",
+  "ctor": "0x14064f080",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297222,
+  "vt_all": []
+ },
+ {
+  "block": 9,
+  "slot": 576,
+  "store": 5374297380,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x88",
+  "ctor": "0x1406c0580",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297390,
+  "vt_all": []
+ },
+ {
+  "block": 11,
+  "slot": 584,
+  "store": 5374297476,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0xc0",
+  "ctor": "0x14055cc60",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297486,
+  "vt_all": []
+ },
+ {
+  "block": 8,
+  "slot": 592,
+  "store": 5374297332,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7fc90",
+  "vt_insn": "0x1405544de",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374297342,
+  "vt_all": [
+   [
+    0,
+    "0x142f7fc90",
+    "0x1405544de"
+   ],
+   [
+    16,
+    "0x142f7fd08",
+    "0x1405544e8"
+   ]
+  ]
+ },
+ {
+  "block": 10,
+  "slot": 600,
+  "store": 5374297428,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x70",
+  "ctor": "0x14073fc00",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297438,
+  "vt_all": []
+ },
+ {
+  "block": 25,
+  "slot": 608,
+  "store": 5374298281,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x40",
+  "ctor": "0x1406735c0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374298291,
+  "vt_all": []
+ },
+ {
+  "block": 26,
+  "slot": 616,
+  "store": 5374298329,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x58",
+  "ctor": "0x1405dac00",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374298339,
+  "vt_all": []
+ },
+ {
+  "block": 42,
+  "slot": 624,
+  "store": 5374299210,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7ef88",
+  "vt_insn": "0x140554c34",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374299220,
+  "vt_all": [
+   [
+    0,
+    "0x142f7ef88",
+    "0x140554c34"
+   ],
+   [
+    16,
+    "0x142f7f000",
+    "0x140554c3e"
+   ]
+  ]
+ },
+ {
+  "block": 43,
+  "slot": 632,
+  "store": 5374299391,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0xb0",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7e758",
+  "vt_insn": "0x140554c80",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374299401,
+  "vt_all": [
+   [
+    0,
+    "0x142f7e758",
+    "0x140554c80"
+   ],
+   [
+    16,
+    "0x142f7e6c8",
+    "0x140554c8a"
+   ],
+   [
+    56,
+    "0x142f7e6f8",
+    "0x140554c95"
+   ],
+   [
+    96,
+    "0x142f7e728",
+    "0x140554ca0"
+   ],
+   [
+    136,
+    "0x142f7e740",
+    "0x140554cab"
+   ]
+  ]
+ },
+ {
+  "block": 44,
+  "slot": 640,
+  "store": 5374299478,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x38",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7e638",
+  "vt_insn": "0x140554d31",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374299488,
+  "vt_all": [
+   [
+    0,
+    "0x142f7e638",
+    "0x140554d31"
+   ],
+   [
+    16,
+    "0x142f7e620",
+    "0x140554d3b"
+   ]
+  ]
+ },
+ {
+  "block": 45,
+  "slot": 648,
+  "store": 5374299523,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x1405bc5c0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374299547,
+  "vt_all": []
+ },
+ {
+  "block": 7,
+  "slot": 656,
+  "store": 5374297260,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x90",
+  "ctor": "0x14060fd30",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297270,
+  "vt_all": []
+ },
+ {
+  "block": 27,
+  "slot": 664,
+  "store": 5374298390,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f820",
+  "vt_insn": "0x14055490b",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298400,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f820",
+    "0x14055490b"
+   ]
+  ]
+ },
+ {
+  "block": 28,
+  "slot": 672,
+  "store": 5374298451,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f7a8",
+  "vt_insn": "0x140554948",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298461,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f7a8",
+    "0x140554948"
+   ]
+  ]
+ },
+ {
+  "block": 29,
+  "slot": 680,
+  "store": 5374298523,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f410",
+  "vt_insn": "0x140554985",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298533,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f410",
+    "0x140554985"
+   ],
+   [
+    16,
+    "0x142f7f488",
+    "0x14055498f"
+   ]
+  ]
+ },
+ {
+  "block": 30,
+  "slot": 688,
+  "store": 5374298571,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x1406b58d0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374298581,
+  "vt_all": []
+ },
+ {
+  "block": 31,
+  "slot": 696,
+  "store": 5374298632,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7fc18",
+  "vt_insn": "0x1405549fd",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298642,
+  "vt_all": [
+   [
+    0,
+    "0x142f7fc18",
+    "0x1405549fd"
+   ]
+  ]
+ },
+ {
+  "block": 32,
+  "slot": 704,
+  "store": 5374298693,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f898",
+  "vt_insn": "0x140554a3a",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298703,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f898",
+    "0x140554a3a"
+   ]
+  ]
+ },
+ {
+  "block": 33,
+  "slot": 712,
+  "store": 5374298754,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7ee30",
+  "vt_insn": "0x140554a77",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298764,
+  "vt_all": [
+   [
+    0,
+    "0x142f7ee30",
+    "0x140554a77"
+   ]
+  ]
+ },
+ {
+  "block": 34,
+  "slot": 720,
+  "store": 5374298802,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x1407493c0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374298812,
+  "vt_all": []
+ },
+ {
+  "block": 12,
+  "slot": 728,
+  "store": 5374297524,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x1406b5000",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297534,
+  "vt_all": []
+ },
+ {
+  "block": 13,
+  "slot": 736,
+  "store": 5374297572,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x58",
+  "ctor": "0x1406a4de0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297582,
+  "vt_all": []
+ },
+ {
+  "block": 5,
+  "slot": 744,
+  "store": 5374297150,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x2f8",
+  "ctor": "0x140651630",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297160,
+  "vt_all": []
+ },
+ {
+  "block": 14,
+  "slot": 752,
+  "store": 5374297620,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x390",
+  "ctor": "0x14072c560",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297630,
+  "vt_all": []
+ },
+ {
+  "block": 15,
+  "slot": 760,
+  "store": 5374297668,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x88",
+  "ctor": "0x140598900",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297678,
+  "vt_all": []
+ },
+ {
+  "block": 16,
+  "slot": 768,
+  "store": 5374297740,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7eb90",
+  "vt_insn": "0x140554676",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374297750,
+  "vt_all": [
+   [
+    0,
+    "0x142f7eb90",
+    "0x140554676"
+   ],
+   [
+    16,
+    "0x142f7ec08",
+    "0x140554680"
+   ]
+  ]
+ },
+ {
+  "block": 17,
+  "slot": 776,
+  "store": 5374297801,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x30",
+  "ctor": "0x140bdf740",
+  "vt": "0x142f7f298",
+  "vt_insn": "0x1405546be",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374297811,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f298",
+    "0x1405546be"
+   ]
+  ]
+ },
+ {
+  "block": 18,
+  "slot": 784,
+  "store": 5374297849,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x68",
+  "ctor": "0x140657b40",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297859,
+  "vt_all": []
+ },
+ {
+  "block": 19,
+  "slot": 792,
+  "store": 5374297910,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f5c8",
+  "vt_insn": "0x14055472b",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374297920,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f5c8",
+    "0x14055472b"
+   ]
+  ]
+ },
+ {
+  "block": 20,
+  "slot": 800,
+  "store": 5374297958,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x1406928b0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374297968,
+  "vt_all": []
+ },
+ {
+  "block": 21,
+  "slot": 808,
+  "store": 5374298019,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f80088",
+  "vt_insn": "0x140554798",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298029,
+  "vt_all": [
+   [
+    0,
+    "0x142f80088",
+    "0x140554798"
+   ]
+  ]
+ },
+ {
+  "block": 67,
+  "slot": 816,
+  "store": 5374300881,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x68",
+  "ctor": "0x14074c5a0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374300891,
+  "vt_all": []
+ },
+ {
+  "block": 66,
+  "slot": 824,
+  "store": 5374300787,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0xd0",
+  "ctor": "0x14074a300",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374300797,
+  "vt_all": []
+ },
+ {
+  "block": 35,
+  "slot": 832,
+  "store": 5374298822,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "",
+  "ctor": "",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "",
+  "factory_call": "0x140554ac1->0x140594090",
+  "call_insn": 5374298851,
+  "vt_all": []
+ },
+ {
+  "block": 37,
+  "slot": 840,
+  "store": 5374298924,
+  "objreg": "rdi",
+  "engreg": "rax",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7e210",
+  "vt_insn": "0x140554b1a",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298938,
+  "vt_all": [
+   [
+    0,
+    "0x142f7e210",
+    "0x140554b1a"
+   ]
+  ]
+ },
+ {
+  "block": 35,
+  "slot": 856,
+  "store": 5374298844,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "",
+  "ctor": "",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "",
+  "factory_call": "0x140554ac1->0x140594090;0x140554acd->0x1406cc990",
+  "call_insn": 5374298851,
+  "vt_all": []
+ },
+ {
+  "block": 50,
+  "slot": 864,
+  "store": 5374299801,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x1b8",
+  "ctor": "0x14066b100",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374299811,
+  "vt_all": []
+ },
+ {
+  "block": 51,
+  "slot": 872,
+  "store": 5374299849,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x40",
+  "ctor": "0x14061c0a0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374299859,
+  "vt_all": []
+ },
+ {
+  "block": 70,
+  "slot": 880,
+  "store": 5374301113,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x28",
+  "ctor": "0x1406b4570",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374301130,
+  "vt_all": []
+ },
+ {
+  "block": 54,
+  "slot": 888,
+  "store": 5374300038,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x1406c5380",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374300055,
+  "vt_all": []
+ },
+ {
+  "block": 71,
+  "slot": 896,
+  "store": 5374301165,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x140741560",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374301182,
+  "vt_all": []
+ },
+ {
+  "block": 22,
+  "slot": 904,
+  "store": 5374298087,
+  "objreg": "rdi",
+  "engreg": "rax",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f640",
+  "vt_insn": "0x1405547d5",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298101,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f640",
+    "0x1405547d5"
+   ]
+  ]
+ },
+ {
+  "block": 23,
+  "slot": 912,
+  "store": 5374298152,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f398",
+  "vt_insn": "0x14055481d",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298162,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f398",
+    "0x14055481d"
+   ]
+  ]
+ },
+ {
+  "block": 24,
+  "slot": 920,
+  "store": 5374298224,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7eca0",
+  "vt_insn": "0x14055485a",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374298234,
+  "vt_all": [
+   [
+    0,
+    "0x142f7eca0",
+    "0x14055485a"
+   ],
+   [
+    16,
+    "0x142f7ed18",
+    "0x140554864"
+   ]
+  ]
+ },
+ {
+  "block": 56,
+  "slot": 928,
+  "store": 5374300170,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x14061d1e0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374300180,
+  "vt_all": []
+ },
+ {
+  "block": 57,
+  "slot": 936,
+  "store": 5374300218,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x1405cf4f0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374300228,
+  "vt_all": []
+ },
+ {
+  "block": 58,
+  "slot": 944,
+  "store": 5374300266,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x1406c6d10",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374300276,
+  "vt_all": []
+ },
+ {
+  "block": 73,
+  "slot": 952,
+  "store": 5374301294,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f730",
+  "vt_insn": "0x140555463",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374301304,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f730",
+    "0x140555463"
+   ]
+  ]
+ },
+ {
+  "block": 72,
+  "slot": 960,
+  "store": 5374301233,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f6b8",
+  "vt_insn": "0x140555426",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374301243,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f6b8",
+    "0x140555426"
+   ]
+  ]
+ },
+ {
+  "block": 59,
+  "slot": 968,
+  "store": 5374300327,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f80c28",
+  "vt_insn": "0x14055509c",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374300337,
+  "vt_all": [
+   [
+    0,
+    "0x142f80c28",
+    "0x14055509c"
+   ]
+  ]
+ },
+ {
+  "block": 60,
+  "slot": 976,
+  "store": 5374300388,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f80b38",
+  "vt_insn": "0x1405550d9",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374300398,
+  "vt_all": [
+   [
+    0,
+    "0x142f80b38",
+    "0x1405550d9"
+   ]
+  ]
+ },
+ {
+  "block": 61,
+  "slot": 984,
+  "store": 5374300449,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f80ca0",
+  "vt_insn": "0x140555116",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374300459,
+  "vt_all": [
+   [
+    0,
+    "0x142f80ca0",
+    "0x140555116"
+   ]
+  ]
+ },
+ {
+  "block": 74,
+  "slot": 992,
+  "store": 5374301342,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x30",
+  "ctor": "0x14061c4c0",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374301352,
+  "vt_all": []
+ },
+ {
+  "block": 75,
+  "slot": 1000,
+  "store": 5374301414,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7eb08",
+  "vt_insn": "0x1405554d0",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374301424,
+  "vt_all": [
+   [
+    0,
+    "0x142f7eb08",
+    "0x1405554d0"
+   ],
+   [
+    16,
+    "0x142f7eb80",
+    "0x1405554da"
+   ]
+  ]
+ },
+ {
+  "block": 76,
+  "slot": 1008,
+  "store": 5374301486,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7e388",
+  "vt_insn": "0x140555518",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374301496,
+  "vt_all": [
+   [
+    0,
+    "0x142f7e388",
+    "0x140555518"
+   ],
+   [
+    16,
+    "0x142f7e400",
+    "0x140555522"
+   ]
+  ]
+ },
+ {
+  "block": 62,
+  "slot": 1016,
+  "store": 5374300521,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7e0f0",
+  "vt_insn": "0x140555153",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374300531,
+  "vt_all": [
+   [
+    0,
+    "0x142f7e0f0",
+    "0x140555153"
+   ],
+   [
+    16,
+    "0x142f7e168",
+    "0x14055515d"
+   ]
+  ]
+ },
+ {
+  "block": 63,
+  "slot": 1024,
+  "store": 5374300593,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7e300",
+  "vt_insn": "0x14055519b",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374300603,
+  "vt_all": [
+   [
+    0,
+    "0x142f7e300",
+    "0x14055519b"
+   ],
+   [
+    16,
+    "0x142f7e378",
+    "0x1405551a5"
+   ]
+  ]
+ },
+ {
+  "block": 2,
+  "slot": 1032,
+  "store": 5374296777,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "0x100",
+  "ctor": "0x140662760",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "ctor result in rax",
+  "factory_call": "",
+  "call_insn": 5374296787,
+  "vt_all": []
+ },
+ {
+  "block": 64,
+  "slot": 1040,
+  "store": 5374300665,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7ec18",
+  "vt_insn": "0x1405551e3",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374300675,
+  "vt_all": [
+   [
+    0,
+    "0x142f7ec18",
+    "0x1405551e3"
+   ],
+   [
+    16,
+    "0x142f7ec90",
+    "0x1405551ed"
+   ]
+  ]
+ },
+ {
+  "block": 80,
+  "slot": 1056,
+  "store": 5374301730,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x18",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7ea90",
+  "vt_insn": "0x14055560c",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374301740,
+  "vt_all": [
+   [
+    0,
+    "0x142f7ea90",
+    "0x14055560c"
+   ],
+   [
+    16,
+    "0x142f7e168",
+    "0x140555616"
+   ]
+  ]
+ },
+ {
+  "block": 81,
+  "slot": 1064,
+  "store": 5374301791,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f80bb0",
+  "vt_insn": "0x140555654",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374301801,
+  "vt_all": [
+   [
+    0,
+    "0x142f80bb0",
+    "0x140555654"
+   ]
+  ]
+ },
+ {
+  "block": 82,
+  "slot": 1072,
+  "store": 5374301852,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f320",
+  "vt_insn": "0x140555691",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374301862,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f320",
+    "0x140555691"
+   ]
+  ]
+ },
+ {
+  "block": 83,
+  "slot": 1080,
+  "store": 5374301913,
+  "objreg": "rdi",
+  "engreg": "rbx",
+  "size": "0x10",
+  "ctor": "0x141c578c0",
+  "vt": "0x142f7f1d0",
+  "vt_insn": "0x1405556ce",
+  "src_kind": "mov rdi,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374301923,
+  "vt_all": [
+   [
+    0,
+    "0x142f7f1d0",
+    "0x1405556ce"
+   ]
+  ]
+ },
+ {
+  "block": 41,
+  "slot": 1096,
+  "store": 5374299066,
+  "objreg": "rax",
+  "engreg": "rbx",
+  "size": "",
+  "ctor": "",
+  "vt": "",
+  "vt_insn": "",
+  "src_kind": "mov rax,rbp (?)",
+  "factory_call": "",
+  "call_insn": 5374299148,
+  "vt_all": []
+ }
+]

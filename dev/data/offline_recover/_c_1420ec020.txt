@@ -1,0 +1,10 @@
+
+void FUN_1420ec020(void)
+
+{
+  undefined4 *in_R9;
+  
+                    // WARNING: Subroutine does not return
+  FUN_141c524c0(*in_R9);
+}
+

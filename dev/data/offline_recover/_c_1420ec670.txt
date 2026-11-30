@@ -1,0 +1,2055 @@
+
+// WARNING: Control flow encountered bad instruction data
+// WARNING: Instruction at (ram,0x0001420ec79e) overlaps instruction at (ram,0x0001420ec796)
+// 
+// WARNING: Removing unreachable block (ram,0x0001420ec983)
+// WARNING: Removing unreachable block (ram,0x0001420ec95a)
+// WARNING: Removing unreachable block (ram,0x000142104083)
+// WARNING: Removing unreachable block (ram,0x0001421040fb)
+// WARNING: Removing unreachable block (ram,0x00014210410a)
+// WARNING: Removing unreachable block (ram,0x0001420ec966)
+// WARNING: Removing unreachable block (ram,0x0001420ec97a)
+// WARNING: Removing unreachable block (ram,0x0001420ec976)
+// WARNING: Removing unreachable block (ram,0x0001421035fa)
+// WARNING: Removing unreachable block (ram,0x0001420ec97c)
+// WARNING: Removing unreachable block (ram,0x0001420f01c9)
+// WARNING: Removing unreachable block (ram,0x0001420f01cb)
+// WARNING: Removing unreachable block (ram,0x0001420f01ce)
+// WARNING: Removing unreachable block (ram,0x0001420ecb09)
+// WARNING: Removing unreachable block (ram,0x0001420ecb14)
+// WARNING: Type propagation algorithm not settling
+// WARNING: Globals starting with '_' overlap smaller symbols at the same address
+
+ulonglong FUN_1420ec670(undefined1 *param_1,ulonglong param_2,ulonglong param_3)
+
+{
+  undefined8 *puVar1;
+  undefined8 *puVar2;
+  undefined2 uVar3;
+  ushort uVar4;
+  undefined4 uVar5;
+  ulonglong uVar6;
+  code *pcVar7;
+  ulonglong uVar8;
+  longlong *plVar9;
+  longlong lVar10;
+  byte bVar11;
+  byte bVar12;
+  byte bVar13;
+  byte bVar14;
+  byte bVar15;
+  byte bVar16;
+  byte extraout_AH_62;
+  byte extraout_AH_63;
+  byte extraout_var_30;
+  int iVar17;
+  char extraout_AH;
+  byte extraout_var;
+  byte extraout_var_47;
+  byte extraout_var_55;
+  byte extraout_var_59;
+  char *pcVar18;
+  ulonglong uVar19;
+  undefined8 uVar20;
+  byte extraout_AH_00;
+  byte extraout_AH_01;
+  byte extraout_AH_02;
+  byte extraout_AH_03;
+  byte extraout_AH_04;
+  byte extraout_AH_05;
+  byte extraout_AH_06;
+  byte extraout_AH_07;
+  byte extraout_AH_08;
+  byte extraout_AH_09;
+  byte extraout_AH_10;
+  byte extraout_AH_11;
+  byte extraout_AH_12;
+  byte extraout_AH_13;
+  byte extraout_AH_14;
+  byte extraout_AH_15;
+  byte extraout_AH_16;
+  byte extraout_AH_17;
+  byte extraout_AH_18;
+  byte extraout_AH_19;
+  byte extraout_AH_20;
+  byte extraout_AH_21;
+  byte extraout_AH_22;
+  byte extraout_AH_23;
+  byte extraout_AH_24;
+  byte extraout_AH_25;
+  byte extraout_AH_26;
+  byte extraout_AH_27;
+  byte extraout_AH_28;
+  byte extraout_AH_29;
+  byte extraout_AH_30;
+  byte extraout_AH_31;
+  byte extraout_var_00;
+  byte extraout_var_01;
+  byte extraout_var_02;
+  byte extraout_var_03;
+  byte extraout_var_04;
+  byte extraout_var_05;
+  byte extraout_var_06;
+  byte extraout_var_07;
+  byte extraout_var_08;
+  byte extraout_var_09;
+  byte extraout_var_10;
+  byte extraout_var_11;
+  byte extraout_var_12;
+  byte extraout_var_13;
+  byte extraout_var_14;
+  byte extraout_var_31;
+  byte extraout_var_32;
+  byte extraout_var_33;
+  byte extraout_var_34;
+  byte extraout_var_35;
+  byte extraout_var_36;
+  byte extraout_var_37;
+  byte extraout_var_38;
+  byte extraout_var_48;
+  byte extraout_var_49;
+  byte extraout_var_50;
+  byte extraout_var_56;
+  byte extraout_var_61;
+  undefined8 uVar21;
+  byte extraout_AH_32;
+  undefined8 uVar22;
+  byte extraout_AH_33;
+  byte extraout_var_15;
+  undefined8 uVar23;
+  byte extraout_AH_34;
+  byte extraout_AH_35;
+  byte extraout_var_16;
+  byte extraout_var_39;
+  undefined8 uVar24;
+  byte extraout_AH_36;
+  byte extraout_AH_37;
+  byte extraout_AH_38;
+  byte extraout_AH_39;
+  byte extraout_var_17;
+  byte extraout_var_18;
+  byte extraout_var_40;
+  byte extraout_var_51;
+  undefined8 uVar25;
+  byte extraout_AH_40;
+  byte extraout_AH_41;
+  byte extraout_AH_42;
+  byte extraout_AH_43;
+  byte extraout_AH_44;
+  byte extraout_AH_45;
+  byte extraout_AH_46;
+  byte extraout_AH_47;
+  byte extraout_var_19;
+  byte extraout_var_20;
+  byte extraout_var_21;
+  byte extraout_var_22;
+  byte extraout_var_41;
+  byte extraout_var_42;
+  byte extraout_var_52;
+  byte extraout_var_57;
+  undefined8 uVar26;
+  byte extraout_AH_48;
+  byte extraout_AH_49;
+  byte extraout_AH_50;
+  byte extraout_AH_51;
+  byte extraout_AH_52;
+  byte extraout_AH_53;
+  byte extraout_AH_54;
+  byte extraout_AH_55;
+  byte extraout_AH_56;
+  byte extraout_AH_57;
+  byte extraout_AH_58;
+  byte extraout_AH_59;
+  byte extraout_AH_60;
+  byte extraout_AH_61;
+  byte extraout_var_23;
+  byte extraout_var_24;
+  byte extraout_var_25;
+  byte extraout_var_26;
+  byte extraout_var_27;
+  byte extraout_var_28;
+  byte extraout_var_29;
+  byte extraout_var_43;
+  byte extraout_var_44;
+  byte extraout_var_45;
+  byte extraout_var_46;
+  byte extraout_var_53;
+  byte extraout_var_54;
+  byte extraout_var_58;
+  byte extraout_var_60;
+  undefined8 uVar27;
+  undefined1 *puVar28;
+  ulonglong uVar29;
+  undefined7 uVar31;
+  ulonglong uVar30;
+  int iVar32;
+  ulonglong unaff_RBX;
+  ulonglong uVar33;
+  ulonglong uVar34;
+  undefined1 *puVar35;
+  uint uVar36;
+  undefined1 *unaff_RBP;
+  undefined1 *puVar38;
+  undefined1 *puVar39;
+  longlong unaff_RSI;
+  longlong lVar40;
+  ulonglong unaff_RDI;
+  longlong lVar41;
+  ulonglong uVar42;
+  longlong unaff_R12;
+  undefined1 *unaff_R13;
+  ulonglong unaff_R14;
+  ulonglong unaff_R15;
+  ulonglong uVar43;
+  int *piVar44;
+  undefined1 uVar45;
+  bool bVar46;
+  char cVar47;
+  char cVar48;
+  undefined1 *puVar37;
+  
+  do {
+    uVar30 = param_3;
+    uVar43 = param_2;
+    puVar28 = param_1;
+    *(ulonglong *)((longlong)register0x00000020 + 0x18) = uVar30;
+    *(undefined1 **)((longlong)register0x00000020 + -8) = unaff_RBP;
+    *(ulonglong *)((longlong)register0x00000020 + -0x10) = unaff_RBX;
+    *(longlong *)((longlong)register0x00000020 + -0x18) = unaff_RSI;
+    *(ulonglong *)((longlong)register0x00000020 + -0x20) = unaff_RDI;
+    *(longlong *)((longlong)register0x00000020 + -0x28) = unaff_R12;
+    *(undefined1 **)((longlong)register0x00000020 + -0x30) = unaff_R13;
+    *(ulonglong *)((longlong)register0x00000020 + -0x38) = unaff_R14;
+    puVar38 = (undefined1 *)((longlong)register0x00000020 + -0x40);
+    puVar39 = (undefined1 *)((longlong)register0x00000020 + -0x40);
+    uVar36 = (uint)(undefined1 *)((longlong)register0x00000020 + -0x40);
+    unaff_RBP = (undefined1 *)((longlong)register0x00000020 + -0x40);
+    puVar37 = (undefined1 *)((longlong)register0x00000020 + -0x40);
+    *(ulonglong *)((longlong)register0x00000020 + -0x40) = unaff_R15;
+    puVar35 = (undefined1 *)((longlong)register0x00000020 + -0x78);
+    unaff_R12 = (ulonglong)*(uint *)(uVar30 + 0x24) + *(longlong *)(uVar43 + 0x18);
+    unaff_RSI = (ulonglong)*(uint *)(unaff_R12 + 0x8c) + unaff_R12;
+    *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec6b9;
+    func_0x000142001f80((undefined1 *)((longlong)register0x00000020 + -0x58),
+                        (undefined1 *)((longlong)register0x00000020 + -0x50),
+                        (undefined1 *)((longlong)register0x00000020 + 0x10),
+                        (undefined1 *)((longlong)register0x00000020 + 8));
+    param_3 = (ulonglong)*(uint *)((longlong)register0x00000020 + 8);
+    uVar29 = *(ulonglong *)(puVar28 + param_3 * 8 + 0x110) &
+             *(ulonglong *)((longlong)register0x00000020 + -0x50);
+    unaff_RDI = (*(ulonglong *)(puVar28 + param_3 * 8 + 0x110) &
+                *(ulonglong *)((longlong)register0x00000020 + -0x58)) >>
+                ((byte)*(undefined4 *)((longlong)register0x00000020 + 0x10) & 0x3f);
+    uVar29 = uVar29 - (uVar29 >> 1 & 0x5555555555555555);
+    uVar29 = (uVar29 >> 2 & 0x3333333333333333) + (uVar29 & 0x3333333333333333);
+    uVar29 = *(ulonglong *)
+              (*(longlong *)(puVar28 + 0x80) +
+              ((((uVar29 >> 4) + uVar29 & 0xf0f0f0f0f0f0f0f) * 0x101010101010101 >> 0x38) +
+              (ulonglong)(byte)puVar28[param_3 + 0x130]) * 8);
+    param_1 = (undefined1 *)((longlong)register0x00000020 + 0x20);
+    uVar45 = 0;
+    cVar48 = '\0';
+    param_2 = ((uVar29 >> 0x38 | uVar29 << 8) + 0x4d79452d486f9431 ^
+               *(ulonglong *)(_DAT_143b79598 + 0x198) ^ 0xec99e783d64e4c83) + 0xcd85133c0ae6db91 ^
+              (ulonglong)DAT_1438480f3;
+    cVar47 = (longlong)param_2 < 0;
+    bVar46 = param_2 == 0;
+    *(ulonglong *)((longlong)register0x00000020 + 0x20) = param_2;
+    *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec796;
+    pcVar18 = (char *)func_0x000140543440();
+    uVar31 = (undefined7)(param_2 >> 8);
+    if (bVar46 || cVar48 != cVar47) {
+      if (bVar46 || cVar48 != cVar47) {
+LAB_1420ec7d4_7:
+        unaff_RBX = (*(ulonglong *)((longlong)register0x00000020 + 0x20) << 0x2b |
+                    *(ulonglong *)((longlong)register0x00000020 + 0x20) >> 0x15) &
+                    (longlong)-(int)unaff_RDI;
+        if (unaff_RBX != 0) {
+          if ((*(byte *)(unaff_RSI + 0x6e) & 8) != 0) {
+            *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec807;
+            func_0x000142000250(unaff_RBX,CONCAT71(uVar31,1));
+          }
+          if ((*(byte *)(unaff_RSI + 0x6e) & 0x40) != 0) {
+            *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec817;
+            func_0x000142000330(unaff_RBX,1);
+          }
+          if ((*(byte *)(unaff_RSI + 0x6e) & 0x20) != 0) goto LAB_1420ec827;
+          goto code_r0x0001420ec82f;
+        }
+        goto LAB_1420ec860;
+      }
+code_r0x0001420ec7b9:
+      unaff_RBX = (ulonglong)((int)unaff_RBX + 0x432eb967);
+      param_1 = *(undefined1 **)((longlong)register0x00000020 + -0x78);
+      puVar35 = (undefined1 *)((longlong)register0x00000020 + -0x70);
+      uVar45 = 0xf080dd63 < uVar36;
+      cVar48 = SCARRY4(uVar36,0xf7f229c);
+      uVar36 = uVar36 + 0xf7f229c;
+      unaff_RBP = (undefined1 *)(ulonglong)uVar36;
+      cVar47 = (int)uVar36 < 0;
+      bVar46 = uVar36 == 0;
+    }
+    else {
+      if (bVar46 || cVar48 != cVar47) {
+        uVar36 = (int)(undefined1 *)((longlong)register0x00000020 + -0x40) + 0xa6309c6d;
+        puVar37 = (undefined1 *)(ulonglong)uVar36;
+        if (SBORROW4((int)(undefined1 *)((longlong)register0x00000020 + -0x40),0x59cf6393)) {
+          param_2 = CONCAT71(uVar31,(char)param_2 + 'r');
+          unaff_RSI = 0x227ea16b;
+          goto code_r0x0001420ec7b9;
+        }
+LAB_1420ec827:
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec82f;
+        FUN_1405cc1d0(unaff_RBX);
+        puVar38 = puVar37;
+code_r0x0001420ec82f:
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec840;
+        cVar47 = FUN_1420eaef0(uVar43,uVar30,unaff_R12,unaff_RBX);
+        puVar39 = puVar38;
+        if (cVar47 == '\0') {
+          *(undefined4 *)(puVar38 + 0x58) = *(undefined4 *)(puVar28 + 0x134);
+          *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec859;
+          FUN_141c53080(puVar38 + 0x58,1);
+          return 0;
+        }
+LAB_1420ec860:
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec875;
+        func_0x000142043150(puVar39 + -0x10,puVar39 + -0x18,puVar39 + 0x50,puVar39 + 0x48);
+        uVar29 = *(ulonglong *)(puVar28 + (ulonglong)*(uint *)(puVar39 + 0x48) * 8 + 0x110) &
+                 *(ulonglong *)(puVar39 + -0x18);
+        uVar33 = (*(ulonglong *)(puVar28 + (ulonglong)*(uint *)(puVar39 + 0x48) * 8 + 0x110) &
+                 *(ulonglong *)(puVar39 + -0x10)) >> ((byte)*(undefined4 *)(puVar39 + 0x50) & 0x3f);
+        uVar29 = uVar29 - (uVar29 >> 1 & 0x5555555555555555);
+        uVar29 = (uVar29 >> 2 & 0x3333333333333333) + (uVar29 & 0x3333333333333333);
+        uVar29 = *(ulonglong *)
+                  (*(longlong *)(puVar28 + 0x80) +
+                  ((((uVar29 >> 4) + uVar29 & 0xf0f0f0f0f0f0f0f) * 0x101010101010101 >> 0x38) +
+                  (ulonglong)(byte)puVar28[(ulonglong)*(uint *)(puVar39 + 0x48) + 0x130]) * 8);
+        uVar30 = ((uVar29 >> 0x38 | uVar29 << 8) + 0x4d79452d486f9431 ^
+                  *(ulonglong *)(_DAT_143b79598 + 0x198) ^ 0xec99e783d64e4c83) + 0xcd85133c0ae6db91
+                 ^ (ulonglong)DAT_1438480f3;
+        *(ulonglong *)(puVar39 + 0x60) = uVar30;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec952;
+        func_0x000140543440();
+        uVar29 = *(ulonglong *)(puVar39 + 0x60);
+        pcVar18 = (char *)(uVar33 + 0x60458b48);
+        *pcVar18 = *pcVar18 + (char)uVar30;
+        iVar32 = 0;
+        uVar29 = (uVar29 << 0x2b | uVar29 >> 0x15) & (longlong)-(int)uVar33;
+        if (uVar29 == 0) goto LAB_1420ec9fa;
+        iVar17 = (int)(*(longlong **)(uVar43 + 0x100))[1];
+        if (iVar17 < 1) goto LAB_1420ec9fa;
+        lVar40 = **(longlong **)(uVar43 + 0x100);
+        lVar41 = 0;
+        break;
+      }
+      if ((bVar46 || cVar48 != cVar47) || (!bVar46 && cVar48 == cVar47)) goto LAB_1420ec7d4_7;
+    }
+    if ((bool)uVar45 || bVar46) {
+      if (!bVar46 && cVar48 == cVar47) {
+                    // WARNING: Bad instruction - Truncating control flow here
+        halt_baddata();
+      }
+      *(int *)(puVar35 + 0x18) = (int)unaff_RSI;
+      *(ulonglong *)(puVar35 + -8) = unaff_RDI;
+      plVar9 = *(longlong **)(param_2 + 0x1b8);
+      uVar4 = *(ushort *)(param_2 + 0x228);
+      uVar29 = (ulonglong)uVar4;
+      if ((*(ushort *)(param_2 + 0x22a) & 0x200) != 0) {
+        *(undefined8 *)(puVar35 + -0x30) = 0x142101c39;
+        func_0x0001421032b0(plVar9);
+      }
+      if (*(char *)((longlong)plVar9 + 0x912) == '\0') {
+        lVar40 = plVar9[0x116];
+        *(undefined1 *)((longlong)plVar9 + 0x912) = 1;
+        for (; (lVar40 != 0 && (*(char *)(lVar40 + 0x912) != '\x01'));
+            lVar40 = *(longlong *)(lVar40 + 0x8b0)) {
+          *(undefined1 *)(lVar40 + 0x912) = 1;
+        }
+      }
+      if ((uint)uVar4 == *(ushort *)(plVar9 + 99) - 1) {
+        if ((int)plVar9[0xe5] != 0) {
+          *(int *)(plVar9 + 0xe5) = (int)plVar9[0xe5] + -1;
+        }
+        if ((int)plVar9[99] != 0) {
+          *(int *)(plVar9 + 99) = (int)plVar9[99] + -1;
+        }
+        if ((int)plVar9[1] != 0) {
+          *(int *)(plVar9 + 1) = (int)plVar9[1] + -1;
+        }
+      }
+      else {
+        lVar41 = plVar9[99];
+        lVar40 = (longlong)(int)lVar41 + -1;
+        *(undefined8 *)(plVar9[0xe4] + uVar29 * 8) = *(undefined8 *)(plVar9[0xe4] + lVar40 * 8);
+        if ((int)plVar9[0xe5] != 0) {
+          *(int *)(plVar9 + 0xe5) = (int)plVar9[0xe5] + -1;
+        }
+        lVar10 = plVar9[0x62];
+        lVar41 = (longlong)(int)lVar41 * 0x20;
+        puVar2 = (undefined8 *)(lVar41 + -0x20 + lVar10);
+        uVar20 = puVar2[1];
+        puVar1 = (undefined8 *)(uVar29 * 0x20 + lVar10);
+        *puVar1 = *puVar2;
+        puVar1[1] = uVar20;
+        *(undefined4 *)(uVar29 * 0x20 + 0x10 + lVar10) = *(undefined4 *)(lVar41 + -0x10 + lVar10);
+        if ((int)plVar9[99] != 0) {
+          *(int *)(plVar9 + 99) = (int)plVar9[99] + -1;
+        }
+        lVar41 = *plVar9;
+        puVar1 = (undefined8 *)(lVar41 + lVar40 * 0x18);
+        uVar27 = puVar1[1];
+        uVar20 = *(undefined8 *)(lVar41 + 0x10 + lVar40 * 0x18);
+        puVar2 = (undefined8 *)(lVar41 + uVar29 * 0x18);
+        *puVar2 = *puVar1;
+        puVar2[1] = uVar27;
+        *(undefined8 *)(lVar41 + 0x10 + uVar29 * 0x18) = uVar20;
+        if ((int)plVar9[1] != 0) {
+          *(int *)(plVar9 + 1) = (int)plVar9[1] + -1;
+        }
+        lVar40 = *(longlong *)(*plVar9 + uVar29 * 0x18);
+        *(longlong **)(lVar40 + 0x1b8) = plVar9;
+        *(ushort *)(lVar40 + 0x228) = uVar4;
+      }
+      bVar46 = (*(ulonglong *)(param_2 + 0x230) & 0x840000000) != 0;
+      *(int *)(plVar9 + 0x11e) = (int)plVar9[0x11e] + -1;
+      *(short *)((longlong)plVar9 + 0x90c) = *(short *)((longlong)plVar9 + 0x90c) - (ushort)bVar46;
+      *(ushort *)(param_2 + 0x22a) = *(ushort *)(param_2 + 0x22a) & 0xefff;
+      *(undefined8 *)(param_2 + 0x1b8) = 0;
+      *(undefined2 *)(param_2 + 0x228) = 0xffff;
+      *(int *)(param_1 + 0x38) = *(int *)(param_1 + 0x38) + -1;
+      return (ulonglong)bVar46;
+    }
+    *pcVar18 = *pcVar18 + (char)pcVar18;
+    register0x00000020 = (BADSPACEBASE *)puVar35;
+    unaff_R13 = puVar28;
+    unaff_R14 = uVar30;
+    unaff_R15 = uVar43;
+  } while( true );
+  while( true ) {
+    iVar32 = iVar32 + 1;
+    lVar41 = lVar41 + 1;
+    if (iVar17 <= lVar41) break;
+    if (*(char *)(*(longlong *)(lVar40 + lVar41 * 8) + 0x10) == '\b') {
+      lVar40 = *(longlong *)(lVar40 + (longlong)iVar32 * 8);
+      if ((lVar40 != 0) && (lVar40 = *(longlong *)(lVar40 + 0x18), lVar40 != 0)) {
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ec9fa;
+        FUN_142042cc0(uVar29,lVar40,0);
+      }
+      break;
+    }
+  }
+LAB_1420ec9fa:
+  *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420eca0f;
+  func_0x000142018990(puVar39 + -0x10,puVar39 + -0x18,puVar39 + 0x50,puVar39 + 0x48);
+  uVar5 = *(undefined4 *)(puVar39 + 0x50);
+  uVar29 = *(ulonglong *)(puVar28 + (ulonglong)*(uint *)(puVar39 + 0x48) * 8 + 0x110);
+  uVar33 = uVar29 & *(ulonglong *)(puVar39 + -0x18);
+  uVar30 = *(ulonglong *)(puVar39 + -0x10);
+  uVar33 = uVar33 - (uVar33 >> 1 & 0x5555555555555555);
+  uVar33 = (uVar33 >> 2 & 0x3333333333333333) + (uVar33 & 0x3333333333333333);
+  uVar33 = *(ulonglong *)
+            (*(longlong *)(puVar28 + 0x80) +
+            ((((uVar33 >> 4) + uVar33 & 0xf0f0f0f0f0f0f0f) * 0x101010101010101 >> 0x38) +
+            (ulonglong)(byte)puVar28[(ulonglong)*(uint *)(puVar39 + 0x48) + 0x130]) * 8);
+  cVar47 = (char)((ulonglong)(puVar39 + 0x60) >> 8);
+  *(ulonglong *)(puVar39 + 0x60) =
+       ((uVar33 >> 0x38 | uVar33 << 8) + 0x4d79452d486f9431 ^ *(ulonglong *)(_DAT_143b79598 + 0x198)
+       ^ 0xec99e783d64e4c83) + 0xcd85133c0ae6db91 ^ (ulonglong)DAT_1438480f3;
+  *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ecae2;
+  func_0x000140543440();
+  uVar33 = 0;
+  if (extraout_AH < '\0') {
+    cVar47 = cVar47 + '?';
+    bVar46 = cVar47 == '\0';
+    if ((POPCOUNT(cVar47) & 1U) == 0) {
+      if (((uRam0000000000000310 & 0xffffffff) != 0) && (0x33333332 < (int)uRam000000000000031c)) {
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f60f5;
+        func_0x000140578190(&PTR_PTR_143a01d18);
+        uRam000000000000031c = uRam000000000000031c & 0x80000000;
+        uRam0000000000000310 = 0x3333333333333333;
+      }
+      uRam0000000000000318 = 0x33333333;
+      if ((lRam00000000000000d0 != 0) && (0x33333332 < (int)uRam00000000000000dc)) {
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f612c;
+        func_0x000140578190(&PTR_PTR_143a01d18);
+        uRam00000000000000dc = uRam00000000000000dc & 0x80000000;
+        lRam00000000000000d0 = 0x3333333333333333;
+      }
+      uRam00000000000000d8 = 0x33333333;
+      _DAT_00000000 = &PTR_FUN_143363398;
+      *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f6156;
+      uVar29 = func_0x000141baff90(_DAT_00000070);
+      return uVar29;
+    }
+    *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420ecafc;
+    pcVar18 = (char *)func_0x0001420f3e69();
+    if (!bVar46) {
+      *pcVar18 = *pcVar18 + (char)pcVar18;
+      piVar44 = (int *)(CONCAT71((int7)((ulonglong)pcVar18 >> 8),(char)pcVar18 + cVar47) ^ 0x2f);
+      *piVar44 = *piVar44 + (int)piVar44;
+      while( true ) {
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb414;
+        bVar12 = func_0x0001420d1700(piVar44);
+        uVar20 = *(undefined8 *)((longlong)register0x00000020 + 0x28);
+        bVar11 = (byte)uVar33;
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        bVar12 = (byte)uVar20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb43b;
+        uVar21 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb443;
+        func_0x0001420d1700(uVar21);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_32 ^ bVar12 ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb463;
+        uVar21 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb46b;
+        bVar13 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        bVar13 = (byte)((ulonglong)uVar20 >> 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb491;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb499;
+        func_0x0001420d1700(uVar22);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_15 ^ bVar13 ^ (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb4ba;
+        uVar21 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb4c2;
+        bVar14 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb4e1;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb4e9;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_33 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb509;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb511;
+        bVar14 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        bVar14 = (byte)((ulonglong)uVar20 >> 0x10);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb53e;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb546;
+        func_0x0001420d1700(uVar23);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_39 ^
+                        bVar14 ^ (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8)
+                        ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb566;
+        uVar21 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb56e;
+        bVar15 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb58d;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb595;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_34 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb5b5;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb5bd;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb5e3;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb5eb;
+        func_0x0001420d1700(uVar23);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_16 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb60c;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb614;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb633;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb63b;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_35 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb65b;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb663;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        bVar15 = (byte)((ulonglong)uVar20 >> 0x18);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb697;
+        uVar24 = func_0x00014210e340(unaff_R12,uVar43 & 0xffffffff);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb69f;
+        func_0x0001420d1700(uVar24);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_51 ^
+                        bVar15 ^ (byte)((ulonglong)uVar23 >> 0x18) ^
+                        (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8) ^
+                        (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb6c7;
+        uVar21 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb6cf;
+        bVar16 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb6ee;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb6f6;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_36 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb716;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb71e;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb744;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb74c;
+        func_0x0001420d1700(uVar23);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_17 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb76d;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb775;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb794;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb79c;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_37 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb7bc;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb7c4;
+        bVar16 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb7f1;
+        uVar24 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb7f9;
+        func_0x0001420d1700(uVar24);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_40 ^
+                        bVar14 ^ (byte)((ulonglong)uVar23 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 8)
+                        ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb81f;
+        uVar22 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb827;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb845;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb84d;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_38 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb86c;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb874;
+        bVar16 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb89b;
+        uVar24 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb8a3;
+        func_0x0001420d1700(uVar24);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_18 ^ bVar13 ^ (byte)((ulonglong)uVar23 >> 8) ^ (byte)uVar22) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb8c3;
+        uVar23 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb8cb;
+        bVar16 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb8e9;
+        uVar24 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb8f1;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_39 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb910;
+        uVar24 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb918;
+        bVar16 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb95b;
+        uVar25 = func_0x00014210e340(unaff_R12,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb963;
+        func_0x0001420d1700(uVar25);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_57 ^
+                        (byte)((ulonglong)uVar20 >> 0x20) ^ (byte)((ulonglong)uVar24 >> 0x20) ^
+                        (byte)((ulonglong)uVar23 >> 0x18) ^ (byte)((ulonglong)uVar22 >> 0x10) ^
+                        (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb98f;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb997;
+        bVar16 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb9b6;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb9be;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_40 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb9de;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fb9e6;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fba0c;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fba14;
+        func_0x0001420d1700(uVar23);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_19 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fba35;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fba3d;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fba5c;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fba64;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_41 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fba84;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fba8c;
+        bVar16 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbab9;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbac1;
+        func_0x0001420d1700(uVar24);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_41 ^
+                        bVar14 ^ (byte)((ulonglong)uVar23 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 8)
+                        ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbae7;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbaef;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbb0d;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbb15;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_42 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbb34;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbb3c;
+        bVar16 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbb63;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbb6b;
+        func_0x0001420d1700(uVar24);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_20 ^ bVar13 ^ (byte)((ulonglong)uVar23 >> 8) ^ (byte)uVar22) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbb8b;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbb93;
+        bVar16 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbbb1;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbbb9;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_43 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbbd8;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbbe0;
+        bVar16 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbc1a;
+        uVar25 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbc22;
+        func_0x0001420d1700(uVar25);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_52 ^
+                        bVar15 ^ (byte)((ulonglong)uVar24 >> 0x18) ^
+                        (byte)((ulonglong)uVar23 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 8) ^
+                        (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbc4d;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbc55;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbc73;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbc7b;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_44 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbc9a;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbca2;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbcc7;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbccf;
+        func_0x0001420d1700(uVar24);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_21 ^ bVar13 ^ (byte)((ulonglong)uVar23 >> 8) ^ (byte)uVar22) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbcf6;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbcfe;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbd1c;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbd24;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_45 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbd43;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbd4b;
+        bVar15 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbd7c;
+        uVar25 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbd84;
+        func_0x0001420d1700(uVar25);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_42 ^
+                        bVar14 ^ (byte)((ulonglong)uVar24 >> 0x10) ^ (byte)((ulonglong)uVar23 >> 8)
+                        ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbdb4;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbdbc;
+        bVar14 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbddf;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbde7;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_46 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbe0b;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbe13;
+        bVar14 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbe49;
+        uVar25 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbe51;
+        func_0x0001420d1700(uVar25);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_22 ^ bVar13 ^ (byte)((ulonglong)uVar24 >> 8) ^ (byte)uVar23) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbe76;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbe7e;
+        bVar13 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbea1;
+        uVar25 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbea9;
+        func_0x0001420d1700(uVar25);
+        uVar24 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_47 ^ bVar12 ^ (byte)uVar24) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbecd;
+        uVar25 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbed5;
+        bVar12 = func_0x0001420d1700(uVar25);
+        uVar25 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbf2b;
+        uVar26 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbf33;
+        func_0x0001420d1700(uVar26);
+        uVar29 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_60 ^
+                        (byte)((ulonglong)uVar20 >> 0x28) ^ (byte)((ulonglong)uVar25 >> 0x28) ^
+                        (byte)((ulonglong)uVar24 >> 0x20) ^ (byte)((ulonglong)uVar23 >> 0x18) ^
+                        (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8) ^
+                        (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbf54;
+        uVar20 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbf5c;
+        bVar12 = func_0x0001420d1700(uVar20);
+        uVar20 = *(undefined8 *)((longlong)register0x00000020 + 0x28);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        bVar12 = (byte)uVar20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbf83;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbf8b;
+        func_0x0001420d1700(uVar21);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_48 ^ bVar12 ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbfab;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbfb3;
+        bVar13 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        bVar13 = (byte)((ulonglong)uVar20 >> 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbfd9;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fbfe1;
+        func_0x0001420d1700(uVar22);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_23 ^ bVar13 ^ (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc002;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc00a;
+        bVar14 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc029;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc031;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_49 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc051;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc059;
+        bVar14 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        bVar14 = (byte)((ulonglong)uVar20 >> 0x10);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc086;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc08e;
+        func_0x0001420d1700(uVar23);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_43 ^
+                        bVar14 ^ (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8)
+                        ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc0b4;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc0bc;
+        bVar15 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc0da;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc0e2;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_50 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc101;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc109;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc130;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc138;
+        func_0x0001420d1700(uVar23);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_24 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc158;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc160;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc17e;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc186;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_51 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc1a5;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc1ad;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc1e7;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc1ef;
+        func_0x0001420d1700(uVar24);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_53 ^
+                        (byte)((ulonglong)uVar20 >> 0x18) ^ (byte)((ulonglong)uVar23 >> 0x18) ^
+                        (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8) ^
+                        (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc21a;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc222;
+        bVar15 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc240;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc248;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_52 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc267;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc26f;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc294;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc29c;
+        func_0x0001420d1700(uVar23);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_25 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc2c3;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc2cb;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc2e9;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc2f1;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_53 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc310;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc318;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc349;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc351;
+        func_0x0001420d1700(uVar24);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_44 ^
+                        bVar14 ^ (byte)((ulonglong)uVar23 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 8)
+                        ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc381;
+        uVar22 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc389;
+        bVar14 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc3ac;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc3b4;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_54 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc3d8;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc3e0;
+        bVar14 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc416;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc41e;
+        func_0x0001420d1700(uVar24);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_26 ^ bVar13 ^ (byte)((ulonglong)uVar23 >> 8) ^ (byte)uVar22) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc443;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc44b;
+        bVar13 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc46e;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc476;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_55 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc49a;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc4a2;
+        bVar12 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc4ef;
+        uVar25 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc4f7;
+        func_0x0001420d1700(uVar25);
+        uVar43 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_58 ^
+                        (byte)((ulonglong)uVar20 >> 0x20) ^ (byte)((ulonglong)uVar24 >> 0x20) ^
+                        (byte)((ulonglong)uVar23 >> 0x18) ^ (byte)((ulonglong)uVar22 >> 0x10) ^
+                        (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc516;
+        uVar20 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc51e;
+        bVar12 = func_0x0001420d1700(uVar20);
+        uVar20 = *(undefined8 *)((longlong)register0x00000020 + 0x28);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        bVar12 = (byte)uVar20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc544;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc54c;
+        func_0x0001420d1700(uVar21);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_56 ^ bVar12 ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc56b;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc573;
+        bVar13 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        bVar13 = (byte)((ulonglong)uVar20 >> 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc598;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc5a0;
+        func_0x0001420d1700(uVar22);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_27 ^ bVar13 ^ (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc5c7;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc5cf;
+        bVar14 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc5ed;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc5f5;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_57 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc614;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc61c;
+        bVar14 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc64d;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc655;
+        func_0x0001420d1700(uVar23);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_45 ^
+                        (byte)((ulonglong)uVar20 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 0x10) ^
+                        (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc685;
+        uVar21 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc68d;
+        bVar14 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc6b0;
+        uVar22 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc6b8;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_58 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc6dc;
+        uVar22 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc6e4;
+        bVar14 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc71a;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc722;
+        func_0x0001420d1700(uVar23);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_28 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc747;
+        uVar22 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc74f;
+        bVar13 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc772;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc77a;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_59 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc79e;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc7a6;
+        bVar12 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc7ea;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc7f2;
+        func_0x0001420d1700(uVar24);
+        uVar30 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_54 ^
+                        (byte)((ulonglong)uVar20 >> 0x18) ^ (byte)((ulonglong)uVar23 >> 0x18) ^
+                        (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8) ^
+                        (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc816;
+        uVar20 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc81e;
+        bVar12 = func_0x0001420d1700(uVar20);
+        uVar20 = *(undefined8 *)((longlong)register0x00000020 + 0x28);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        bVar12 = (byte)uVar20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc849;
+        uVar21 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc851;
+        func_0x0001420d1700(uVar21);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_60 ^ bVar12 ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc875;
+        uVar21 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc87d;
+        bVar13 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        bVar13 = (byte)((ulonglong)uVar20 >> 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc8a7;
+        uVar22 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc8af;
+        func_0x0001420d1700(uVar22);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_29 ^ bVar13 ^ (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc8e0;
+        uVar21 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc8e8;
+        bVar14 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc90b;
+        uVar22 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc913;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_61 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc937;
+        uVar22 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc93f;
+        bVar14 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc979;
+        uVar23 = func_0x00014210e340(lVar40 + 0x20,
+                                     *(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc981;
+        func_0x0001420d1700(uVar23);
+        uVar33 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_46 ^
+                        (byte)((ulonglong)uVar20 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 0x10) ^
+                        (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc9a7;
+        uVar20 = func_0x00014210e340(lVar40 + 0x20,
+                                     *(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc9af;
+        bVar14 = func_0x0001420d1700(uVar20);
+        uVar20 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc9db;
+        uVar27 = func_0x00014210e340(*(longlong *)((longlong)register0x00000020 + 0x18) + 0x20,
+                                     *(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fc9e3;
+        func_0x0001420d1700(uVar27);
+        uVar20 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_62 ^ bVar12 ^ (byte)uVar20) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fca10;
+        uVar27 = func_0x00014210e340(*(longlong *)((longlong)register0x00000020 + 0x18) + 0x20,
+                                     *(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fca18;
+        bVar14 = func_0x0001420d1700(uVar27);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fca4e;
+        uVar21 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fca56;
+        func_0x0001420d1700(uVar21);
+        uVar19 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_30 ^ bVar13 ^ (byte)((ulonglong)uVar27 >> 8) ^ (byte)uVar20) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fca7a;
+        uVar20 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fca82;
+        bVar13 = func_0x0001420d1700(uVar20);
+        uVar20 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcaa2;
+        uVar27 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcaaa;
+        func_0x0001420d1700(uVar27);
+        uVar6 = *(ulonglong *)
+                 (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_63 ^ bVar12 ^ (byte)uVar20) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcace;
+        uVar20 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcad6;
+        bVar12 = func_0x0001420d1700(uVar20);
+        iVar32 = *(int *)((longlong)register0x00000020 + 0x20);
+        uVar33 = (((((uVar6 >> 8 ^ uVar19) >> 8 ^ uVar33) >> 8 ^ uVar30) >> 8 ^ uVar43) >> 8 ^
+                 uVar29) >> 8 ^ (ulonglong)(byte)(&UNK_14328d4b7)[(ulonglong)(bVar12 ^ bVar11) * 8]
+                 ^ *(ulonglong *)((longlong)register0x00000020 + 0x30);
+        uVar19 = uVar33 >> 8;
+        lVar41 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcb40;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar29 = *(ulonglong *)(&DAT_14328d4b0 + ((*(uint *)(lVar40 + 0x18) ^ uVar33) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcb62;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar29 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (((ulonglong)(*(uint *)(lVar40 + 0x18) >> 8) ^ uVar19 ^ uVar29) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcb85;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar43 = *(ulonglong *)(&DAT_14328d4b0 + ((*(uint *)(lVar40 + 0x18) ^ uVar33) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcbae;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar29 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (((ulonglong)*(ushort *)(lVar40 + 0x1a) ^ (uVar19 ^ uVar43) >> 8 ^ uVar29) & 0xff)
+                  * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcbce;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar43 = *(ulonglong *)(&DAT_14328d4b0 + ((*(uint *)(lVar40 + 0x18) ^ uVar33) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcbf0;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar43 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (((ulonglong)(*(uint *)(lVar40 + 0x18) >> 8) ^ uVar19 ^ uVar43) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcc13;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar30 = *(ulonglong *)(&DAT_14328d4b0 + ((*(uint *)(lVar40 + 0x18) ^ uVar33) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcc43;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar29 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (((ulonglong)*(byte *)(lVar40 + 0x1b) ^
+                   ((uVar19 ^ uVar30) >> 8 ^ uVar43) >> 8 ^ uVar29) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcc63;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar43 = *(ulonglong *)(&DAT_14328d4b0 + ((*(uint *)(lVar40 + 0x18) ^ uVar33) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcc85;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar43 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (((ulonglong)(*(uint *)(lVar40 + 0x18) >> 8) ^ uVar19 ^ uVar43) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcca8;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar30 = *(ulonglong *)(&DAT_14328d4b0 + ((*(uint *)(lVar40 + 0x18) ^ uVar33) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fccd1;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar43 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (((ulonglong)*(ushort *)(lVar40 + 0x1a) ^ (uVar19 ^ uVar30) >> 8 ^ uVar43) & 0xff)
+                  * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fccf1;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar30 = *(ulonglong *)(&DAT_14328d4b0 + ((*(uint *)(lVar40 + 0x18) ^ uVar33) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcd13;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar30 = *(ulonglong *)
+                  (&DAT_14328d4b0 +
+                  (((ulonglong)(*(uint *)(lVar40 + 0x18) >> 8) ^ uVar19 ^ uVar30) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcd36;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        uVar33 = *(ulonglong *)(&DAT_14328d4b0 + ((*(uint *)(lVar40 + 0x18) ^ uVar33) & 0xff) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcd6a;
+        lVar40 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcd7b;
+        uVar33 = func_0x000141c697a0(lVar40 + 0x1c,4,
+                                     (((uVar19 ^ uVar33) >> 8 ^ uVar30) >> 8 ^ uVar43) >> 8 ^ uVar29
+                                    );
+        iVar32 = iVar32 + 1;
+        *(int *)((longlong)register0x00000020 + 0x20) = iVar32;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fcd91;
+        iVar17 = func_0x000140badbf0(lVar41);
+        if (iVar17 <= iVar32) break;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9c8b;
+        uVar20 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9c93;
+        bVar12 = func_0x0001420d1700(uVar20);
+        bVar11 = (byte)uVar33;
+        *(ulonglong *)((longlong)register0x00000020 + 0x28) = uVar33 >> 8;
+        uVar20 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        bVar12 = (byte)(uVar33 >> 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9cc1;
+        uVar27 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9cc9;
+        func_0x0001420d1700(uVar27);
+        uVar20 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_00 ^ bVar12 ^ (byte)uVar20) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9ce9;
+        uVar27 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9cf1;
+        bVar13 = func_0x0001420d1700(uVar27);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        bVar13 = (byte)(uVar33 >> 0x10);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9d17;
+        uVar21 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9d1f;
+        func_0x0001420d1700(uVar21);
+        uVar20 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var ^ bVar13 ^ (byte)((ulonglong)uVar27 >> 8) ^ (byte)uVar20) * 8)
+        ;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9d40;
+        uVar27 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9d48;
+        bVar14 = func_0x0001420d1700(uVar27);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9d67;
+        uVar21 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9d6f;
+        func_0x0001420d1700(uVar21);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_01 ^ bVar12 ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9d8f;
+        uVar21 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9d97;
+        bVar14 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        bVar14 = (byte)(uVar33 >> 0x18);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9dc4;
+        uVar22 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9dcc;
+        func_0x0001420d1700(uVar22);
+        uVar20 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_31 ^
+                        bVar14 ^ (byte)((ulonglong)uVar21 >> 0x10) ^ (byte)((ulonglong)uVar27 >> 8)
+                        ^ (byte)uVar20) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9dec;
+        uVar27 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9df4;
+        bVar15 = func_0x0001420d1700(uVar27);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9e13;
+        uVar21 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9e1b;
+        func_0x0001420d1700(uVar21);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_02 ^ bVar12 ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9e3b;
+        uVar21 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9e43;
+        bVar15 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9e69;
+        uVar22 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9e71;
+        func_0x0001420d1700(uVar22);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_00 ^ bVar13 ^ (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9e92;
+        uVar21 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9e9a;
+        bVar15 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9eb9;
+        uVar22 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9ec1;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_03 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9ee1;
+        uVar22 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9ee9;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        bVar15 = (byte)(uVar33 >> 0x20);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9f1d;
+        uVar23 = func_0x00014210e340(lVar41,iVar32);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9f25;
+        func_0x0001420d1700(uVar23);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar20 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_47 ^
+                        bVar15 ^ (byte)((ulonglong)uVar22 >> 0x18) ^
+                        (byte)((ulonglong)uVar21 >> 0x10) ^ (byte)((ulonglong)uVar27 >> 8) ^
+                        (byte)uVar20) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9f4d;
+        uVar27 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9f55;
+        bVar16 = func_0x0001420d1700(uVar27);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9f74;
+        uVar21 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9f7c;
+        func_0x0001420d1700(uVar21);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_04 ^ bVar12 ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9f9c;
+        uVar21 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9fa4;
+        bVar16 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9fca;
+        uVar22 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9fd2;
+        func_0x0001420d1700(uVar22);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_01 ^ bVar13 ^ (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9ff3;
+        uVar21 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420f9ffb;
+        bVar16 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa01a;
+        uVar22 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa022;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_05 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa042;
+        uVar22 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa04a;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa077;
+        uVar23 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa07f;
+        func_0x0001420d1700(uVar23);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_32 ^
+                        bVar14 ^ (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8)
+                        ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa0a5;
+        uVar21 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa0ad;
+        bVar16 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa0cb;
+        uVar22 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa0d3;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_06 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa0f2;
+        uVar22 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa0fa;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa121;
+        uVar23 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa129;
+        func_0x0001420d1700(uVar23);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_02 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa149;
+        uVar22 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa151;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa16f;
+        uVar23 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa177;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_07 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa196;
+        uVar23 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa19e;
+        bVar16 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa1e1;
+        uVar24 = func_0x00014210e340(lVar41,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa1e9;
+        func_0x0001420d1700(uVar24);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar20 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_55 ^
+                        (byte)(uVar33 >> 0x28) ^ (byte)((ulonglong)uVar23 >> 0x20) ^
+                        (byte)((ulonglong)uVar22 >> 0x18) ^ (byte)((ulonglong)uVar21 >> 0x10) ^
+                        (byte)((ulonglong)uVar27 >> 8) ^ (byte)uVar20) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa215;
+        uVar27 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa21d;
+        bVar16 = func_0x0001420d1700(uVar27);
+        uVar27 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa23c;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa244;
+        func_0x0001420d1700(uVar21);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_08 ^ bVar12 ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa264;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa26c;
+        bVar16 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa292;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa29a;
+        func_0x0001420d1700(uVar22);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_03 ^ bVar13 ^ (byte)((ulonglong)uVar21 >> 8) ^ (byte)uVar27) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa2bb;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa2c3;
+        bVar16 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa2e2;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa2ea;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_09 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa30a;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa312;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa33f;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa347;
+        func_0x0001420d1700(uVar23);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_33 ^
+                        bVar14 ^ (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8)
+                        ^ (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa36d;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa375;
+        bVar16 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa393;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa39b;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_10 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa3ba;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa3c2;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa3e9;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa3f1;
+        func_0x0001420d1700(uVar23);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_04 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa411;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa419;
+        bVar16 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa437;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa43f;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_11 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa45e;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa466;
+        bVar16 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar16 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa4a0;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa4a8;
+        func_0x0001420d1700(uVar24);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar27 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_48 ^
+                        bVar15 ^ (byte)((ulonglong)uVar23 >> 0x18) ^
+                        (byte)((ulonglong)uVar22 >> 0x10) ^ (byte)((ulonglong)uVar21 >> 8) ^
+                        (byte)uVar27) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa4d3;
+        uVar21 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa4db;
+        bVar15 = func_0x0001420d1700(uVar21);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa4f9;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa501;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_12 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa520;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa528;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa54d;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa555;
+        func_0x0001420d1700(uVar23);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_05 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa57c;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa584;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa5a2;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa5aa;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_13 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa5c9;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa5d1;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa602;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa60a;
+        func_0x0001420d1700(uVar24);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_34 ^
+                        bVar14 ^ (byte)((ulonglong)uVar23 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 8)
+                        ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa63a;
+        uVar22 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa642;
+        bVar14 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa665;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa66d;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_14 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa691;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa699;
+        bVar14 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa6cf;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa6d7;
+        func_0x0001420d1700(uVar24);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_06 ^ bVar13 ^ (byte)((ulonglong)uVar23 >> 8) ^ (byte)uVar22) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa6fc;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa704;
+        bVar13 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa727;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa72f;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_15 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa753;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa75b;
+        bVar12 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa7b1;
+        uVar25 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa7b9;
+        func_0x0001420d1700(uVar25);
+        uVar20 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_59 ^
+                        (byte)(uVar33 >> 0x30) ^ (byte)((ulonglong)uVar24 >> 0x28) ^
+                        (byte)((ulonglong)uVar23 >> 0x20) ^ (byte)((ulonglong)uVar22 >> 0x18) ^
+                        (byte)((ulonglong)uVar21 >> 0x10) ^ (byte)((ulonglong)uVar27 >> 8) ^
+                        (byte)uVar20) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa7da;
+        uVar27 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa7e2;
+        bVar12 = func_0x0001420d1700(uVar27);
+        uVar27 = *(undefined8 *)((longlong)register0x00000020 + 0x28);
+        uVar21 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar12 ^ bVar11) * 8);
+        bVar12 = (byte)uVar27;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa809;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa811;
+        func_0x0001420d1700(uVar22);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_16 ^ bVar12 ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa831;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa839;
+        bVar13 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        bVar13 = (byte)((ulonglong)uVar27 >> 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa85f;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa867;
+        func_0x0001420d1700(uVar23);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_07 ^ bVar13 ^ (byte)((ulonglong)uVar22 >> 8) ^ (byte)uVar21) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa888;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa890;
+        bVar14 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa8af;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa8b7;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_17 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa8d7;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa8df;
+        bVar14 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        bVar14 = (byte)((ulonglong)uVar27 >> 0x10);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa90c;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa914;
+        func_0x0001420d1700(uVar24);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_35 ^
+                        bVar14 ^ (byte)((ulonglong)uVar23 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 8)
+                        ^ (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa93a;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa942;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa960;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa968;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_18 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa987;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa98f;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa9b6;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa9be;
+        func_0x0001420d1700(uVar24);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_08 ^ bVar13 ^ (byte)((ulonglong)uVar23 >> 8) ^ (byte)uVar22) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa9de;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fa9e6;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faa04;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faa0c;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_19 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faa2b;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faa33;
+        bVar15 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faa6d;
+        uVar25 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faa75;
+        func_0x0001420d1700(uVar25);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar21 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_49 ^
+                        (byte)((ulonglong)uVar27 >> 0x18) ^ (byte)((ulonglong)uVar24 >> 0x18) ^
+                        (byte)((ulonglong)uVar23 >> 0x10) ^ (byte)((ulonglong)uVar22 >> 8) ^
+                        (byte)uVar21) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faaa0;
+        uVar22 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faaa8;
+        bVar15 = func_0x0001420d1700(uVar22);
+        uVar22 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faac6;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faace;
+        func_0x0001420d1700(uVar23);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_20 ^ bVar12 ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faaed;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faaf5;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fab1a;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fab22;
+        func_0x0001420d1700(uVar24);
+        uVar5 = *(undefined4 *)((longlong)register0x00000020 + 0x20);
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_09 ^ bVar13 ^ (byte)((ulonglong)uVar23 >> 8) ^ (byte)uVar22) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fab49;
+        uVar23 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fab51;
+        bVar15 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fab6f;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fab77;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_21 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fab96;
+        uVar24 = func_0x00014210e340(lVar40,uVar5);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fab9e;
+        bVar15 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar15 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fabcf;
+        uVar25 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fabd7;
+        func_0x0001420d1700(uVar25);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        uVar22 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_36 ^
+                        bVar14 ^ (byte)((ulonglong)uVar24 >> 0x10) ^ (byte)((ulonglong)uVar23 >> 8)
+                        ^ (byte)uVar22) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fac07;
+        uVar23 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fac0f;
+        bVar14 = func_0x0001420d1700(uVar23);
+        uVar23 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fac32;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fac3a;
+        func_0x0001420d1700(uVar24);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 + (ulonglong)(byte)(extraout_AH_22 ^ bVar12 ^ (byte)uVar23) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fac5e;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fac66;
+        bVar14 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar14 ^ bVar11) * 8);
+        lVar40 = *(longlong *)((longlong)register0x00000020 + 0x18) + 0x20;
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420fac9c;
+        uVar25 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420faca4;
+        func_0x0001420d1700(uVar25);
+        uVar23 = *(undefined8 *)
+                  (&DAT_14328d4b0 +
+                  (ulonglong)
+                  (byte)(extraout_var_10 ^ bVar13 ^ (byte)((ulonglong)uVar24 >> 8) ^ (byte)uVar23) *
+                  8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420facc9;
+        uVar24 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)register0x00000020 + 0x20));
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420facd1;
+        bVar13 = func_0x0001420d1700(uVar24);
+        uVar24 = *(undefined8 *)(&DAT_14328d4b0 + (ulonglong)(bVar13 ^ bVar11) * 8);
+        *(undefined8 *)((longlong)register0x00000020 + -0x80) = 0x1420facf4;
+        uVar25 = func_0x00014210e340(lVar40,*(undefined4 *)((longlong)

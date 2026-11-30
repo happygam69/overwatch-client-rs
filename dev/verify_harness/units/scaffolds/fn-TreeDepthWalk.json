@@ -1,0 +1,38 @@
+{
+  "id": "fn/TreeDepthWalk",
+  "title": "SCAFFOLD: TreeDepthWalk at 0x142005ec0 (24 bytes)",
+  "address": {
+    "v2b": "0x7ff7c6d25ec0"
+  },
+  "image": "E:\\overwatch-client-rs\\dev\\data\\offline_recover\\module_offline.bin",
+  "c_file": "dev/decompiles/TreeDepthWalk_0x142005ec0.c",
+  "entry": "tree_depth_walk",
+  "candidateLoader": "cargo",
+  "scaffold": true,
+  "args": [
+    {
+      "name": "this",
+      "kind": "ptr",
+      "ptr_len": 24
+    }
+  ],
+  "returns": "void",
+  "options": {
+    "iterations": 200,
+    "autoCorpus": true,
+    "coverageThreshold": 85,
+    "mutationCount": 12,
+    "mutationKillRate": 0.8,
+    "seed": 4241
+  },
+  "notes": [
+    "SCAFFOLD - not a verification claim. Fill in the real args and returns,",
+    "then remove the scaffold flag and run the harness. A flat/scalar signature",
+    "needs no fixture: autoCorpus grows the seeded corpus to the coverage gate.",
+    "Linked structures (internal pointers, vtable seams, captured state) still",
+    "need an argFactory - growth cannot invent a valid linked shape.",
+    ".pdata extent: RVA 0x2005ec0..0x2005ed9 (25 bytes), run_info 0x3648188; decompiler body 24 bytes",
+    "decompile: dev/decompiles/TreeDepthWalk_0x142005ec0.c (signature: undefined FUN_142005ec0(void))",
+    "Evidence class: read code from Overwatch.exe (current build, preferred base 0x140000000)."
+  ]
+}

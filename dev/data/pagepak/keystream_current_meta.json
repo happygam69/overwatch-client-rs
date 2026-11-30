@@ -1,0 +1,22 @@
+{
+ "note": "current-build X=C^P from run_20261021_033126 v2b pages (same-day disk), zero/filler/live==disk excluded",
+ "disk_text": {
+  "va": 4096,
+  "raw": 1024,
+  "size": 49460179
+ },
+ "pages_kept": 2285,
+ "skipped": {
+  "zero": 0,
+  "filler": 0,
+  "same_as_disk": 0
+ },
+ "distinct": 1752,
+ "size_hist": {
+  "1": 1311,
+  "2": 356,
+  "3": 79,
+  "4": 5,
+  "5": 1
+ }
+}

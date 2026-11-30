@@ -1,0 +1,30 @@
+{
+ "program": "Overwatch.exe",
+ "references": [
+  {
+   "from_address": "14473d368",
+   "type": "DATA"
+  },
+  {
+   "from_address": "143829a20",
+   "type": "DATA"
+  },
+  {
+   "from_address": "143829a30",
+   "type": "DATA"
+  },
+  {
+   "from_address": "142cb0a87",
+   "type": "UNCONDITIONAL_CALL"
+  },
+  {
+   "from_address": "142cd43af",
+   "type": "UNCONDITIONAL_CALL",
+   "from_function": "FUN_142cd4350"
+  }
+ ],
+ "count": 5,
+ "offset": 0,
+ "limit": 40,
+ "total": 5
+}

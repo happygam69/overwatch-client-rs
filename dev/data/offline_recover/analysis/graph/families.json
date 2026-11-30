@@ -1,0 +1,207 @@
+{
+"nodes": [
+{
+"id": "D3D/DXGI",
+"functions": 142,
+"calls": 26,
+"x": 0,
+"y": 0
+},
+{
+"id": "NGX/DLSS",
+"functions": 28,
+"calls": 22,
+"x": 0,
+"y": 0
+},
+{
+"id": "AMD AGS",
+"functions": 1,
+"calls": 0,
+"x": 0,
+"y": 0
+},
+{
+"id": "XeSS",
+"functions": 3,
+"calls": 2,
+"x": 0,
+"y": 0
+},
+{
+"id": "Wwise",
+"functions": 253,
+"calls": 126,
+"x": 0,
+"y": 0
+},
+{
+"id": "Domino physics",
+"functions": 65,
+"calls": 37,
+"x": 0,
+"y": 0
+},
+{
+"id": "Enlighten",
+"functions": 184,
+"calls": 152,
+"x": 0,
+"y": 0
+},
+{
+"id": "Oodle",
+"functions": 132,
+"calls": 406,
+"x": 0,
+"y": 0
+},
+{
+"id": "protobuf/Jam",
+"functions": 477,
+"calls": 1077,
+"x": 0,
+"y": 0
+},
+{
+"id": "SQLite",
+"functions": 109,
+"calls": 107,
+"x": 0,
+"y": 0
+},
+{
+"id": "curl/OpenSSL",
+"functions": 10,
+"calls": 0,
+"x": 0,
+"y": 0
+},
+{
+"id": "Steam",
+"functions": 11,
+"calls": 0,
+"x": 0,
+"y": 0
+},
+{
+"id": "Battle.net",
+"functions": 398,
+"calls": 483,
+"x": 0,
+"y": 0
+},
+{
+"id": "ImGui",
+"functions": 4,
+"calls": 0,
+"x": 0,
+"y": 0
+},
+{
+"id": "telemetry/crash",
+"functions": 385,
+"calls": 575,
+"x": 0,
+"y": 0
+},
+{
+"id": "CASC/content",
+"functions": 5,
+"calls": 7,
+"x": 0,
+"y": 0
+},
+{
+"id": "Statescript",
+"functions": 1,
+"calls": 0,
+"x": 0,
+"y": 0
+},
+{
+"id": "replay",
+"functions": 54,
+"calls": 6,
+"x": 0,
+"y": 0
+}
+],
+"edges": [
+{
+"s": "telemetry/crash",
+"t": "protobuf/Jam",
+"w": 126
+},
+{
+"s": "CASC/content",
+"t": "SQLite",
+"w": 5
+},
+{
+"s": "Battle.net",
+"t": "protobuf/Jam",
+"w": 221
+},
+{
+"s": "Domino physics",
+"t": "protobuf/Jam",
+"w": 15
+},
+{
+"s": "CASC/content",
+"t": "Wwise",
+"w": 2
+},
+{
+"s": "Oodle",
+"t": "Wwise",
+"w": 4
+},
+{
+"s": "Wwise",
+"t": "protobuf/Jam",
+"w": 2
+},
+{
+"s": "Wwise",
+"t": "telemetry/crash",
+"w": 2
+},
+{
+"s": "telemetry/crash",
+"t": "Domino physics",
+"w": 4
+},
+{
+"s": "Domino physics",
+"t": "telemetry/crash",
+"w": 2
+},
+{
+"s": "protobuf/Jam",
+"t": "telemetry/crash",
+"w": 15
+},
+{
+"s": "D3D/DXGI",
+"t": "XeSS",
+"w": 2
+},
+{
+"s": "protobuf/Jam",
+"t": "Battle.net",
+"w": 32
+},
+{
+"s": "Wwise",
+"t": "Oodle",
+"w": 6
+},
+{
+"s": "D3D/DXGI",
+"t": "NGX/DLSS",
+"w": 4
+}
+]
+}

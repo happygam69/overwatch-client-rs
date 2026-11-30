@@ -1,0 +1,160 @@
+0x140cc77f3 TEST< dot(cross((c - a),(b - a)),(a - d)) vs ('lit', '[rip + 0x2bd205]')
+0x140cc7fdd TEST<= (dot((b - a),a) ^ ('lit', '[rip + 0x2b9f00]')) vs ('lit', '[rip + 0x2bca41]')
+0x140cc7ff9 TEST<= (dot((c - a),a) ^ ('lit', '[rip + 0x2b9f00]')) vs ('lit', '[rip + 0x2bca41]')
+0x140cc800a TEST<= (dot((d - a),a) ^ ('lit', '[rip + 0x2b9f00]')) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8022 [rdx + 0x30] = ('lit', '[rip + 0x3a2d02]')
+0x140cc8030 OUT = (('lit', '[rip + 0x2b9f00]') ^ a)
+0x140cc8044 TEST<= dot((b - a),b) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8059 TEST<= (dot((c - b),b) ^ ('lit', '[rip + 0x2b9f00]')) vs ('lit', '[rip + 0x2bca41]')
+0x140cc806e TEST<= (dot((d - b),b) ^ ('lit', '[rip + 0x2b9f00]')) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8086 [rdx + 0x80] = ('lit', '[rip + 0x3a2c9e]')
+0x140cc809f [rdx] = b
+0x140cc80a6 [rdx + 0x10] = rec[0x60]
+0x140cc80b1 [rdx + 0x20] = rec[0x70]
+0x140cc80bc [rdx + 0x30] = rec[0x80]
+0x140cc80c0 [rdx + 0x40] = rec[0x90]
+0x140cc80c4 OUT = ((('lit', '[rip + 0x2b9f00]') ^ a) ^ b)
+0x140cc80da TEST<= dot((c - a),c) vs ('lit', '[rip + 0x2bca41]')
+0x140cc80f3 TEST<= dot((c - b),c) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8108 TEST<= (dot((d - c),c) ^ ('lit', '[rip + 0x2b9f00]')) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8120 [rdx + 0xd0] = ('lit', '[rip + 0x3a2c04]')
+0x140cc813f [rdx] = c
+0x140cc8149 [rdx + 0x10] = rec[0xb0]
+0x140cc8154 [rdx + 0x20] = rec[0xc0]
+0x140cc815f [rdx + 0x30] = rec[0xd0]
+0x140cc8163 [rdx + 0x40] = rec[0xe0]
+0x140cc8167 OUT = (((('lit', '[rip + 0x2b9f00]') ^ a) ^ b) ^ c)
+0x140cc817b TEST<= dot((d - a),d) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8194 TEST<= dot((d - b),d) vs ('lit', '[rip + 0x2bca41]')
+0x140cc81a9 TEST<= dot((d - c),d) vs ('lit', '[rip + 0x2bca41]')
+0x140cc81c1 [rdx + 0x120] = ('lit', '[rip + 0x3a2b63]')
+0x140cc81e0 [rdx] = d
+0x140cc81ea [rdx + 0x10] = rec[0x100]
+0x140cc81f5 [rdx + 0x20] = rec[0x110]
+0x140cc8200 [rdx + 0x30] = rec[0x120]
+0x140cc8204 [rdx + 0x40] = rec[0x130]
+0x140cc8208 OUT = ((((('lit', '[rip + 0x2b9f00]') ^ a) ^ b) ^ c) ^ d)
+0x140cc8215 TEST< ('lit', '[rip + 0x2bca41]') vs dot((b - a),b)
+0x140cc8229 TEST< ('lit', '[rip + 0x2bca41]') vs (dot((b - a),a) ^ ('lit', '[rip + 0x2b9f00]'))
+0x140cc8246 TEST<= dot(cross(b,a),cross((c - a),(b - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc825f TEST<= dot(cross(a,b),cross((b - a),(d - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8299 [rdx + 0x80] = ((('lit', '[rip + 0x3a2aad]') / ((dot((b - a),a) ^ ('lit', '[rip + 0x2b9f00]')) + dot((b - a),b))) * (dot((b - a),a) ^ ('lit', '[rip + 0x2b9f00]')))
+0x140cc82a0 [rdx + 0x30] = ((('lit', '[rip + 0x3a2aad]') / ((dot((b - a),a) ^ ('lit', '[rip + 0x2b9f00]')) + dot((b - a),b))) * dot((b - a),b))
+0x140cc82e0 OUT = R((R(((b + a) * R(b - a)) - (R(b + a) * (b - a))) * R(b - a)) - (R(((b + a) * R(b - a)) - (R(b + a) * (b - a))) * (b - a)))
+0x140cc82ec TEST< ('lit', '[rip + 0x2bca41]') vs dot((c - a),c)
+0x140cc8301 TEST< ('lit', '[rip + 0x2bca41]') vs (dot((c - a),a) ^ ('lit', '[rip + 0x2b9f00]'))
+0x140cc8319 TEST<= dot(cross(a,c),cross((c - a),(b - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8332 TEST<= dot(cross(c,a),cross((d - a),(c - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8368 [rdx + 0xd0] = ((('lit', '[rip + 0x3a29d6]') / ((dot((c - a),a) ^ ('lit', '[rip + 0x2b9f00]')) + dot((c - a),c))) * (dot((c - a),a) ^ ('lit', '[rip + 0x2b9f00]')))
+0x140cc8376 [rdx + 0x30] = ((('lit', '[rip + 0x3a29d6]') / ((dot((c - a),a) ^ ('lit', '[rip + 0x2b9f00]')) + dot((c - a),c))) * dot((c - a),c))
+0x140cc8381 [rdx + 0x50] = c
+0x140cc838c [rdx + 0x60] = rec[0xb0]
+0x140cc8397 [rdx + 0x70] = rec[0xc0]
+0x140cc83a2 [rdx + 0x80] = rec[0xd0]
+0x140cc83c0 [rdx + 0x90] = rec[0xe0]
+0x140cc83ec OUT = R((R(((c + a) * R(c - a)) - (R(c + a) * (c - a))) * R(c - a)) - (R(((c + a) * R(c - a)) - (R(c + a) * (c - a))) * (c - a)))
+0x140cc83fc TEST< ('lit', '[rip + 0x2bca41]') vs (R(c + a) * (c - a))
+0x140cc8410 TEST< ('lit', '[rip + 0x2bca41]') vs (dot((d - a),a) ^ ('lit', '[rip + 0x2b9f00]'))
+0x140cc8426 TEST<= dot(cross(a,d),cross((d - a),(c - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc843a TEST<= dot(cross(d,a),cross((b - a),(d - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8481 [rdx + 0x120] = ((('lit', '[rip + 0x3a28be]') / ((dot((d - a),a) ^ ('lit', '[rip + 0x2b9f00]')) + (R(c + a) * (c - a)))) * (dot((d - a),a) ^ ('lit', '[rip + 0x2b9f00]')))
+0x140cc848f [rdx + 0x30] = ((('lit', '[rip + 0x3a28be]') / ((dot((d - a),a) ^ ('lit', '[rip + 0x2b9f00]')) + (R(c + a) * (c - a)))) * dot((d - a),d))
+0x140cc849a [rdx + 0x50] = d
+0x140cc84a5 [rdx + 0x60] = rec[0x100]
+0x140cc84b0 [rdx + 0x70] = rec[0x110]
+0x140cc84bb [rdx + 0x80] = rec[0x120]
+0x140cc84c2 [rdx + 0x90] = rec[0x130]
+0x140cc84fb OUT = R((R(d - a) * cross((d - a),(d + a))) - (('rotcross', ('sub', ('vec', 'd'), ('vec', 'a')), ('add', ('vec', 'd'), ('vec', 'a'))) * (d - a)))
+0x140cc8515 TEST< ('lit', '[rip + 0x2bca41]') vs dot((c - b),c)
+0x140cc8531 TEST< ('lit', '[rip + 0x2bca41]') vs (dot((c - b),b) ^ ('lit', '[rip + 0x2b9f00]'))
+0x140cc8544 TEST<= dot(cross(c,b),cross((c - a),(b - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc855d TEST<= dot(cross(b,c),cross((c - b),(d - b))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc859d [rdx + 0xd0] = ((('lit', '[rip + 0x3a27ab]') / ((dot((c - b),b) ^ ('lit', '[rip + 0x2b9f00]')) + dot((c - b),c))) * (dot((c - b),b) ^ ('lit', '[rip + 0x2b9f00]')))
+0x140cc85ab [rdx + 0x80] = ((('lit', '[rip + 0x3a27ab]') / ((dot((c - b),b) ^ ('lit', '[rip + 0x2b9f00]')) + dot((c - b),c))) * dot((c - b),c))
+0x140cc85b9 [rdx] = c
+0x140cc85c3 [rdx + 0x10] = rec[0xb0]
+0x140cc85ce [rdx + 0x20] = rec[0xc0]
+0x140cc85d9 [rdx + 0x30] = rec[0xd0]
+0x140cc85dd [rdx + 0x40] = rec[0xe0]
+0x140cc8613 OUT = R((R(c - b) * cross((c - b),(c + b))) - (('rotcross', ('sub', ('vec', 'c'), ('vec', 'b')), ('add', ('vec', 'c'), ('vec', 'b'))) * (c - b)))
+0x140cc8637 TEST< ('lit', '[rip + 0x2bca41]') vs dot((d - b),d)
+0x140cc8653 TEST< ('lit', '[rip + 0x2bca41]') vs (dot((d - b),b) ^ ('lit', '[rip + 0x2b9f00]'))
+0x140cc8667 TEST<= dot(cross(b,d),cross((b - a),(d - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc867c TEST<= dot(cross(d,b),cross((c - b),(d - b))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc86b4 [rdx + 0x120] = ((('lit', '[rip + 0x3a268c]') / ((dot((d - b),b) ^ ('lit', '[rip + 0x2b9f00]')) + dot((d - b),d))) * (dot((d - b),b) ^ ('lit', '[rip + 0x2b9f00]')))
+0x140cc86c2 [rdx + 0x80] = ((('lit', '[rip + 0x3a268c]') / ((dot((d - b),b) ^ ('lit', '[rip + 0x2b9f00]')) + dot((d - b),d))) * dot((d - b),d))
+0x140cc86d0 [rdx] = d
+0x140cc86da [rdx + 0x10] = rec[0x100]
+0x140cc86e5 [rdx + 0x20] = rec[0x110]
+0x140cc86f0 [rdx + 0x30] = rec[0x120]
+0x140cc86f4 [rdx + 0x40] = rec[0x130]
+0x140cc873e OUT = R((R(((d + b) * R(d - b)) - (R(d + b) * (d - b))) * R(d - b)) - (R(((d + b) * R(d - b)) - (R(d + b) * (d - b))) * (d - b)))
+0x140cc8761 TEST< ('lit', '[rip + 0x2bca41]') vs dot((d - c),d)
+0x140cc877e TEST< ('lit', '[rip + 0x2bca41]') vs (dot((d - c),c) ^ ('lit', '[rip + 0x2b9f00]'))
+0x140cc8791 TEST<= dot(cross(d,c),cross((d - a),(c - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc87a5 TEST<= dot(cross(c,d),cross((c - b),(d - b))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc87e8 [rdx + 0x120] = ((('lit', '[rip + 0x3a2563]') / ((dot((d - c),c) ^ ('lit', '[rip + 0x2b9f00]')) + dot((d - c),d))) * (dot((d - c),c) ^ ('lit', '[rip + 0x2b9f00]')))
+0x140cc87ef [rdx + 0xd0] = ((('lit', '[rip + 0x3a2563]') / ((dot((d - c),c) ^ ('lit', '[rip + 0x2b9f00]')) + dot((d - c),d))) * dot((d - c),d))
+0x140cc8804 [rdx] = c
+0x140cc880e [rdx + 0x10] = rec[0xb0]
+0x140cc8819 [rdx + 0x20] = rec[0xc0]
+0x140cc8824 [rdx + 0x30] = rec[0xd0]
+0x140cc882f [rdx + 0x40] = rec[0xe0]
+0x140cc883a [rdx + 0x50] = d
+0x140cc8845 [rdx + 0x60] = rec[0x100]
+0x140cc8850 [rdx + 0x70] = rec[0x110]
+0x140cc885b [rdx + 0x80] = rec[0x120]
+0x140cc8862 [rdx + 0x90] = rec[0x130]
+0x140cc8899 OUT = R((cross((d - c),(R((R(((d + b) * R(d - b)) - (R(d + b) * (d - b))) * R(d - b)) - (R(((d + b) * R(d - b)) - (R(d + b) * (d - b))) * (d - b))) + c)) * R(d - c)) - (('rotcross', ('sub', ('vec', 'd'), ('vec', 'c')), ('add', ('rot', ('sub', ('mul', ('rot', ('sub', ('mul', ('add', ('vec', 'd'), ('vec', 'b')), ('rot', ('sub', ('vec', 'd'), ('vec', 'b')))), ('mul', ('rot', ('add', ('vec', 'd'), ('vec', 'b'))), ('sub', ('vec', 'd'), ('vec', 'b'))))), ('rot', ('sub', ('vec', 'd'), ('vec', 'b')))), ('mul', ('rot', ('sub', ('mul', ('add', ('vec', 'd'), ('vec', 'b')), ('rot', ('sub', ('vec', 'd'), ('vec', 'b')))), ('mul', ('rot', ('add', ('vec', 'd'), ('vec', 'b'))), ('sub', ('vec', 'd'), ('vec', 'b'))))), ('sub', ('vec', 'd'), ('vec', 'b'))))), ('vec', 'c'))) * (d - c)))
+0x140cc88ab TEST<= dot(((c + b) + d),cross((c - b),(d - b))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc88c0 TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(c,d),cross((c - b),(d - b)))
+0x140cc88dc TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(b,c),cross((c - b),(d - b)))
+0x140cc88f0 TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(d,b),cross((c - b),(d - b)))
+0x140cc8936 [rdx + 0x120] = ((('lit', '[rip + 0x3a2418]') / ((dot(cross(b,c),cross((c - b),(d - b))) + dot(cross(c,d),cross((c - b),(d - b)))) + dot(cross(d,b),cross((c - b),(d - b))))) * dot(cross(b,c),cross((c - b),(d - b))))
+0x140cc8944 [rdx + 0x80] = ((('lit', '[rip + 0x3a2418]') / ((dot(cross(b,c),cross((c - b),(d - b))) + dot(cross(c,d),cross((c - b),(d - b)))) + dot(cross(d,b),cross((c - b),(d - b))))) * dot(cross(c,d),cross((c - b),(d - b))))
+0x140cc895a [rdx] = d
+0x140cc8964 [rdx + 0x10] = rec[0x100]
+0x140cc896f [rdx + 0x20] = rec[0x110]
+0x140cc8981 [rdx + 0xd0] = ((('lit', '[rip + 0x3a2418]') / ((dot(cross(b,c),cross((c - b),(d - b))) + dot(cross(c,d),cross((c - b),(d - b)))) + dot(cross(d,b),cross((c - b),(d - b))))) * dot(cross(d,b),cross((c - b),(d - b))))
+0x140cc8990 [rdx + 0x30] = rec[0x120]
+0x140cc8994 [rdx + 0x40] = rec[0x130]
+0x140cc89ce TEST< ('lit', '[rip + 0x2bc054]') vs (dot(R((R(d - c) * (c - b)) - (R((R(c - b) * cross((c - b),(c + b))) - (('rotcross', ('sub', ('vec', 'c'), ('vec', 'b')), ('add', ('vec', 'c'), ('vec', 'b'))) * (c - b))) * (d - c))),((c + b) + d)) ^ ((((('lit', '[rip + 0x2b9f00]') ^ a) ^ b) ^ c) ^ d))
+0x140cc89de OUT = ((('lit', '[rip + 0x2bc054]') &~ (R((R(d - c) * (c - b)) - (R((R(c - b) * cross((c - b),(c + b))) - (('rotcross', ('sub', ('vec', 'c'), ('vec', 'b')), ('add', ('vec', 'c'), ('vec', 'b'))) * (c - b))) * (d - c))) ^ ((((('lit', '[rip + 0x2b9f00]') ^ a) ^ b) ^ c) ^ d))) | (('lit', '[rip + 0x2bc054]') & R((R(d - c) * (c - b)) - (R((R(c - b) * cross((c - b),(c + b))) - (('rotcross', ('sub', ('vec', 'c'), ('vec', 'b')), ('add', ('vec', 'c'), ('vec', 'b'))) * (c - b))) * (d - c)))))
+0x140cc89f3 TEST<= dot(((c + a) + d),cross((d - a),(c - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8a08 TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(d,c),cross((d - a),(c - a)))
+0x140cc8a21 TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(a,d),cross((d - a),(c - a)))
+0x140cc8a3d TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(c,a),cross((d - a),(c - a)))
+0x140cc8a7d [rdx + 0x30] = ((('lit', '[rip + 0x3a22cc]') / ((dot(cross(a,d),cross((d - a),(c - a))) + dot(cross(d,c),cross((d - a),(c - a)))) + dot(cross(c,a),cross((d - a),(c - a))))) * dot(cross(d,c),cross((d - a),(c - a))))
+0x140cc8a84 [rdx + 0xd0] = ((('lit', '[rip + 0x3a22cc]') / ((dot(cross(a,d),cross((d - a),(c - a))) + dot(cross(d,c),cross((d - a),(c - a)))) + dot(cross(c,a),cross((d - a),(c - a))))) * dot(cross(a,d),cross((d - a),(c - a))))
+0x140cc8a8b [rdx + 0x120] = ((('lit', '[rip + 0x3a22cc]') / ((dot(cross(a,d),cross((d - a),(c - a))) + dot(cross(d,c),cross((d - a),(c - a)))) + dot(cross(c,a),cross((d - a),(c - a))))) * dot(cross(c,a),cross((d - a),(c - a))))
+0x140cc8aa0 [rdx + 0x50] = d
+0x140cc8aab [rdx + 0x60] = rec[0x100]
+0x140cc8aaf [rdx + 0x70] = rec[0x110]
+0x140cc8aba [rdx + 0x80] = ((('lit', '[rip + 0x3a22cc]') / ((dot(cross(a,d),cross((d - a),(c - a))) + dot(cross(d,c),cross((d - a),(c - a)))) + dot(cross(c,a),cross((d - a),(c - a))))) * dot(cross(c,a),cross((d - a),(c - a))))
+0x140cc8ac1 [rdx + 0x90] = rec[0x130]
+0x140cc8af6 TEST<= dot(((d + a) + b),cross((b - a),(d - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8b0b TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(b,d),cross((b - a),(d - a)))
+0x140cc8b28 TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(a,b),cross((b - a),(d - a)))
+0x140cc8b3c TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(d,a),cross((b - a),(d - a)))
+0x140cc8b81 [rdx + 0x120] = ((('lit', '[rip + 0x3a21cd]') / ((dot(cross(a,b),cross((b - a),(d - a))) + dot(cross(b,d),cross((b - a),(d - a)))) + dot(cross(d,a),cross((b - a),(d - a))))) * dot(cross(a,b),cross((b - a),(d - a))))
+0x140cc8b8f [rdx + 0x30] = ((('lit', '[rip + 0x3a21cd]') / ((dot(cross(a,b),cross((b - a),(d - a))) + dot(cross(b,d),cross((b - a),(d - a)))) + dot(cross(d,a),cross((b - a),(d - a))))) * dot(cross(b,d),cross((b - a),(d - a))))
+0x140cc8b9d [rdx + 0xa0] = d
+0x140cc8bab [rdx + 0xb0] = rec[0x100]
+0x140cc8bb9 [rdx + 0xc0] = rec[0x110]
+0x140cc8bcb [rdx + 0xd0] = rec[0x120]
+0x140cc8bd2 [rdx + 0xe0] = rec[0x130]
+0x140cc8bd9 [rdx + 0x80] = ((('lit', '[rip + 0x3a21cd]') / ((dot(cross(a,b),cross((b - a),(d - a))) + dot(cross(b,d),cross((b - a),(d - a)))) + dot(cross(d,a),cross((b - a),(d - a))))) * dot(cross(d,a),cross((b - a),(d - a))))
+0x140cc8bf3 TEST<= dot(((b + a) + c),cross((c - a),(b - a))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8c08 TEST< ('lit', '[rip + 0x2bca41]') vs rec[0x120]
+0x140cc8c24 TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(a,c),cross((c - a),(b - a)))
+0x140cc8c40 TEST< ('lit', '[rip + 0x2bca41]') vs dot(cross(b,a),cross((c - a),(b - a)))
+0x140cc8c78 [rdx + 0x30] = ((('lit', '[rip + 0x3a20cd]') / ((dot(cross(a,c),cross((c - a),(b - a))) + rec[0x120]) + dot(cross(b,a),cross((c - a),(b - a))))) * rec[0x120])
+0x140cc8c8c [rdx + 0x80] = ((('lit', '[rip + 0x3a20cd]') / ((dot(cross(a,c),cross((c - a),(b - a))) + rec[0x120]) + dot(cross(b,a),cross((c - a),(b - a))))) * dot(cross(a,c),cross((c - a),(b - a))))
+0x140cc8c93 [rdx + 0xd0] = ((('lit', '[rip + 0x3a20cd]') / ((dot(cross(a,c),cross((c - a),(b - a))) + rec[0x120]) + dot(cross(b,a),cross((c - a),(b - a))))) * dot(cross(b,a),cross((c - a),(b - a))))
+0x140cc8ca1 TEST< ('lit', '[rip + 0x2bbd5f]') vs (((((('lit', '[rip + 0x2b9f00]') ^ a) ^ b) ^ c) ^ d) ^ dot(((b + a) + c),cross((c - a),(b - a))))
+0x140cc8cca TEST<= (((dot(((c + a) + d),cross((d - a),(c - a))) + dot(((c + b) + d),cross((c - b),(d - b)))) + dot(((d + a) + b),cross((b - a),(d - a)))) + dot(((b + a) + c),cross((c - a),(b - a)))) vs ('lit', '[rip + 0x2bca41]')
+0x140cc8cfd [rdx + 0x30] = ((('lit', '[rip + 0x3a203e]') / (((dot(((c + a) + d),cross((d - a),(c - a))) + dot(((c + b) + d),cross((c - b),(d - b)))) + dot(((d + a) + b),cross((b - a),(d - a)))) + dot(((b + a) + c),cross((c - a),(b - a))))) * dot(((c + b) + d),cross((c - b),(d - b))))
+0x140cc8d0a [rdx + 0x80] = ((('lit', '[rip + 0x3a203e]') / (((dot(((c + a) + d),cross((d - a),(c - a))) + dot(((c + b) + d),cross((c - b),(d - b)))) + dot(((d + a) + b),cross((b - a),(d - a)))) + dot(((b + a) + c),cross((c - a),(b - a))))) * dot(((c + a) + d),cross((d - a),(c - a))))
+0x140cc8d11 [rdx + 0xd0] = ((('lit', '[rip + 0x3a203e]') / (((dot(((c + a) + d),cross((d - a),(c - a))) + dot(((c + b) + d),cross((c - b),(d - b)))) + dot(((d + a) + b),cross((b - a),(d - a)))) + dot(((b + a) + c),cross((c - a),(b - a))))) * dot(((d + a) + b),cross((b - a),(d - a))))
+0x140cc8d18 [rdx + 0x120] = ((('lit', '[rip + 0x3a203e]') / (((dot(((c + a) + d),cross((d - a),(c - a))) + dot(((c + b) + d),cross((c - b),(d - b)))) + dot(((d + a) + b),cross((b - a),(d - a)))) + dot(((b + a) + c),cross((c - a),(b - a))))) * dot(((b + a) + c),cross((c - a),(b - a))))
+0x140cc8d26 OUT = ('lit', '[rip + 0x2bbcda]')

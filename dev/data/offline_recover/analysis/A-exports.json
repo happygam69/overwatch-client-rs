@@ -1,0 +1,744 @@
+{
+ "dir_rva": "0x3840330",
+ "size": "0x1088",
+ "Characteristics": "0x0",
+ "TimeDateStamp": "0xffffffff",
+ "MajorVersion": 0,
+ "MinorVersion": 0,
+ "NameRVA": "0x3840704",
+ "Name": "Overwatch.exe",
+ "Base": 1,
+ "NumberOfFunctions": 94,
+ "NumberOfNames": 76,
+ "AddressOfFunctions": "0x3840358",
+ "AddressOfNames": "0x38404d0",
+ "AddressOfNameOrdinals": "0x3840648",
+ "funcs": [],
+ "named": [
+  {
+   "name": "AmdPowerXpressRequestHighPerformance",
+   "ordinal": 9,
+   "name_rva": "0x384089b",
+   "ord_index": 8,
+   "target_rva": "0x3846314",
+   "target_va": "0x143846314"
+  },
+  {
+   "name": "D3D12SDKPath",
+   "ordinal": 10,
+   "name_rva": "0x38408c0",
+   "ord_index": 9,
+   "target_rva": "0x3ab61e8",
+   "target_va": "0x143ab61e8"
+  },
+  {
+   "name": "D3D12SDKVersion",
+   "ordinal": 11,
+   "name_rva": "0x38408cd",
+   "ord_index": 10,
+   "target_rva": "0x348f4f0",
+   "target_va": "0x14348f4f0"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_AllocateParameters",
+   "ordinal": 12,
+   "name_rva": "0x38408dd",
+   "ord_index": 11,
+   "target_rva": "0x283b530",
+   "target_va": "0x14283b530"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_CreateFeature",
+   "ordinal": 13,
+   "name_rva": "0x3840900",
+   "ord_index": 12,
+   "target_rva": "0x283b590",
+   "target_va": "0x14283b590"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_DestroyParameters",
+   "ordinal": 14,
+   "name_rva": "0x384091e",
+   "ord_index": 13,
+   "target_rva": "0x283b610",
+   "target_va": "0x14283b610"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_EvaluateFeature",
+   "ordinal": 15,
+   "name_rva": "0x3840940",
+   "ord_index": 14,
+   "target_rva": "0x283b670",
+   "target_va": "0x14283b670"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_EvaluateFeature_C",
+   "ordinal": 16,
+   "name_rva": "0x3840960",
+   "ord_index": 15,
+   "target_rva": "0x283b6e0",
+   "target_va": "0x14283b6e0"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_GetCapabilityParameters",
+   "ordinal": 17,
+   "name_rva": "0x3840982",
+   "ord_index": 16,
+   "target_rva": "0x283b720",
+   "target_va": "0x14283b720"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_GetFeatureRequirements",
+   "ordinal": 18,
+   "name_rva": "0x38409aa",
+   "ord_index": 17,
+   "target_rva": "0x283b780",
+   "target_va": "0x14283b780"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_GetParameters",
+   "ordinal": 19,
+   "name_rva": "0x38409d1",
+   "ord_index": 18,
+   "target_rva": "0x283b860",
+   "target_va": "0x14283b860"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_GetScratchBufferSize",
+   "ordinal": 20,
+   "name_rva": "0x38409ef",
+   "ord_index": 19,
+   "target_rva": "0x283b8b0",
+   "target_va": "0x14283b8b0"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_ReleaseFeature",
+   "ordinal": 21,
+   "name_rva": "0x3840a14",
+   "ord_index": 20,
+   "target_rva": "0x283ba30",
+   "target_va": "0x14283ba30"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_Shutdown",
+   "ordinal": 22,
+   "name_rva": "0x3840a33",
+   "ord_index": 21,
+   "target_rva": "0x283ba80",
+   "target_va": "0x14283ba80"
+  },
+  {
+   "name": "NVSDK_NGX_D3D11_Shutdown1",
+   "ordinal": 23,
+   "name_rva": "0x3840a4c",
+   "ord_index": 22,
+   "target_rva": "0x283ba90",
+   "target_va": "0x14283ba90"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_AllocateParameters",
+   "ordinal": 24,
+   "name_rva": "0x3840a66",
+   "ord_index": 23,
+   "target_rva": "0x283c070",
+   "target_va": "0x14283c070"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_CreateFeature",
+   "ordinal": 25,
+   "name_rva": "0x3840a89",
+   "ord_index": 24,
+   "target_rva": "0x283c0d0",
+   "target_va": "0x14283c0d0"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_DestroyParameters",
+   "ordinal": 26,
+   "name_rva": "0x3840aa7",
+   "ord_index": 25,
+   "target_rva": "0x283c150",
+   "target_va": "0x14283c150"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_EvaluateFeature",
+   "ordinal": 27,
+   "name_rva": "0x3840ac9",
+   "ord_index": 26,
+   "target_rva": "0x283c1b0",
+   "target_va": "0x14283c1b0"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_EvaluateFeature_C",
+   "ordinal": 28,
+   "name_rva": "0x3840ae9",
+   "ord_index": 27,
+   "target_rva": "0x283c220",
+   "target_va": "0x14283c220"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_GetCapabilityParameters",
+   "ordinal": 29,
+   "name_rva": "0x3840b0b",
+   "ord_index": 28,
+   "target_rva": "0x283c260",
+   "target_va": "0x14283c260"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_GetFeatureRequirements",
+   "ordinal": 30,
+   "name_rva": "0x3840b33",
+   "ord_index": 29,
+   "target_rva": "0x283c310",
+   "target_va": "0x14283c310"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_GetParameters",
+   "ordinal": 31,
+   "name_rva": "0x3840b5a",
+   "ord_index": 30,
+   "target_rva": "0x283c410",
+   "target_va": "0x14283c410"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_GetScratchBufferSize",
+   "ordinal": 32,
+   "name_rva": "0x3840b78",
+   "ord_index": 31,
+   "target_rva": "0x283c460",
+   "target_va": "0x14283c460"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_ReleaseFeature",
+   "ordinal": 33,
+   "name_rva": "0x3840b9d",
+   "ord_index": 32,
+   "target_rva": "0x283c5e0",
+   "target_va": "0x14283c5e0"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_Shutdown",
+   "ordinal": 34,
+   "name_rva": "0x3840bbc",
+   "ord_index": 33,
+   "target_rva": "0x283c630",
+   "target_va": "0x14283c630"
+  },
+  {
+   "name": "NVSDK_NGX_D3D12_Shutdown1",
+   "ordinal": 35,
+   "name_rva": "0x3840bd5",
+   "ord_index": 34,
+   "target_rva": "0x283c640",
+   "target_va": "0x14283c640"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_GetD",
+   "ordinal": 36,
+   "name_rva": "0x3840bef",
+   "ord_index": 35,
+   "target_rva": "0x283c7b0",
+   "target_va": "0x14283c7b0"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_GetD3d11Resource",
+   "ordinal": 37,
+   "name_rva": "0x3840c08",
+   "ord_index": 36,
+   "target_rva": "0x283c810",
+   "target_va": "0x14283c810"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_GetD3d12Resource",
+   "ordinal": 38,
+   "name_rva": "0x3840c2d",
+   "ord_index": 37,
+   "target_rva": "0x283c870",
+   "target_va": "0x14283c870"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_GetF",
+   "ordinal": 39,
+   "name_rva": "0x3840c52",
+   "ord_index": 38,
+   "target_rva": "0x283c8d0",
+   "target_va": "0x14283c8d0"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_GetI",
+   "ordinal": 40,
+   "name_rva": "0x3840c6b",
+   "ord_index": 39,
+   "target_rva": "0x283c930",
+   "target_va": "0x14283c930"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_GetUI",
+   "ordinal": 41,
+   "name_rva": "0x3840c84",
+   "ord_index": 40,
+   "target_rva": "0x283c990",
+   "target_va": "0x14283c990"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_GetULL",
+   "ordinal": 42,
+   "name_rva": "0x3840c9e",
+   "ord_index": 41,
+   "target_rva": "0x283c9f0",
+   "target_va": "0x14283c9f0"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_GetVoidPointer",
+   "ordinal": 43,
+   "name_rva": "0x3840cb9",
+   "ord_index": 42,
+   "target_rva": "0x283ca50",
+   "target_va": "0x14283ca50"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_SetD",
+   "ordinal": 44,
+   "name_rva": "0x3840cdc",
+   "ord_index": 43,
+   "target_rva": "0x283cab0",
+   "target_va": "0x14283cab0"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_SetD3d11Resource",
+   "ordinal": 45,
+   "name_rva": "0x3840cf5",
+   "ord_index": 44,
+   "target_rva": "0x283cb00",
+   "target_va": "0x14283cb00"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_SetD3d12Resource",
+   "ordinal": 46,
+   "name_rva": "0x3840d1a",
+   "ord_index": 45,
+   "target_rva": "0x283cb60",
+   "target_va": "0x14283cb60"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_SetF",
+   "ordinal": 47,
+   "name_rva": "0x3840d3f",
+   "ord_index": 46,
+   "target_rva": "0x283cbc0",
+   "target_va": "0x14283cbc0"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_SetI",
+   "ordinal": 48,
+   "name_rva": "0x3840d58",
+   "ord_index": 47,
+   "target_rva": "0x283cc10",
+   "target_va": "0x14283cc10"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_SetUI",
+   "ordinal": 49,
+   "name_rva": "0x3840d71",
+   "ord_index": 48,
+   "target_rva": "0x283cc70",
+   "target_va": "0x14283cc70"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_SetULL",
+   "ordinal": 50,
+   "name_rva": "0x3840d8b",
+   "ord_index": 49,
+   "target_rva": "0x283ccd0",
+   "target_va": "0x14283ccd0"
+  },
+  {
+   "name": "NVSDK_NGX_Parameter_SetVoidPointer",
+   "ordinal": 51,
+   "name_rva": "0x3840da6",
+   "ord_index": 50,
+   "target_rva": "0x283cd30",
+   "target_va": "0x14283cd30"
+  },
+  {
+   "name": "NVSDK_NGX_UpdateFeature",
+   "ordinal": 52,
+   "name_rva": "0x3840dc9",
+   "ord_index": 51,
+   "target_rva": "0x283ff80",
+   "target_va": "0x14283ff80"
+  },
+  {
+   "name": "NvOptimusEnablement",
+   "ordinal": 53,
+   "name_rva": "0x3840de1",
+   "ord_index": 52,
+   "target_rva": "0x3846310",
+   "target_va": "0x143846310"
+  },
+  {
+   "name": "agsCheckDriverVersion",
+   "ordinal": 54,
+   "name_rva": "0x3840df5",
+   "ord_index": 53,
+   "target_rva": "0x2c0d820",
+   "target_va": "0x142c0d820"
+  },
+  {
+   "name": "agsDeInitialize",
+   "ordinal": 55,
+   "name_rva": "0x3840e0b",
+   "ord_index": 54,
+   "target_rva": "0x2c093d0",
+   "target_va": "0x142c093d0"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_BeginUAVOverlap",
+   "ordinal": 56,
+   "name_rva": "0x3840e1b",
+   "ord_index": 55,
+   "target_rva": "0x2c09f70",
+   "target_va": "0x142c09f70"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_CreateDevice",
+   "ordinal": 57,
+   "name_rva": "0x3840e43",
+   "ord_index": 56,
+   "target_rva": "0x2c0a000",
+   "target_va": "0x142c0a000"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_DestroyDevice",
+   "ordinal": 58,
+   "name_rva": "0x3840e68",
+   "ord_index": 57,
+   "target_rva": "0x2c0a410",
+   "target_va": "0x142c0a410"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_EndUAVOverlap",
+   "ordinal": 59,
+   "name_rva": "0x3840e8e",
+   "ord_index": 58,
+   "target_rva": "0x2c0a500",
+   "target_va": "0x142c0a500"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_GetMaxClipRects",
+   "ordinal": 60,
+   "name_rva": "0x3840eb4",
+   "ord_index": 59,
+   "target_rva": "0x2c0a590",
+   "target_va": "0x142c0a590"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_IASetPrimitiveTopology",
+   "ordinal": 61,
+   "name_rva": "0x3840edc",
+   "ord_index": 60,
+   "target_rva": "0x2c0a5e0",
+   "target_va": "0x142c0a5e0"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_MultiDrawIndexedInstancedIndirect",
+   "ordinal": 62,
+   "name_rva": "0x3840f0b",
+   "ord_index": 61,
+   "target_rva": "0x2c0a640",
+   "target_va": "0x142c0a640"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_MultiDrawIndexedInstancedIndirectCountIndirect",
+   "ordinal": 63,
+   "name_rva": "0x3840f45",
+   "ord_index": 62,
+   "target_rva": "0x2c0a720",
+   "target_va": "0x142c0a720"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_MultiDrawInstancedIndirect",
+   "ordinal": 64,
+   "name_rva": "0x3840f8c",
+   "ord_index": 63,
+   "target_rva": "0x2c0a830",
+   "target_va": "0x142c0a830"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_MultiDrawInstancedIndirectCountIndirect",
+   "ordinal": 65,
+   "name_rva": "0x3840fbf",
+   "ord_index": 64,
+   "target_rva": "0x2c0a910",
+   "target_va": "0x142c0a910"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_NumPendingAsyncCompileJobs",
+   "ordinal": 66,
+   "name_rva": "0x3840fff",
+   "ord_index": 65,
+   "target_rva": "0x2c0aa20",
+   "target_va": "0x142c0aa20"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_SetClipRects",
+   "ordinal": 67,
+   "name_rva": "0x3841032",
+   "ord_index": 66,
+   "target_rva": "0x2c0aa70",
+   "target_va": "0x142c0aa70"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_SetDepthBounds",
+   "ordinal": 68,
+   "name_rva": "0x3841057",
+   "ord_index": 67,
+   "target_rva": "0x2c0ac00",
+   "target_va": "0x142c0ac00"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_SetDiskShaderCacheEnabled",
+   "ordinal": 69,
+   "name_rva": "0x384107e",
+   "ord_index": 68,
+   "target_rva": "0x2c0acb0",
+   "target_va": "0x142c0acb0"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_SetMaxAsyncCompileThreadCount",
+   "ordinal": 70,
+   "name_rva": "0x38410b0",
+   "ord_index": 69,
+   "target_rva": "0x2c0ad00",
+   "target_va": "0x142c0ad00"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_SetViewBroadcastMasks",
+   "ordinal": 71,
+   "name_rva": "0x38410e6",
+   "ord_index": 70,
+   "target_rva": "0x2c0ad40",
+   "target_va": "0x142c0ad40"
+  },
+  {
+   "name": "agsDriverExtensionsDX11_WriteBreadcrumb",
+   "ordinal": 72,
+   "name_rva": "0x3841114",
+   "ord_index": 71,
+   "target_rva": "0x2c0ad90",
+   "target_va": "0x142c0ad90"
+  },
+  {
+   "name": "agsDriverExtensionsDX12_CreateDevice",
+   "ordinal": 73,
+   "name_rva": "0x384113c",
+   "ord_index": 72,
+   "target_rva": "0x2c0b4b0",
+   "target_va": "0x142c0b4b0"
+  },
+  {
+   "name": "agsDriverExtensionsDX12_CreateFromDevice",
+   "ordinal": 74,
+   "name_rva": "0x3841161",
+   "ord_index": 73,
+   "target_rva": "0x2c0b6e0",
+   "target_va": "0x142c0b6e0"
+  },
+  {
+   "name": "agsDriverExtensionsDX12_Destroy",
+   "ordinal": 75,
+   "name_rva": "0x384118a",
+   "ord_index": 74,
+   "target_rva": "0x2c0b790",
+   "target_va": "0x142c0b790"
+  },
+  {
+   "name": "agsDriverExtensionsDX12_DestroyDevice",
+   "ordinal": 76,
+   "name_rva": "0x38411aa",
+   "ord_index": 75,
+   "target_rva": "0x2c0b7b0",
+   "target_va": "0x142c0b7b0"
+  },
+  {
+   "name": "agsDriverExtensionsDX12_PopMarker",
+   "ordinal": 77,
+   "name_rva": "0x38411d0",
+   "ord_index": 76,
+   "target_rva": "0x2c0b880",
+   "target_va": "0x142c0b880"
+  },
+  {
+   "name": "agsDriverExtensionsDX12_PushMarker",
+   "ordinal": 78,
+   "name_rva": "0x38411f2",
+   "ord_index": 77,
+   "target_rva": "0x2c0b8d0",
+   "target_va": "0x142c0b8d0"
+  },
+  {
+   "name": "agsDriverExtensionsDX12_SetMarker",
+   "ordinal": 79,
+   "name_rva": "0x3841215",
+   "ord_index": 78,
+   "target_rva": "0x2c0b930",
+   "target_va": "0x142c0b930"
+  },
+  {
+   "name": "agsGetGPUInfo",
+   "ordinal": 80,
+   "name_rva": "0x3841237",
+   "ord_index": 79,
+   "target_rva": "0x2c09520",
+   "target_va": "0x142c09520"
+  },
+  {
+   "name": "agsGetVersionNumber",
+   "ordinal": 81,
+   "name_rva": "0x3841245",
+   "ord_index": 80,
+   "target_rva": "0x2c09560",
+   "target_va": "0x142c09560"
+  },
+  {
+   "name": "agsInitialize",
+   "ordinal": 82,
+   "name_rva": "0x3841259",
+   "ord_index": 81,
+   "target_rva": "0x2c09570",
+   "target_va": "0x142c09570"
+  },
+  {
+   "name": "agsSetDisplayMode",
+   "ordinal": 83,
+   "name_rva": "0x3841267",
+   "ord_index": 82,
+   "target_rva": "0x2c0df90",
+   "target_va": "0x142c0df90"
+  },
+  {
+   "name": "g_pAKPluginList",
+   "ordinal": 91,
+   "name_rva": "0x3841333",
+   "ord_index": 90,
+   "target_rva": "0x4293a38",
+   "target_va": "0x144293a38"
+  }
+ ],
+ "forwarders": [],
+ "functions_raw": [
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x3846314",
+  "0x3ab61e8",
+  "0x348f4f0",
+  "0x283b530",
+  "0x283b590",
+  "0x283b610",
+  "0x283b670",
+  "0x283b6e0",
+  "0x283b720",
+  "0x283b780",
+  "0x283b860",
+  "0x283b8b0",
+  "0x283ba30",
+  "0x283ba80",
+  "0x283ba90",
+  "0x283c070",
+  "0x283c0d0",
+  "0x283c150",
+  "0x283c1b0",
+  "0x283c220",
+  "0x283c260",
+  "0x283c310",
+  "0x283c410",
+  "0x283c460",
+  "0x283c5e0",
+  "0x283c630",
+  "0x283c640",
+  "0x283c7b0",
+  "0x283c810",
+  "0x283c870",
+  "0x283c8d0",
+  "0x283c930",
+  "0x283c990",
+  "0x283c9f0",
+  "0x283ca50",
+  "0x283cab0",
+  "0x283cb00",
+  "0x283cb60",
+  "0x283cbc0",
+  "0x283cc10",
+  "0x283cc70",
+  "0x283ccd0",
+  "0x283cd30",
+  "0x283ff80",
+  "0x3846310",
+  "0x2c0d820",
+  "0x2c093d0",
+  "0x2c09f70",
+  "0x2c0a000",
+  "0x2c0a410",
+  "0x2c0a500",
+  "0x2c0a590",
+  "0x2c0a5e0",
+  "0x2c0a640",
+  "0x2c0a720",
+  "0x2c0a830",
+  "0x2c0a910",
+  "0x2c0aa20",
+  "0x2c0aa70",
+  "0x2c0ac00",
+  "0x2c0acb0",
+  "0x2c0ad00",
+  "0x2c0ad40",
+  "0x2c0ad90",
+  "0x2c0b4b0",
+  "0x2c0b6e0",
+  "0x2c0b790",
+  "0x2c0b7b0",
+  "0x2c0b880",
+  "0x2c0b8d0",
+  "0x2c0b930",
+  "0x2c09520",
+  "0x2c09560",
+  "0x2c09570",
+  "0x2c0df90",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x0",
+  "0x4293a38",
+  "0x0",
+  "0x0",
+  "0x0"
+ ],
+ "unnamed_slots": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  84,
+  85,
+  86,
+  87,
+  88,
+  89,
+  90,
+  92,
+  93,
+  94
+ ]
+}

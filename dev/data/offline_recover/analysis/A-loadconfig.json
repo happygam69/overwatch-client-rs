@@ -1,0 +1,329 @@
+{
+ "dir_rva": "0x3614c50",
+ "dir_size": "0x140",
+ "fields": [
+  {
+   "name": "Size",
+   "offset": "0x0",
+   "value": "0x140",
+   "rva": null
+  },
+  {
+   "name": "TimeDateStamp",
+   "offset": "0x4",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "MajorVersion",
+   "offset": "0x8",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "MinorVersion",
+   "offset": "0xa",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GlobalFlagsClear",
+   "offset": "0xc",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GlobalFlagsSet",
+   "offset": "0x10",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "CriticalSectionDefaultTimeout",
+   "offset": "0x14",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "DeCommitFreeBlockThreshold",
+   "offset": "0x18",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "DeCommitTotalFreeThreshold",
+   "offset": "0x20",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "LockPrefixTable",
+   "offset": "0x28",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "MaximumAllocationSize",
+   "offset": "0x30",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "VirtualMemoryThreshold",
+   "offset": "0x38",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "ProcessAffinityMask",
+   "offset": "0x40",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "ProcessHeapFlags",
+   "offset": "0x48",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "CSDVersion",
+   "offset": "0x4c",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "DependentLoadFlags",
+   "offset": "0x4e",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "EditList",
+   "offset": "0x50",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "SecurityCookie",
+   "offset": "0x58",
+   "value": "0x143ac5f40",
+   "rva": "0x3ac5f40"
+  },
+  {
+   "name": "SEHandlerTable",
+   "offset": "0x60",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "SEHandlerCount",
+   "offset": "0x68",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardCFCheckFunctionPointer",
+   "offset": "0x70",
+   "value": "0x142f2e548",
+   "rva": "0x2f2e548"
+  },
+  {
+   "name": "GuardCFDispatchFunctionPointer",
+   "offset": "0x78",
+   "value": "0x142f2e558",
+   "rva": "0x2f2e558"
+  },
+  {
+   "name": "GuardCFFunctionTable",
+   "offset": "0x80",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardCFFunctionCount",
+   "offset": "0x88",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardFlags",
+   "offset": "0x90",
+   "value": "0x100",
+   "rva": null
+  },
+  {
+   "name": "CodeIntegrity.Flags",
+   "offset": "0x94",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "CodeIntegrity.Catalog",
+   "offset": "0x96",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "CodeIntegrity.CatalogOffset",
+   "offset": "0x98",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "CodeIntegrity.Reserved",
+   "offset": "0x9c",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardAddressTakenIatEntryTable",
+   "offset": "0xa0",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardAddressTakenIatEntryCount",
+   "offset": "0xa8",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardLongJumpTargetTable",
+   "offset": "0xb0",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardLongJumpTargetCount",
+   "offset": "0xb8",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "DynamicValueRelocTable",
+   "offset": "0xc0",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "CHPEMetadataPointer",
+   "offset": "0xc8",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardRFFailureRoutine",
+   "offset": "0xd0",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardRFVerifyStackPointerFunctionPointer",
+   "offset": "0xd8",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "HotPatchTableOffset",
+   "offset": "0xe0",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "Reserved3",
+   "offset": "0xe4",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "EnclaveConfigurationPointer",
+   "offset": "0xe8",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "VolatileMetadataPointer",
+   "offset": "0xf0",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardEHContinuationTable",
+   "offset": "0xf8",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardEHContinuationCount",
+   "offset": "0x100",
+   "value": "0x14361bd04",
+   "rva": "0x361bd04"
+  },
+  {
+   "name": "GuardXFGCheckFunctionPointer",
+   "offset": "0x108",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardXFGDispatchFunctionPointer",
+   "offset": "0x110",
+   "value": "0x0",
+   "rva": null
+  },
+  {
+   "name": "GuardXFGTableDispatchFunctionPointer",
+   "offset": "0x118",
+   "value": "0x142f2e550",
+   "rva": "0x2f2e550"
+  },
+  {
+   "name": "CastGuardOsDeterminedFailureMode",
+   "offset": "0x120",
+   "value": "0x142f2e560",
+   "rva": "0x2f2e560"
+  },
+  {
+   "name": "GuardMemcpyFunctionPointer",
+   "offset": "0x128",
+   "value": "0x142f2e568",
+   "rva": "0x2f2e568"
+  },
+  {
+   "name": "tail0x130",
+   "offset": "0x130",
+   "value": "0x142f2e570",
+   "rva": "0x2f2e570"
+  },
+  {
+   "name": "tail0x138",
+   "offset": "0x138",
+   "value": "0x142f2e578",
+   "rva": "0x2f2e578"
+  }
+ ],
+ "guard_flags": {
+  "value": "0x100",
+  "set": [
+   "CF_INSTRUMENTED"
+  ],
+  "clear": [
+   "CFW_INSTRUMENTED",
+   "CF_FUNCTION_TABLE_PRESENT",
+   "SECURITY_COOKIE_UNUSED",
+   "PROTECT_DELAYLOAD_IAT",
+   "DELAYLOAD_IAT_IN_ITS_OWN_SECTION",
+   "CF_EXPORT_SUPPRESSION_INFO_PRESENT",
+   "CF_ENABLE_EXPORT_SUPPRESSION",
+   "CF_LONGJUMP_TABLE_PRESENT",
+   "RF_INSTRUMENTED",
+   "RF_ENABLE",
+   "RF_STRICT",
+   "RETPOLINE_PRESENT",
+   "EH_CONTINUATION_TABLE_PRESENT",
+   "XFG_ENABLED"
+  ]
+ },
+ "notes": {}
+}

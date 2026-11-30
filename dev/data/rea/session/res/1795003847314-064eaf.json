@@ -1,0 +1,12 @@
+{
+ "ok": false,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "Input validation error: Invalid arguments for tool binary_overview: Unrecognized key: \"detail\""
+   }
+  ],
+  "isError": true
+ }
+}

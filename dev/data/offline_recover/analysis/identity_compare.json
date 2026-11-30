@@ -1,0 +1,46 @@
+{
+ "per_section": {
+  ".text": {
+   "va": "0x1000",
+   "vs": 49460179,
+   "diff_bytes": 0
+  },
+  ".rdata": {
+   "va": "0x2f2d000",
+   "vs": 9539416,
+   "diff_bytes": 0
+  },
+  ".data": {
+   "va": "0x3846000",
+   "vs": 13386684,
+   "diff_bytes": 0
+  },
+  ".pdata": {
+   "va": "0x450b000",
+   "vs": 2414952,
+   "diff_bytes": 0
+  },
+  "_RDATA": {
+   "va": "0x4759000",
+   "vs": 131808,
+   "diff_bytes": 0
+  },
+  ".rodata": {
+   "va": "0x477a000",
+   "vs": 4704,
+   "diff_bytes": 0
+  },
+  ".rsrc": {
+   "va": "0x477c000",
+   "vs": 53424,
+   "diff_bytes": 0
+  },
+  ".reloc": {
+   "va": "0x478a000",
+   "vs": 709004,
+   "diff_bytes": 0
+  }
+ },
+ "total_diff_bytes": 0,
+ "diff_regions": []
+}

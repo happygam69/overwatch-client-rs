@@ -1,0 +1,8 @@
+Error reading SMIME Content Info
+B0540000:error:068000A8:asn1 encoding routines:asn1_check_tlen:wrong tag:../openssl-3.2.3/crypto/asn1/tasn_dec.c:1186:
+B0540000:error:0688010A:asn1 encoding routines:asn1_d2i_ex_primitive:nested asn1 error:../openssl-3.2.3/crypto/asn1/tasn_dec.c:752:
+B0540000:error:0688010A:asn1 encoding routines:asn1_template_noexp_d2i:nested asn1 error:../openssl-3.2.3/crypto/asn1/tasn_dec.c:685:
+B0540000:error:0688010A:asn1 encoding routines:asn1_template_ex_d2i:nested asn1 error:../openssl-3.2.3/crypto/asn1/tasn_dec.c:537:Field=eContent, Type=CMS_EncapsulatedContentInfo
+B0540000:error:0688010A:asn1 encoding routines:asn1_template_noexp_d2i:nested asn1 error:../openssl-3.2.3/crypto/asn1/tasn_dec.c:685:Field=encapContentInfo, Type=CMS_SignedData
+B0540000:error:0688010A:asn1 encoding routines:asn1_template_noexp_d2i:nested asn1 error:../openssl-3.2.3/crypto/asn1/tasn_dec.c:685:
+B0540000:error:0688010A:asn1 encoding routines:asn1_template_ex_d2i:nested asn1 error:../openssl-3.2.3/crypto/asn1/tasn_dec.c:537:Field=d.signedData, Type=CMS_ContentInfo

@@ -1,0 +1,97 @@
+rip_refs=96 engine_global_refs=29
+  0001405547dd  mov      rax, qword ptr [rip + 0x362ac2c]
+  0001405547ee  mov      rcx, qword ptr [rip + 0x362ac1b]
+  000140554b22  mov      rax, qword ptr [rip + 0x362a8e7]
+  000140554b33  mov      rcx, qword ptr [rip + 0x362a8d6]
+  000140554d8d  mov      rdx, qword ptr [rip + 0x362a67c]
+  000140554f90  mov      rcx, qword ptr [rip + 0x362a479]
+  0001405553c3  mov      rcx, qword ptr [rip + 0x362a046]
+  0001405553f7  mov      rcx, qword ptr [rip + 0x362a012]
+  0001405556e8  mov      rax, qword ptr [rip + 0x3629d21]
+  000140555709  mov      rax, qword ptr [rip + 0x3629d00]
+  00014055572a  mov      rax, qword ptr [rip + 0x3629cdf]
+  00014055574b  mov      rax, qword ptr [rip + 0x3629cbe]
+  00014055576c  mov      rax, qword ptr [rip + 0x3629c9d]
+  00014055578d  mov      rax, qword ptr [rip + 0x3629c7c]
+  0001405557ae  mov      rax, qword ptr [rip + 0x3629c5b]
+  0001405557cf  mov      rax, qword ptr [rip + 0x3629c3a]
+  0001405557f0  mov      rax, qword ptr [rip + 0x3629c19]
+  000140555811  mov      rax, qword ptr [rip + 0x3629bf8]
+  000140555832  mov      rax, qword ptr [rip + 0x3629bd7]
+  000140555853  mov      rax, qword ptr [rip + 0x3629bb6]
+  000140555874  mov      rax, qword ptr [rip + 0x3629b95]
+  000140555895  mov      rax, qword ptr [rip + 0x3629b74]
+  0001405558b6  mov      rax, qword ptr [rip + 0x3629b53]
+  0001405558d7  mov      rax, qword ptr [rip + 0x3629b32]
+  0001405558f8  mov      rax, qword ptr [rip + 0x3629b11]
+  000140555919  mov      rax, qword ptr [rip + 0x3629af0]
+  00014055593a  mov      rax, qword ptr [rip + 0x3629acf]
+  00014055595b  mov      rax, qword ptr [rip + 0x3629aae]
+  000140555985  mov      rax, qword ptr [rip + 0x3629a84]
+--- distinct rip targets ---
+  0x142f7df88 x1
+  0x142f7e000 x1
+  0x142f7e0f0 x1
+  0x142f7e168 x2
+  0x142f7e178 x1
+  0x142f7e1f0 x1
+  0x142f7e210 x1
+  0x142f7e288 x1
+  0x142f7e300 x1
+  0x142f7e378 x1
+  0x142f7e388 x1
+  0x142f7e400 x1
+  0x142f7e620 x1
+  0x142f7e638 x1
+  0x142f7e6c8 x1
+  0x142f7e6f8 x1
+  0x142f7e728 x1
+  0x142f7e740 x1
+  0x142f7e758 x1
+  0x142f7ea90 x1
+  0x142f7eb08 x1
+  0x142f7eb80 x1
+  0x142f7eb90 x1
+  0x142f7ec08 x1
+  0x142f7ec18 x1
+  0x142f7ec90 x1
+  0x142f7eca0 x1
+  0x142f7ed18 x1
+  0x142f7ee30 x1
+  0x142f7ef88 x1
+  0x142f7f000 x1
+  0x142f7f1d0 x1
+  0x142f7f298 x1
+  0x142f7f320 x1
+  0x142f7f398 x1
+  0x142f7f410 x1
+  0x142f7f488 x1
+  0x142f7f498 x1
+  0x142f7f510 x1
+  0x142f7f5c8 x1
+  0x142f7f640 x1
+  0x142f7f6b8 x1
+  0x142f7f730 x1
+  0x142f7f7a8 x1
+  0x142f7f820 x1
+  0x142f7f898 x1
+  0x142f7f9a8 x1
+  0x142f7fa20 x1
+  0x142f7fa98 x1
+  0x142f7fc18 x1
+  0x142f7fc90 x1
+  0x142f7fd08 x1
+  0x142f7ff20 x1
+  0x142f7ff98 x1
+  0x142f80010 x1
+  0x142f80088 x1
+  0x142f80b38 x1
+  0x142f80bb0 x1
+  0x142f80c28 x1
+  0x142f80ca0 x1
+  0x142f80d90 x1
+  0x143b79598 x1
+  0x143b796a8 x2
+  0x143b7a160 x1
+  0x143b7a300 x1
+  0x143b7f410 x29
