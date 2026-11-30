@@ -1,0 +1,18 @@
+{
+ "pages": 12076,
+ "coverage": 1.0,
+ "ambiguous": 1,
+ "ambiguous_rate": 8.3e-05,
+ "pages_without_pdata_functions": 1016,
+ "missing_pages": 0,
+ "elapsed_s": 787.59,
+ "per_page_s": 0.0652,
+ "relocations": 347879,
+ "relocations_applied": 0,
+ "chosen_base": "0x140000000",
+ "image_size": 75726848,
+ "text_bytes": 49460179,
+ "ambiguous_pages": [
+  5505024
+ ]
+}

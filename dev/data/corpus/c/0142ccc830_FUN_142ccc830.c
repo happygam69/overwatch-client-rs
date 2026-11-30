@@ -1,0 +1,176 @@
+
+void FUN_142ccc830(float *param_1,float *param_2,float param_3,float *param_4)
+
+{
+  undefined8 uVar1;
+  undefined8 uVar2;
+  undefined8 uVar3;
+  undefined8 uVar4;
+  undefined8 uVar5;
+  undefined8 uVar6;
+  undefined8 uVar7;
+  int iVar8;
+  undefined8 *puVar9;
+  undefined1 auVar10 [16];
+  float fVar11;
+  float fVar12;
+  float fVar13;
+  float fVar14;
+  float fVar15;
+  float fVar16;
+  float fVar17;
+  float fVar18;
+  float fVar19;
+  float fVar20;
+  float fVar21;
+  float fVar22;
+  float fVar23;
+  float fVar24;
+  float fVar25;
+  float fVar26;
+  float fVar27;
+  float fVar28;
+  float fVar29;
+  float fVar30;
+  float fVar31;
+  float fVar32;
+  float fVar33;
+  float local_e8;
+  float fStack_e4;
+  float fStack_e0;
+  float fStack_dc;
+  undefined8 local_d8;
+  float fStack_d0;
+  undefined4 uStack_cc;
+  float local_c8 [48];
+  
+  fVar28 = param_1[4] - *param_1;
+  fVar29 = param_1[5] - param_1[1];
+  fVar30 = param_1[6] - param_1[2];
+  local_c8[1] = 0.0;
+  local_c8[2] = 0.0;
+  local_c8[3] = 0.0;
+  local_d8 = 0;
+  uStack_cc = 0;
+  fVar11 = param_1[8];
+  fVar18 = fVar11 * fVar11;
+  fVar24 = SQRT(fVar28 * fVar28 + fVar29 * fVar29 + fVar30 * fVar30);
+  fVar22 = fVar24 * param_3 * fVar18 * 3.1415927;
+  fVar12 = fVar18 * fVar11 * param_3 * 2.0943952;
+  fVar33 = fVar12 + fVar12 + fVar22;
+  param_2[0x14] = fVar33;
+  fVar11 = fVar24 * 0.5 + param_1[8] * 0.375;
+  local_e8 = (*param_1 + param_1[4]) * 0.5;
+  fStack_e4 = (param_1[1] + param_1[5]) * 0.5;
+  fVar31 = (param_1[2] + param_1[6]) * 0.5;
+  fVar32 = (param_1[3] + param_1[7]) * 0.5;
+  param_2[0x10] = local_e8;
+  param_2[0x11] = fStack_e4;
+  param_2[0x12] = fVar31;
+  param_2[0x13] = fVar32;
+  fStack_d0 = (fVar11 + fVar11) * fVar11 * fVar12 + fVar18 * fVar12 * 0.51875 +
+              (fVar24 * fVar24 * 0.083333336 + fVar18 * 0.25) * fVar22;
+  fVar23 = fVar22 * 0.5 * fVar18 + fVar18 * fVar12 * 0.8;
+  fVar24 = 1.0 / fVar24;
+  fVar11 = (fVar24 * fVar28 + 0.0) * 0.5;
+  fVar12 = (fVar24 * fVar29 + 1.0) * 0.5;
+  fVar24 = (fVar24 * fVar30 + 0.0) * 0.5;
+  fVar22 = fVar12 * 0.0 - fVar11 * 1.0;
+  fVar30 = fVar24 * 1.0 - fVar12 * 0.0;
+  fVar16 = fVar11 * 0.0 - fVar24 * 0.0;
+  fVar29 = fVar11 * 0.0 + fVar12 * 1.0 + fVar24 * 0.0;
+  fVar24 = fVar16 * fVar16 + fVar30 * fVar30;
+  fVar12 = fVar30 * fVar30 + fVar16 * fVar16;
+  fVar18 = fVar29 * fVar29 + fVar22 * fVar22;
+  fVar28 = fVar22 * fVar22 + fVar29 * fVar29;
+  fVar11 = fVar18 + fVar24;
+  auVar10._4_4_ = -(uint)(5.684342e-12 < fVar28 + fVar12);
+  auVar10._0_4_ = -(uint)(5.684342e-12 < fVar11);
+  auVar10._8_4_ = -(uint)(5.684342e-12 < fVar24 + fVar18);
+  auVar10._12_4_ = -(uint)(5.684342e-12 < fVar12 + fVar28);
+  iVar8 = movmskps((int)&stack0x00000000,auVar10);
+  if (iVar8 != 0xf) {
+    iVar8 = movmskps(iVar8,ZEXT816(0));
+    if (iVar8 == 0xf) {
+      fVar22 = -0.0;
+      fVar30 = 1.0;
+    }
+    else {
+      fVar30 = 0.0;
+      fVar22 = -1.0;
+    }
+    fVar30 = fVar30 + -0.0;
+    fVar16 = 0.0;
+    fVar22 = fVar22 + 0.0;
+    fVar29 = 0.0;
+    fVar11 = fVar22 * fVar22 + 0.0 + fVar30 * fVar30 + 0.0;
+  }
+  fVar11 = 1.0 / SQRT(fVar11);
+  fVar30 = fVar30 * fVar11;
+  fVar16 = fVar16 * fVar11;
+  fVar22 = fVar22 * fVar11;
+  fVar29 = fVar29 * fVar11;
+  fVar24 = fVar16 + fVar16;
+  fVar12 = fVar22 + fVar22;
+  fVar11 = (fVar30 + fVar30) * fVar30;
+  fVar13 = (1.0 - fVar24 * fVar16) - fVar12 * fVar22;
+  fVar14 = (1.0 - fVar11) - fVar12 * fVar22;
+  fVar15 = (1.0 - fVar11) - fVar24 * fVar16;
+  fVar18 = fVar29 * (fVar30 + fVar30);
+  fVar25 = fVar29 * fVar24 + fVar30 * fVar12;
+  fVar26 = fVar29 * fVar12 + fVar30 * fVar24;
+  fVar27 = fVar18 + fVar16 * fVar12;
+  fVar11 = fVar30 * fVar12 - fVar29 * fVar24;
+  fVar24 = fVar30 * fVar24 - fVar29 * fVar12;
+  fVar18 = fVar16 * fVar12 - fVar18;
+  fVar30 = fVar25 * 0.0 + fVar24 * 0.0 + fVar13 * fStack_d0;
+  fVar16 = fVar25 * 0.0 + fVar24 * fVar23 + fVar13 * 0.0;
+  fVar17 = fVar25 * fStack_d0 + fVar24 * 0.0 + fVar13 * 0.0;
+  fVar19 = fVar18 * 0.0 + fVar14 * 0.0 + fVar26 * fStack_d0;
+  fVar20 = fVar18 * 0.0 + fVar14 * fVar23 + fVar26 * 0.0;
+  fVar21 = fVar18 * fStack_d0 + fVar14 * 0.0 + fVar26 * 0.0;
+  fVar22 = fVar17 * fVar18 + fVar16 * fVar14 + fVar30 * fVar26;
+  fVar28 = fVar17 * fVar15 + fVar16 * fVar27 + fVar30 * fVar11;
+  fVar29 = fVar17 * 0.0 + fVar16 * 0.0 + fVar30 * 0.0;
+  fVar12 = fVar21 * fVar15 + fVar20 * fVar27 + fVar19 * fVar11;
+  *param_2 = fVar17 * fVar25 + fVar16 * fVar24 + fVar30 * fVar13;
+  param_2[1] = fVar22;
+  param_2[2] = fVar28;
+  param_2[3] = fVar29;
+  param_2[4] = fVar22;
+  param_2[5] = fVar21 * fVar18 + fVar20 * fVar14 + fVar19 * fVar26;
+  param_2[6] = fVar12;
+  param_2[7] = fVar29;
+  param_2[8] = fVar28;
+  param_2[9] = fVar12;
+  param_2[10] = (fVar15 * fStack_d0 + fVar27 * 0.0 + fVar11 * 0.0) * fVar15 +
+                (fVar15 * 0.0 + fVar27 * fVar23 + fVar11 * 0.0) * fVar27 +
+                (fVar15 * 0.0 + fVar27 * 0.0 + fVar11 * fStack_d0) * fVar11;
+  param_2[0xb] = fVar29;
+  param_2[0xc] = 0.0;
+  param_2[0xd] = 0.0;
+  param_2[0xe] = 0.0;
+  param_2[0xf] = 0.0;
+  local_e8 = local_e8 - *param_4;
+  fStack_e4 = fStack_e4 - param_4[1];
+  _fStack_e0 = CONCAT44(fVar32 - param_4[3],fVar31 - param_4[2]);
+  local_c8[0] = fStack_d0;
+  puVar9 = (undefined8 *)FUN_142ccf1a0(local_c8,0,&local_e8,fVar33);
+  uVar1 = puVar9[1];
+  uVar2 = puVar9[2];
+  uVar3 = puVar9[3];
+  uVar4 = puVar9[4];
+  uVar5 = puVar9[5];
+  uVar6 = puVar9[6];
+  uVar7 = puVar9[7];
+  *(undefined8 *)param_2 = *puVar9;
+  *(undefined8 *)(param_2 + 2) = uVar1;
+  *(undefined8 *)(param_2 + 4) = uVar2;
+  *(undefined8 *)(param_2 + 6) = uVar3;
+  *(undefined8 *)(param_2 + 8) = uVar4;
+  *(undefined8 *)(param_2 + 10) = uVar5;
+  *(undefined8 *)(param_2 + 0xc) = uVar6;
+  *(undefined8 *)(param_2 + 0xe) = uVar7;
+  return;
+}
+

@@ -1,0 +1,107 @@
+{
+ "tls": {
+  "dir_rva": "0x3619600",
+  "dir_size": "0x28",
+  "StartAddressOfRawData": "0x143647f10",
+  "Start_raw_is_rva": "0x3647f10",
+  "EndAddressOfRawData": "0x143648100",
+  "End_raw_is_rva": "0x3648100",
+  "AddressOfIndex": "0x144229528",
+  "Index_rva": "0x4229528",
+  "AddressOfCallBacks": "0x142f7a948",
+  "CallBacks_rva": "0x2f7a948",
+  "SizeOfZeroFill": 0,
+  "Characteristics": "0x500000",
+  "Alignment": 5242880,
+  "Reserved": 5242880,
+  "cbs": [
+   {
+    "idx": 0,
+    "slot": "0x2f7a948",
+    "slot_va": "0x142f7a948",
+    "callback_va": "0x14053a420",
+    "callback_rva": "0x53a420"
+   },
+   {
+    "idx": 1,
+    "slot": "0x2f7a950",
+    "slot_va": "0x142f7a950",
+    "callback_va": "0x14053a420",
+    "callback_rva": "0x53a420"
+   },
+   {
+    "idx": 2,
+    "slot": "0x2f7a958",
+    "slot_va": "0x142f7a958",
+    "callback_va": "0x14053a420",
+    "callback_rva": "0x53a420"
+   },
+   {
+    "idx": 3,
+    "slot": "0x2f7a960",
+    "value": 0,
+    "note": "terminator"
+   }
+  ],
+  "raw_rva": "0x3647f10",
+  "raw_len": 496,
+  "raw_hex": "0000000000000000000000000000000000000000000000000000000000000000c0ec464301000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "debug": {
+  "dir_rva": "0x361942c",
+  "dir_size": "0x54",
+  "entries": [
+   {
+    "index": 0,
+    "entry_rva": "0x361942c",
+    "Characteristics": "0x0",
+    "TimeDateStamp": "0x6ac6f464",
+    "MajorVersion": 0,
+    "MinorVersion": 0,
+    "Type": 2,
+    "TypeName": "CODEVIEW",
+    "SizeOfData": "0x51",
+    "AddressOfRawData": "0x36478b8",
+    "PointerToRawData": "0x36460b8",
+    "codeview": {
+     "sig": "RSDS",
+     "guid_raw": "ca773d5ea7755043a44635d1c22f27fc",
+     "guid": "5E3D77CA-75A7-4350-A446-35D1C22F27FC",
+     "age": 1,
+     "pdb_path": "D:\\Madness\\production\\Worker\\2_25_0_1\\_Bin\\Overwatch.pdb",
+     "entry_len": 81
+    }
+   },
+   {
+    "index": 1,
+    "entry_rva": "0x3619448",
+    "Characteristics": "0x0",
+    "TimeDateStamp": "0x6ac6f464",
+    "MajorVersion": 0,
+    "MinorVersion": 0,
+    "Type": 12,
+    "TypeName": "VC_FEATURE",
+    "SizeOfData": "0x14",
+    "AddressOfRawData": "0x364790c",
+    "PointerToRawData": "0x364610c"
+   },
+   {
+    "index": 2,
+    "entry_rva": "0x3619464",
+    "Characteristics": "0x0",
+    "TimeDateStamp": "0x6ac6f464",
+    "MajorVersion": 0,
+    "MinorVersion": 0,
+    "Type": 13,
+    "TypeName": "POGO",
+    "SizeOfData": "0x598",
+    "AddressOfRawData": "0x3647920",
+    "PointerToRawData": "0x3646120",
+    "pogo": {
+     "signature": "0x0",
+     "note": "0x0"
+    }
+   }
+  ]
+ }
+}

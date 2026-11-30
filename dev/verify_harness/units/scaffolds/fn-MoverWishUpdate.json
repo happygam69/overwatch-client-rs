@@ -1,0 +1,34 @@
+{
+  "id": "fn/MoverWishUpdate",
+  "title": "SCAFFOLD: MoverWishUpdate at 0x140ca5940 (326 bytes)",
+  "address": {
+    "v2b": "0x7ff7c59c5940"
+  },
+  "image": "E:\\overwatch-client-rs\\dev\\data\\offline_recover\\module_offline.bin",
+  "c_file": "dev/decompiles/MoverWishUpdate_0x140ca5940.c",
+  "entry": "mover_wish_update",
+  "candidateLoader": "cargo",
+  "scaffold": true,
+  "args": [
+    {
+      "name": "this",
+      "kind": "ptr",
+      "ptr_len": 326
+    }
+  ],
+  "returns": "void",
+  "options": {
+    "iterations": 200,
+    "coverageThreshold": 85,
+    "mutationCount": 12,
+    "mutationKillRate": 0.8,
+    "seed": 4241
+  },
+  "notes": [
+    "SCAFFOLD - not a verification claim. Fill in the real args, returns, argFactory and",
+    "entry, then remove the scaffold flag and run the harness.",
+    ".pdata extent: RVA 0xca5940..0xca5a87 (327 bytes), run_info 0x3686c48; decompiler body 326 bytes",
+    "decompile: dev/decompiles/MoverWishUpdate_0x140ca5940.c (signature: undefined MoverWishUpdate(void))",
+    "Evidence class: read code from Overwatch.exe (current build, preferred base 0x140000000)."
+  ]
+}

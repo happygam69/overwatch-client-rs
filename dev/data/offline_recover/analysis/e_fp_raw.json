@@ -1,0 +1,935 @@
+{
+ "PhysX": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "NvCloth": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "APEX": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Wwise": {
+  "ascii": 142,
+  "ascii_first": [
+   "0x3510a6f",
+   "0x3510b2f",
+   "0x3510bff",
+   "0x3510daf",
+   "0x351105e",
+   "0x351106c"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "FMOD": {
+  "ascii": 4,
+  "ascii_first": [
+   "0x34a7c50",
+   "0x34a8310",
+   "0x34af2a8",
+   "0x38e8b1e"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Bink": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Havok": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "DirectXTex": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "D3DCompiler": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "DXBC": {
+  "ascii": 19,
+  "ascii_first": [
+   "0x267f856",
+   "0x3341db0",
+   "0x3342070",
+   "0x3355530",
+   "0x349a104",
+   "0x3a749f0"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Eigen": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "protobuf": {
+  "ascii": 128,
+  "ascii_first": [
+   "0x3142a38",
+   "0x3142a55",
+   "0x3142a89",
+   "0x3142aa6",
+   "0x31431ff",
+   "0x3143217"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "flatbuffers": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "msgpack": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "zlib": {
+  "ascii": 1,
+  "ascii_first": [
+   "0x3471120"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "libpng": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "libjpeg": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "ogg": {
+  "ascii": 23,
+  "ascii_first": [
+   "0x289b784",
+   "0x29123dd",
+   "0x306fb41",
+   "0x306fb51",
+   "0x306fb61",
+   "0x306fb71"
+  ],
+  "utf16": 1,
+  "utf16_first": [
+   "0x35105cc"
+  ]
+ },
+ "opus": {
+  "ascii": 3,
+  "ascii_first": [
+   "0x28a30fb",
+   "0x28a3547",
+   "0x349a312"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "vorbis": {
+  "ascii": 6,
+  "ascii_first": [
+   "0x2680ae9",
+   "0x33a7a12",
+   "0x33a7b2a",
+   "0x33a7f60",
+   "0x33a7f74",
+   "0x349a31a"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Lua": {
+  "ascii": 17,
+  "ascii_first": [
+   "0x136ca0",
+   "0x1028ab9",
+   "0x102bd86",
+   "0x102d142",
+   "0x16e9f00",
+   "0x32926e1"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Mono": {
+  "ascii": 5,
+  "ascii_first": [
+   "0x3545891",
+   "0x3548f02",
+   "0x3a21cb8",
+   "0x3a21ccd",
+   "0x3a2c4f0"
+  ],
+  "utf16": 2,
+  "utf16_first": [
+   "0x3a226ab",
+   "0x3a226d5"
+  ]
+ },
+ "Wren": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "SpiderMonkey": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "V8": {
+  "ascii": 1284,
+  "ascii_first": [
+   "0x3a06e",
+   "0x3a0ae",
+   "0x418b6",
+   "0x64466",
+   "0x1005d8",
+   "0x108be8"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "xxHash": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "CityHash": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "murmur": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "CRC32": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "OpenSSL": {
+  "ascii": 33,
+  "ascii_first": [
+   "0x343ab9d",
+   "0x343abc5",
+   "0x343ac05",
+   "0x343ac45",
+   "0x343ac95",
+   "0x343ace5"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "mbedTLS": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "libcurl": {
+  "ascii": 8,
+  "ascii_first": [
+   "0x35e3e17",
+   "0x35e3e4a",
+   "0x35e44cb",
+   "0x35e4798",
+   "0x35e5018",
+   "0x35e6bf7"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "WinHTTP": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Steam": {
+  "ascii": 14,
+  "ascii_first": [
+   "0x2f7d168",
+   "0x2f7d188",
+   "0x2f80e08",
+   "0x2f80ea0",
+   "0x2f84e58",
+   "0x2f8b0c8"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Battle.net": {
+  "ascii": 63,
+  "ascii_first": [
+   "0x30a2831",
+   "0x30a4066",
+   "0x30a4082",
+   "0x30a40a2",
+   "0x30a40c2",
+   "0x3289b14"
+  ],
+  "utf16": 1,
+  "utf16_first": [
+   "0x34377c0"
+  ]
+ },
+ "bnet": {
+  "ascii": 16,
+  "ascii_first": [
+   "0x2f84d78",
+   "0x3146ea6",
+   "0x3146eff",
+   "0x3147148",
+   "0x31471d0",
+   "0x3441764"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Blizzard": {
+  "ascii": 247,
+  "ascii_first": [
+   "0x3142af0",
+   "0x3142c00",
+   "0x3142d28",
+   "0x3142e48",
+   "0x3142f60",
+   "0x3143130"
+  ],
+  "utf16": 3,
+  "utf16_first": [
+   "0x3437792",
+   "0x4788c20",
+   "0x4788d2a"
+  ]
+ },
+ "BattleTag": {
+  "ascii": 2,
+  "ascii_first": [
+   "0x3054530",
+   "0x3439f51"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "EasyAntiCheat": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "BattlEye": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Denuvo": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "VMProtect": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Themida": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "ASProtect": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Sentinel": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Nuitka": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Chromium": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Electron": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "AutoIt": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Qt": {
+  "ascii": 669,
+  "ascii_first": [
+   "0x39e23",
+   "0x3ef53",
+   "0xbc91b",
+   "0x127eeb",
+   "0x14e777",
+   "0x1590ae"
+  ],
+  "utf16": 1,
+  "utf16_first": [
+   "0x33139b1"
+  ]
+ },
+ "MFC": {
+  "ascii": 14,
+  "ascii_first": [
+   "0x87159f",
+   "0x32b0737",
+   "0x33a7528",
+   "0x33a7540",
+   "0x33a7578",
+   "0x33a7598"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "ATL": {
+  "ascii": 24,
+  "ascii_first": [
+   "0xaafeef",
+   "0xc4ac06",
+   "0xf3a8fe",
+   "0xff4a04",
+   "0x1cdde82",
+   "0x218d630"
+  ],
+  "utf16": 1,
+  "utf16_first": [
+   "0x34a3244"
+  ]
+ },
+ "IMGUI": {
+  "ascii": 3,
+  "ascii_first": [
+   "0x3290500",
+   "0x3290510",
+   "0x331d3e0"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Dear ImGui": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "RenderDoc": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "PIX": {
+  "ascii": 17,
+  "ascii_first": [
+   "0x2f83c08",
+   "0x2f83cb8",
+   "0x3499bf0",
+   "0x3499c00",
+   "0x3499c1b",
+   "0x3499c33"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "ETW": {
+  "ascii": 177,
+  "ascii_first": [
+   "0x7930d8",
+   "0x7932e0",
+   "0x114150a",
+   "0x1f4e897",
+   "0x22b976b",
+   "0x29d3c96"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "TraceLogging": {
+  "ascii": 1,
+  "ascii_first": [
+   "0x36478a2"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Warden": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "warden": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "EAC": {
+  "ascii": 89,
+  "ascii_first": [
+   "0x31167bd",
+   "0x3143715",
+   "0x314376a",
+   "0x3289d13",
+   "0x34151e1",
+   "0x3415201"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "sqlite": {
+  "ascii": 79,
+  "ascii_first": [
+   "0x253c75a",
+   "0x3478bf0",
+   "0x3478c98",
+   "0x3478cb0",
+   "0x347a580",
+   "0x347a820"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "SQLite": {
+  "ascii": 79,
+  "ascii_first": [
+   "0x253c75a",
+   "0x3478bf0",
+   "0x3478c98",
+   "0x3478cb0",
+   "0x347a580",
+   "0x347a820"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Enlighten": {
+  "ascii": 225,
+  "ascii_first": [
+   "0x331cdef",
+   "0x331ce00",
+   "0x331ce14",
+   "0x331ce1f",
+   "0x331d000",
+   "0x331d052"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Geomerics": {
+  "ascii": 2,
+  "ascii_first": [
+   "0x35bc008",
+   "0x35c5df8"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "scaleform": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Scaleform": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "CriWare": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Cri": {
+  "ascii": 153,
+  "ascii_first": [
+   "0xc920d3",
+   "0x2f87033",
+   "0x2f87095",
+   "0x2f8d5da",
+   "0x306fd8d",
+   "0x30a2d08"
+  ],
+  "utf16": 5,
+  "utf16_first": [
+   "0x2f8bdb6",
+   "0x328bfe8",
+   "0x349b108",
+   "0x34a321a",
+   "0x4788c64"
+  ]
+ },
+ "Granny": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Umbra": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Simplygon": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Oodle": {
+  "ascii": 253,
+  "ascii_first": [
+   "0x34b50f0",
+   "0x34b5132",
+   "0x34b513e",
+   "0x34b5160",
+   "0x34b516e",
+   "0x34b51d0"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "oodle": {
+  "ascii": 253,
+  "ascii_first": [
+   "0x34b50f0",
+   "0x34b5132",
+   "0x34b513e",
+   "0x34b5160",
+   "0x34b516e",
+   "0x34b51d0"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Recast": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Detour": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Bullet": {
+  "ascii": 3,
+  "ascii_first": [
+   "0x34d2b01",
+   "0x35ec532",
+   "0x360c6bc"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Box2D": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "Jolt": {
+  "ascii": 1,
+  "ascii_first": [
+   "0x3aa1871"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "DirectX": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 1,
+  "utf16_first": [
+   "0x328c136"
+  ]
+ },
+ "D3D11": {
+  "ascii": 57,
+  "ascii_first": [
+   "0x335ecbc",
+   "0x335eccc",
+   "0x335ece4",
+   "0x335ed32",
+   "0x34942d0",
+   "0x3497b98"
+  ],
+  "utf16": 1,
+  "utf16_first": [
+   "0x34942b8"
+  ]
+ },
+ "D3D12": {
+  "ascii": 112,
+  "ascii_first": [
+   "0x335ec7c",
+   "0x335ec8c",
+   "0x335eca4",
+   "0x335ed02",
+   "0x348fbda",
+   "0x3493ee0"
+  ],
+  "utf16": 1,
+  "utf16_first": [
+   "0x34987f8"
+  ]
+ },
+ "DXGI": {
+  "ascii": 26,
+  "ascii_first": [
+   "0x33a7658",
+   "0x348c178",
+   "0x348c1a3",
+   "0x348c1d6",
+   "0x348c20e",
+   "0x348c220"
+  ],
+  "utf16": 1,
+  "utf16_first": [
+   "0x348c160"
+  ]
+ },
+ "Vulkan": {
+  "ascii": 1,
+  "ascii_first": [
+   "0x3498f94"
+  ],
+  "utf16": 1,
+  "utf16_first": [
+   "0x350fd32"
+  ]
+ },
+ "nvapi": {
+  "ascii": 3,
+  "ascii_first": [
+   "0x349a220",
+   "0x35e3890",
+   "0x35e38a8"
+  ],
+  "utf16": 2,
+  "utf16_first": [
+   "0x35e3810",
+   "0x35e38f0"
+  ]
+ },
+ "NVAPI": {
+  "ascii": 3,
+  "ascii_first": [
+   "0x349a220",
+   "0x35e3890",
+   "0x35e38a8"
+  ],
+  "utf16": 2,
+  "utf16_first": [
+   "0x35e3810",
+   "0x35e38f0"
+  ]
+ },
+ "shader model": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "SM5.0": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "SM6": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "libsodium": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "BoringSSL": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "curl": {
+  "ascii": 35,
+  "ascii_first": [
+   "0x343a5bb",
+   "0x34c63c0",
+   "0x34c6492",
+   "0x35e3dd6",
+   "0x35e3e1a",
+   "0x35e3e4d"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "asio": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "websocket": {
+  "ascii": 15,
+  "ascii_first": [
+   "0x343b69e",
+   "0x343cd7a",
+   "0x343cdbd",
+   "0x343d229",
+   "0x343d233",
+   "0x343d245"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "WebSocket": {
+  "ascii": 15,
+  "ascii_first": [
+   "0x343b69e",
+   "0x343cd7a",
+   "0x343cdbd",
+   "0x343d229",
+   "0x343d233",
+   "0x343d245"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "fmod": {
+  "ascii": 4,
+  "ascii_first": [
+   "0x34a7c50",
+   "0x34a8310",
+   "0x34af2a8",
+   "0x38e8b1e"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "AK::": {
+  "ascii": 13,
+  "ascii_first": [
+   "0x3525b10",
+   "0x3525b78",
+   "0x3525b98",
+   "0x3525bb8",
+   "0x3525bd0",
+   "0x3525bf8"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "AkSoundEngine": {
+  "ascii": 0,
+  "ascii_first": [],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "wem": {
+  "ascii": 1,
+  "ascii_first": [
+   "0x4b74c1"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "bnk": {
+  "ascii": 6,
+  "ascii_first": [
+   "0x6c85aa",
+   "0x24b5134",
+   "0x28fb7c2",
+   "0x3292907",
+   "0x32936d2",
+   "0x35258f9"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ },
+ "bik": {
+  "ascii": 190,
+  "ascii_first": [
+   "0x250b9bd",
+   "0x2e2fc0a",
+   "0x2f83501",
+   "0x2f8f7a1",
+   "0x2f91851",
+   "0x2f939e1"
+  ],
+  "utf16": 0,
+  "utf16_first": []
+ }
+}

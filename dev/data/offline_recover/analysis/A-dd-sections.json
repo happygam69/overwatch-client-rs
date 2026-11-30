@@ -1,0 +1,81 @@
+{
+ "dirs": [
+  {
+   "name": "Export",
+   "rva": "0x3840330",
+   "size": "0x1088",
+   "section": ".rdata",
+   "inside": true
+  },
+  {
+   "name": "Import",
+   "rva": "0x38413b8",
+   "size": "0x1e0",
+   "section": ".rdata",
+   "inside": true
+  },
+  {
+   "name": "Resource",
+   "rva": "0x477c000",
+   "size": "0xd0b0",
+   "section": ".rsrc",
+   "inside": true
+  },
+  {
+   "name": "Exception",
+   "rva": "0x450b000",
+   "size": "0x24d968",
+   "section": ".pdata",
+   "inside": true
+  },
+  {
+   "name": "Certificate",
+   "rva": "0x3ea1400",
+   "size": "0x28d0",
+   "section": ".data",
+   "inside": true
+  },
+  {
+   "name": "BaseReloc",
+   "rva": "0x478a000",
+   "size": "0xad18c",
+   "section": ".reloc",
+   "inside": true
+  },
+  {
+   "name": "Debug",
+   "rva": "0x361942c",
+   "size": "0x54",
+   "section": ".rdata",
+   "inside": true
+  },
+  {
+   "name": "TLS",
+   "rva": "0x3619600",
+   "size": "0x28",
+   "section": ".rdata",
+   "inside": true
+  },
+  {
+   "name": "LoadConfig",
+   "rva": "0x3614c50",
+   "size": "0x140",
+   "section": ".rdata",
+   "inside": true
+  },
+  {
+   "name": "IAT",
+   "rva": "0x2f2d000",
+   "size": "0x1548",
+   "section": ".rdata",
+   "inside": true
+  },
+  {
+   "name": "DelayImport",
+   "rva": "0x3840180",
+   "size": "0x40",
+   "section": ".rdata",
+   "inside": true
+  }
+ ]
+}

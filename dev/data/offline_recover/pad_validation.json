@@ -1,0 +1,46 @@
+{
+ "pad_rva": "0x1d77f80",
+ "pad_size": "0x4000",
+ "rows_in_oracle": 2284,
+ "rows_total_nonzero": 2285,
+ "rows_full_match": 2284,
+ "rows_splice_verified": 1,
+ "rotation_matches": {
+  "raw": 2284,
+  "plus19": 0,
+  "minus19": 0
+ },
+ "rotation_equiv_mod4": {
+  "19": [
+   3
+  ],
+  "-19": [
+   1
+  ]
+ },
+ "w_distinct": 1751,
+ "w_quadrants": [
+  583,
+  529,
+  572,
+  600
+ ],
+ "w_mod4": [
+  2284,
+  0,
+  0,
+  0
+ ],
+ "splice_pages": {
+  "1338": {
+   "kind": "splice",
+   "w_prefix": 1524,
+   "w_suffix": 1512,
+   "split": 1056,
+   "gap": 16,
+   "match_bytes": 4080
+  }
+ },
+ "derivation": "P = C xor pad[(w + i) mod 0x4000]; pad read verbatim from loader_disk_rva.bin RVA 0x1d77f80; w 4-byte aligned.  One oracle row is the documented two-window splice: window A for a prefix, 16 zero keystream bytes, window B for the suffix.",
+ "elapsed_s": 0.14
+}

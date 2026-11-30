@@ -1,0 +1,35 @@
+{
+ "ascii": {
+  "count": 93836,
+  "bytes": 1034682,
+  "bytes_pct": 1.366334433990967,
+  "sections": {
+   "Headers": 8,
+   ".text": 69878,
+   ".rdata": 21634,
+   ".data": 2129,
+   "_RDATA": 76,
+   ".rodata": 16,
+   ".rsrc": 95
+  },
+  "unique": 37751,
+  "dupes": 56085,
+  "maxlen": 11980,
+  "meanlen": 11.026493030393452
+ },
+ "utf16": {
+  "count": 1369,
+  "bytes": 50422,
+  "bytes_pct": 0.06658404691556685,
+  "sections": {
+   ".rdata": 1272,
+   ".data": 67,
+   ".rodata": 13,
+   ".rsrc": 17
+  },
+  "unique": 1106,
+  "dupes": 263,
+  "maxlen": 825,
+  "meanlen": 18.41563184806428
+ }
+}

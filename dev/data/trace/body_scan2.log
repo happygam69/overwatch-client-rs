@@ -1,0 +1,155 @@
+E:\OverwatchTest\dev\live_trace.py:200: RuntimeWarning: overflow encountered in multiply
+  norm2 = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3
+E:\OverwatchTest\dev\live_trace.py:199: RuntimeWarning: invalid value encountered in subtract
+  keep &= (qmax - qmin) >= 1e-3  # reject (0.5,...) constant groups
+E:\OverwatchTest\dev\live_trace.py:200: RuntimeWarning: invalid value encountered in multiply
+  norm2 = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3
+E:\OverwatchTest\dev\live_trace.py:200: RuntimeWarning: overflow encountered in add
+  norm2 = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3
+E:\OverwatchTest\dev\live_trace.py:205: RuntimeWarning: overflow encountered in multiply
+  prod = mass * invmass
+E:\OverwatchTest\dev\live_trace.py:205: RuntimeWarning: invalid value encountered in multiply
+  prod = mass * invmass
+E:\OverwatchTest\dev\live_trace.py:199: RuntimeWarning: overflow encountered in subtract
+  keep &= (qmax - qmin) >= 1e-3  # reject (0.5,...) constant groups
+pid 11592: scanning committed readable non-image memory (12896 MB present, cap 8192 MB) — about a minute
+  ... 514 MB scanned, 62 candidates
+  ... 1027 MB scanned, 259 candidates
+  ... 1539 MB scanned, 597 candidates
+  ... 2052 MB scanned, 640 candidates
+  ... 2564 MB scanned, 640 candidates
+  ... 3076 MB scanned, 640 candidates
+  ... 3588 MB scanned, 640 candidates
+  ... 4100 MB scanned, 641 candidates
+  ... 4612 MB scanned, 676 candidates
+  ... 5124 MB scanned, 881 candidates
+  ... 5636 MB scanned, 2481 candidates
+  ... 6154 MB scanned, 2864 candidates
+  ... 6666 MB scanned, 3275 candidates
+  ... 7178 MB scanned, 4452 candidates
+  ... 7690 MB scanned, 4452 candidates
+  (stopping at the 8192 MB cap)
+4452 shape-passing candidate(s) after 8192 MB
+watching candidates for 5000 ms — move now and keep moving...
+201 changed state, 0 look like a walking body (LIKELY):
+  0x024143d5e4f0  moved 631349457814475803155715063808.000 m  speed 631349457814475803155715063808.00
+                vel (  1.000,  1.000,  1.000) -> (  0.000,-631349457814475803155715063808.000,  0.000)
+  0x024143d5e550  moved 631349457814475803155715063808.000 m  speed  0.00
+                vel (  1.000,  1.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x0242181e1180  moved 13498713050298974208.000 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x024269f21970  moved 409341231103.916 m  speed  1.00
+                vel (  0.000,  0.000,  1.000) -> (  0.000,  0.000,  1.000)
+  0x024143d58770  moved 427.050 m  speed  0.00
+                vel (  1.000,  1.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x0240cbf44740  moved  1.033 m  speed  0.03
+                vel (  0.115,  0.000,  0.000) -> (  0.030, -0.000, -0.010)
+  0x00fda3b3d3f0  moved  1.015 m  speed  0.00
+                vel (  0.000,  0.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x0240cbf44750  moved  0.155 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x0240af103da0  moved  0.000 m  speed 421300969926557696.00
+                vel (  0.000,  0.000,  0.000) -> ( -0.000,-421300969926557696.000,  0.000)
+  0x0240af10c750  moved  0.000 m  speed  0.00
+                vel (  0.000,  1.000,  0.000) -> (  0.000,  0.000, -0.000)
+  0x00fda08d0e40  moved  0.000 m  speed  0.00
+                vel (  1.000,  1.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x00fda08e1270  moved  0.000 m  speed  0.00
+                vel (  0.000,  1.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x0240b1426650  moved    nan m  speed   nan
+                vel (-2464.739,  0.000,  0.000) -> (-170141183460469231731687303715884105728.000,    nan,  0.000)
+  0x024143d5a970  moved 427.316 m  speed  0.00
+                vel (  1.000,  1.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x024143d67bb0  moved 100.011 m  speed  0.00
+                vel (  0.000,  1.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x024269f21be0  moved  4.380 m  speed  0.00
+                vel (  0.000,  0.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x0242431a1c90  moved  2.516 m  speed 340282346638528859811704183484516925440.00
+                vel (  1.000,  0.000,  0.000) -> (581.312,340282346638528859811704183484516925440.000,  0.000)
+  0x0242a0fe25b0  moved  2.027 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.001,  0.002, -0.001)
+  0x0241eb30a3c0  moved  1.533 m  speed  0.00
+                vel ( -0.003,  0.000, -0.001) -> ( -0.002,  0.000,  0.001)
+  0x0242b1232b40  moved  1.433 m  speed  0.00
+                vel (  0.001,  0.000, -0.001) -> ( -0.003,  0.000, -0.001)
+  0x02429fc62dc0  moved  1.233 m  speed  0.11
+                vel (  0.139,  0.000,  0.001) -> (  0.115,  0.000,  0.000)
+  0x024254f07f50  moved  1.000 m  speed  0.00
+                vel (  1.000,  1.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x0242a348e0c0  moved  0.933 m  speed  0.06
+                vel (  0.000,  0.000,  0.000) -> (  0.058,  0.001,  0.015)
+  0x024247eeaa50  moved  0.903 m  speed  1.23
+                vel (  0.000,  0.050,  1.231) -> (  0.000,  0.050,  1.231)
+  0x024143d5a9d0  moved  0.709 m  speed  1.73
+                vel (  1.000,  1.000,  1.000) -> (  1.000,  1.000,  1.000)
+  0x02429fb03b40  moved  0.567 m  speed  0.00
+                vel (  0.004, -0.007, -0.002) -> ( -0.003,  0.001,  0.001)
+  0x0242a3d69cb0  moved  0.500 m  speed  0.05
+                vel ( -0.009,  0.000, -0.000) -> ( -0.046, -0.001,  0.025)
+  0x024286c60440  moved  0.333 m  speed  0.00
+                vel (  0.004, -0.001, -0.001) -> ( -0.000, -0.000, -0.003)
+  0x024286e05e40  moved  0.300 m  speed  0.71
+                vel (  0.000, -0.707,  0.000) -> ( -0.005, -0.707,  0.005)
+  0x02429fcb2e40  moved  0.300 m  speed  0.71
+                vel ( -0.000, -0.707,  0.000) -> ( -0.005, -0.707,  0.005)
+  0x0242b10f6e90  moved  0.267 m  speed  0.00
+                vel (  0.000,  0.000,  0.001) -> (  0.000,  0.000,  0.000)
+  0x024286f688c0  moved  0.241 m  speed  1.33
+                vel (  0.001,  1.276, -0.000) -> (  0.006,  1.331,  0.039)
+  0x024125584680  moved  0.149 m  speed  0.50
+                vel ( -0.064, -0.128, -0.480) -> ( -0.064, -0.128, -0.480)
+  0x02429f003c90  moved  0.133 m  speed  0.01
+                vel ( -0.005,  0.000,  0.000) -> ( -0.009,  0.000, -0.000)
+  0x0242a33e9cb0  moved  0.133 m  speed  0.01
+                vel (  0.000,  0.000,  0.000) -> ( -0.009,  0.000, -0.000)
+  0x0242a33ecc80  moved  0.133 m  speed  0.01
+                vel (  0.000,  0.000,  0.000) -> ( -0.009,  0.000, -0.000)
+  0x02429fc62dd0  moved  0.130 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x02428f3479a0  moved  0.107 m  speed  0.19
+                vel ( -0.185,  0.008,  0.004) -> ( -0.185,  0.008,  0.004)
+  0x0242a33e8cc0  moved  0.100 m  speed  0.01
+                vel ( -0.009,  0.000,  0.000) -> ( -0.005,  0.000, -0.000)
+  0x02428f347990  moved  0.100 m  speed  0.20
+                vel ( -0.080, -0.113, -0.166) -> (  0.072, -0.130, -0.137)
+  0x024125584690  moved  0.095 m  speed  0.24
+                vel ( -0.214, -0.093, -0.004) -> ( -0.216, -0.097, -0.005)
+  0x0242a348e0d0  moved  0.041 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x02429f003ca0  moved  0.034 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x0242a33e9cc0  moved  0.034 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x02429fb03b50  moved  0.015 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x0242b1232b50  moved  0.010 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x024286e05e50  moved  0.005 m  speed  2.03
+                vel (  0.000,  0.068,  2.032) -> (  0.000,  0.068,  2.032)
+  0x02429fcb2e50  moved  0.005 m  speed  2.03
+                vel (  0.000,  0.068,  2.032) -> (  0.000,  0.068,  2.032)
+  0x0242350c4480  moved  0.005 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x024286c60450  moved  0.004 m  speed  0.00
+                vel (  0.000,  0.001, -0.000) -> ( -0.000, -0.001,  0.001)
+  0x0242a0fe25c0  moved  0.003 m  speed  0.00
+                vel ( -0.000,  0.000, -0.000) -> ( -0.000,  0.000, -0.000)
+  0x0241eb30a3d0  moved  0.002 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x0242b10f6ea0  moved  0.002 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x024286f61bd0  moved  0.001 m  speed  0.00
+                vel (  0.000,  0.000,  0.000) -> (  0.000,  0.000,  0.000)
+  0x0242b1252e80  moved  0.000 m  speed  1.00
+                vel (  0.000,  1.000,  0.000) -> (  0.000,  1.000,  0.000)
+  0x0242582e49a0  moved  0.000 m  speed  0.00
+                vel (  1.000,  1.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x024256efe7d0  moved  0.000 m  speed  0.00
+                vel (  1.000,  1.000,  1.000) -> ( -0.000,  0.000,  0.000)
+  0x024143d5a120  moved  0.000 m  speed  0.00
+                vel (  1.000,  1.000,  1.000) -> (  0.000,  0.000,  0.000)
+  0x0240c85d4180  moved  0.000 m  speed  0.15
+                vel (  0.092, -0.019, -0.139) -> (  0.069, -0.025, -0.136)
+  0x0240c85d4190  moved  0.000 m  speed  0.19
+                vel ( -0.185,  0.008,  0.004) -> ( -0.185,  0.008,  0.004)
+BODYSCAN2 EXIT=0

@@ -1,0 +1,74 @@
+00014054fbe0  mov      qword ptr [rsp + 0x10], rbx
+00014054fbe5  mov      qword ptr [rsp + 0x18], rsi
+00014054fbea  push     rdi
+00014054fbeb  sub      rsp, 0x20
+00014054fbef  mov      rsi, rcx
+00014054fbf2  xor      edx, edx
+00014054fbf4  mov      ecx, 0x10
+00014054fbf9  call     0x141baff30
+00014054fbfe  xor      ebx, ebx
+00014054fc00  mov      rdi, rax
+00014054fc03  test     rax, rax
+00014054fc06  je       0x14054fc1c
+00014054fc08  mov      rcx, rax
+00014054fc0b  call     0x141c578c0
+00014054fc10  lea      rax, [rip + 0x2a301f1]
+00014054fc17  mov      qword ptr [rdi], rax
+00014054fc1a  jmp      0x14054fc1f
+00014054fc1c  mov      rdi, rbx
+00014054fc1f  xor      rdi, 0xd5
+00014054fc26  lea      rcx, [rsp + 0x30]
+00014054fc2b  movabs   rax, 0x24dc4babee55aaf2
+00014054fc35  sub      rdi, rax
+00014054fc38  movabs   rax, 0x9fbdb095d2bf9578
+00014054fc42  xor      rdi, rax
+00014054fc45  ror      rdi, 0x30
+00014054fc49  mov      qword ptr [rsp + 0x30], rdi
+00014054fc4e  call     0x1405439c0
+00014054fc53  movabs   rax, 0x60e93ab59bc621f8
+00014054fc5d  movabs   rcx, 0x7a4f79f62f45d148
+00014054fc67  add      rcx, qword ptr [rsp + 0x30]
+00014054fc6c  xor      rcx, rax
+00014054fc6f  mov      qword ptr [rsi + 8], rcx
+00014054fc73  mov      rcx, rsi
+00014054fc76  call     0x14055a0f0
+00014054fc7b  test     al, al
+00014054fc7d  je       0x14054fe85
+00014054fc83  mov      rcx, rsi
+00014054fc86  call     0x14055abc0
+00014054fc8b  test     al, al
+00014054fc8d  je       0x14054fe85
+00014054fc93  mov      rcx, rsi
+00014054fc96  call     0x14055a8c0
+00014054fc9b  mov      rcx, qword ptr [rip + 0x362f76e]
+00014054fca2  mov      rcx, qword ptr [rcx + 0x240]
+00014054fca9  call     0x1406c1bc0
+00014054fcae  mov      rdx, qword ptr [rsi + 0x48]
+00014054fcb2  ror      rdx, 0x1e
+00014054fcb6  nop      word ptr [rax + rax]
+00014054fcc0  or       al, 0
+00014054fcc2  jno      0x14054fcd4
+00014054fcc4  nop      
+00014054fcc5  nop      
+00014054fcc6  mov      cl, 0x82
+00014054fcc9  add      ecx, 0x10
+00014054fccc  mov      ebp, 0x78e7ffb4
+00014054fcd2  je       0x140554349
+00014054fcd8  call     0x140563106
+00014054fcdd  add      eax, -0x55
+00014054fce0  jno      0x14054fc63
+00014054fce2  add      edx, 0x21
+00014054fce5  add      ebx, 0xf8a4d4a9
+00014054fceb  sub      bh, 0xa4
+00014054fcee  neg      dl
+00014054fcf0  jp       0x140561e5b
+00014054fcf6  push     0x589faee8
+00014054fcfb  neg      al
+00014054fcfd  sub      bl, 0x52
+00014054fd00  pop      rdx
+00014054fd01  call     0x14055989a
+00014054fd06  sub      ecx, 0x66c15015
+00014054fd0c  mov      edx, 0x373c12f8
+00014054fd12  call     0x140559282
+00014054fd17  rcl      byte ptr [rbx + 0xf4d1262], 0x1f
+00014054fd1e  add      dil, sil

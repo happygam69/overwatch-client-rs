@@ -1,0 +1,197 @@
+instructions=1532
+alloc_calls=80 rwi_calls=84 attach_calls=21
+total_store_shaped=113
+  store 000140554220 base=rsp off=0x010 src=rbx qword
+  store 000140554225 base=rsp off=0x018 src=rbp qword
+  store 00014055422a base=rsp off=0x020 src=rsi qword
+  store 0001405542c9 base=rbx off=0x408 src=rax qword
+  store 000140554320 base=rsp off=0x030 src=rcx qword
+  store 00014055443e base=rbx off=0x2e8 src=rax qword
+  store 00014055447c base=rbx off=0x238 src=rax qword
+  store 0001405544ac base=rbx off=0x290 src=rax qword
+  store 0001405544e8 base=rdi off=0x010 src=rax qword
+  store 0001405544f4 base=rbx off=0x250 src=rdi qword
+  store 000140554524 base=rbx off=0x240 src=rax qword
+  store 000140554554 base=rbx off=0x258 src=rax qword
+  store 000140554584 base=rbx off=0x248 src=rax qword
+  store 0001405545b4 base=rbx off=0x2d8 src=rax qword
+  store 0001405545e4 base=rbx off=0x2e0 src=rax qword
+  store 000140554614 base=rbx off=0x2f0 src=rax qword
+  store 000140554644 base=rbx off=0x2f8 src=rax qword
+  store 000140554680 base=rdi off=0x010 src=rax qword
+  store 00014055468c base=rbx off=0x300 src=rdi qword
+  store 0001405546c9 base=rbx off=0x308 src=rdi qword
+  store 0001405546f9 base=rbx off=0x310 src=rax qword
+  store 000140554736 base=rbx off=0x318 src=rdi qword
+  store 000140554766 base=rbx off=0x320 src=rax qword
+  store 0001405547a3 base=rbx off=0x328 src=rdi qword
+  store 0001405547e7 base=rax off=0x388 src=rdi qword
+  store 000140554828 base=rbx off=0x390 src=rdi qword
+  store 000140554864 base=rdi off=0x010 src=rax qword
+  store 000140554870 base=rbx off=0x398 src=rdi qword
+  store 0001405548a9 base=rbx off=0x260 src=rax qword
+  store 0001405548d9 base=rbx off=0x268 src=rax qword
+  store 000140554916 base=rbx off=0x298 src=rdi qword
+  store 000140554953 base=rbx off=0x2a0 src=rdi qword
+  store 00014055498f base=rdi off=0x010 src=rax qword
+  store 00014055499b base=rbx off=0x2a8 src=rdi qword
+  store 0001405549cb base=rbx off=0x2b0 src=rax qword
+  store 000140554a08 base=rbx off=0x2b8 src=rdi qword
+  store 000140554a45 base=rbx off=0x2c0 src=rdi qword
+  store 000140554a82 base=rbx off=0x2c8 src=rdi qword
+  store 000140554ab2 base=rbx off=0x2d0 src=rax qword
+  store 000140554ac6 base=rbx off=0x340 src=rax qword
+  store 000140554adc base=rbx off=0x358 src=rax qword
+  store 000140554b2c base=rax off=0x348 src=rdi qword
+  store 000140554bba base=rbx off=0x448 src=rax qword
+  store 000140554c3e base=rdi off=0x010 src=rax qword
+  store 000140554c4a base=rbx off=0x270 src=rdi qword
+  store 000140554c8a base=rdi off=0x010 src=rax qword
+  store 000140554c95 base=rdi off=0x038 src=rax qword
+  store 000140554ca0 base=rdi off=0x060 src=rax qword
+  store 000140554cab base=rdi off=0x088 src=rax qword
+  store 000140554cb2 base=rdi off=0x018 src=rbp qword
+  store 000140554cb6 base=rdi off=0x020 src=rbp qword
+  store 000140554cba base=rdi off=0x028 src=0x4b18967f dword
+  store 000140554cc1 base=rdi off=0x040 src=rbp qword
+  store 000140554cc5 base=rdi off=0x048 src=rbp qword
+  store 000140554cc9 base=rdi off=0x050 src=0x4b18967f dword
+  store 000140554cd0 base=rdi off=0x068 src=rbp qword
+  store 000140554cd4 base=rdi off=0x070 src=rbp qword
+  store 000140554cd8 base=rdi off=0x078 src=0x4b18967f dword
+  store 000140554cdf base=rdi off=0x090 src=rbp qword
+  store 000140554ce6 base=rdi off=0x098 src=rbp qword
+  store 000140554ced base=rdi off=0x0a0 src=0x4b18967f dword
+  store 000140554cff base=rbx off=0x278 src=rdi qword
+  store 000140554d3b base=rdi off=0x010 src=rax qword
+  store 000140554d3f base=rdi off=0x018 src=rbp qword
+  store 000140554d43 base=rdi off=0x020 src=rbp qword
+  store 000140554d47 base=rdi off=0x028 src=0x4b18967f dword
+  store 000140554d56 base=rbx off=0x280 src=rdi qword
+  store 000140554d83 base=rbx off=0x288 src=rax qword
+  store 000140554e99 base=rbx off=0x360 src=rax qword
+  store 000140554ec9 base=rbx off=0x368 src=rax qword
+  store 000140554f08 base=rdi off=0x010 src=rbp qword
+  store 000140554f0c base=rdi off=0x018 src=rbp qword
+  store 000140554f50 base=rdi off=0x010 src=rbp qword
+  store 000140554f54 base=rdi off=0x018 src=rbp qword
+  store 000140554f86 base=rbx off=0x378 src=rax qword
+  store 000140554fbb base=rdi off=0x010 src=rax qword
+  store 000140554fd5 base=rdi off=0x010 src=rax qword
+  store 00014055500a base=rbx off=0x3a0 src=rax qword
+  store 00014055503a base=rbx off=0x3a8 src=rax qword
+  store 00014055506a base=rbx off=0x3b0 src=rax qword
+  store 0001405550a7 base=rbx off=0x3c8 src=rdi qword
+  store 0001405550e4 base=rbx off=0x3d0 src=rdi qword
+  store 000140555121 base=rbx off=0x3d8 src=rdi qword
+  store 00014055515d base=rdi off=0x010 src=rax qword
+  store 000140555169 base=rbx off=0x3f8 src=rdi qword
+  store 0001405551a5 base=rdi off=0x010 src=rax qword
+  store 0001405551b1 base=rbx off=0x400 src=rdi qword
+  store 0001405551ed base=rdi off=0x010 src=rax qword
+  store 0001405551f9 base=rbx off=0x410 src=rdi qword
+  store 000140555232 base=rdi off=0x010 src=rbp qword
+  store 000140555236 base=rdi off=0x018 src=rbp qword
+  store 00014055523a base=rdi off=0x020 src=rbp qword
+  store 00014055523e base=rdi off=0x028 src=rbp qword
+  store 000140555273 base=rbx off=0x338 src=rax qword
+  store 0001405552d1 base=rbx off=0x330 src=rax qword
+  store 00014055531b base=rsp off=0x030 src=rcx qword
+  store 000140555372 base=rbx off=0x220 src=rax qword
+  store 0001405553b9 base=rbx off=0x370 src=rax qword
+  store 0001405553ed base=rbx off=0x380 src=rax qword
+  store 000140555431 base=rbx off=0x3c0 src=rdi qword
+  store 00014055546e base=rbx off=0x3b8 src=rdi qword
+  store 00014055549e base=rbx off=0x3e0 src=rax qword
+  store 0001405554da base=rdi off=0x010 src=rax qword
+  store 0001405554e6 base=rbx off=0x3e8 src=rdi qword
+  store 000140555522 base=rdi off=0x010 src=rax qword
+  store 00014055552e base=rbx off=0x3f0 src=rdi qword
+  store 00014055555c base=rdi off=0x010 src=rax qword
+  store 000140555576 base=rdi off=0x010 src=rax qword
+  store 000140555616 base=rdi off=0x010 src=rax qword
+  store 000140555622 base=rbx off=0x420 src=rdi qword
+  store 00014055565f base=rbx off=0x428 src=rdi qword
+  store 00014055569c base=rbx off=0x430 src=rdi qword
+  store 0001405556d9 base=rbx off=0x438 src=rdi qword
+--- alloc blocks ---
+[00] alloc@000140554241 size=0x10 ctor=(5374296659, '0x141c578c0') store=None rwi@00014055426d
+[01] alloc@000140554279 size=0x10 ctor=(5374296713, '0x141c578c0') store=None rwi@0001405542a3
+[02] alloc@0001405542af size=0x100 ctor=(5374296764, '0x140662760') store=(5374296777, 1032, 'rax') rwi@0001405542d3
+[03] alloc@0001405542df size=0x20 ctor=(5374296812, '0x14064cb40') store=None rwi@0001405542fc
+[04] alloc@000140554424 size=0x2f8 ctor=(5374297137, '0x140651630') store=(5374297150, 744, 'rax') rwi@000140554448
+[05] alloc@000140554454 size=0x7d0 ctor=(5374297199, '0x14064f080') store=(5374297212, 568, 'rax') rwi@000140554486
+[06] alloc@000140554492 size=0x90 ctor=(5374297247, '0x14060fd30') store=(5374297260, 656, 'rax') rwi@0001405544b6
+[07] alloc@0001405544c2 size=0x18 ctor=(5374297298, '0x141c578c0') store=(5374297332, 592, 'rdi') rwi@0001405544fe
+[08] alloc@00014055450a size=0x88 ctor=(5374297367, '0x1406c0580') store=(5374297380, 576, 'rax') rwi@00014055452e
+[09] alloc@00014055453a size=0x70 ctor=(5374297415, '0x14073fc00') store=(5374297428, 600, 'rax') rwi@00014055455e
+[10] alloc@00014055456a size=0xc0 ctor=(5374297463, '0x14055cc60') store=(5374297476, 584, 'rax') rwi@00014055458e
+[11] alloc@00014055459a size=0x18 ctor=(5374297511, '0x1406b5000') store=(5374297524, 728, 'rax') rwi@0001405545be
+[12] alloc@0001405545ca size=0x58 ctor=(5374297559, '0x1406a4de0') store=(5374297572, 736, 'rax') rwi@0001405545ee
+[13] alloc@0001405545fa size=0x390 ctor=(5374297607, '0x14072c560') store=(5374297620, 752, 'rax') rwi@00014055461e
+[14] alloc@00014055462a size=0x88 ctor=(5374297655, '0x140598900') store=(5374297668, 760, 'rax') rwi@00014055464e
+[15] alloc@00014055465a size=0x18 ctor=(5374297706, '0x141c578c0') store=(5374297740, 768, 'rdi') rwi@000140554696
+[16] alloc@0001405546a2 size=0x30 ctor=(5374297778, '0x140bdf740') store=(5374297801, 776, 'rdi') rwi@0001405546d3
+[17] alloc@0001405546df size=0x68 ctor=(5374297836, '0x140657b40') store=(5374297849, 784, 'rax') rwi@000140554703
+[18] alloc@00014055470f size=0x10 ctor=(5374297887, '0x141c578c0') store=(5374297910, 792, 'rdi') rwi@000140554740
+[19] alloc@00014055474c size=0x10 ctor=(5374297945, '0x1406928b0') store=(5374297958, 800, 'rax') rwi@000140554770
+[20] alloc@00014055477c size=0x10 ctor=(5374297996, '0x141c578c0') store=(5374298019, 808, 'rdi') rwi@0001405547ad
+[21] alloc@0001405547b9 size=0x10 ctor=(5374298057, '0x141c578c0') store=None rwi@0001405547f5
+[22] alloc@000140554801 size=0x10 ctor=(5374298129, '0x141c578c0') store=(5374298152, 912, 'rdi') rwi@000140554832
+[23] alloc@00014055483e size=0x18 ctor=(5374298190, '0x141c578c0') store=(5374298224, 920, 'rdi') rwi@00014055487a
+[24] alloc@00014055488f size=0x40 ctor=(5374298268, '0x1406735c0') store=(5374298281, 608, 'rax') rwi@0001405548b3
+[25] alloc@0001405548bf size=0x58 ctor=(5374298316, '0x1405dac00') store=(5374298329, 616, 'rax') rwi@0001405548e3
+[26] alloc@0001405548ef size=0x10 ctor=(5374298367, '0x141c578c0') store=(5374298390, 664, 'rdi') rwi@000140554920
+[27] alloc@00014055492c size=0x10 ctor=(5374298428, '0x141c578c0') store=(5374298451, 672, 'rdi') rwi@00014055495d
+[28] alloc@000140554969 size=0x18 ctor=(5374298489, '0x141c578c0') store=(5374298523, 680, 'rdi') rwi@0001405549a5
+[29] alloc@0001405549b1 size=0x18 ctor=(5374298558, '0x1406b58d0') store=(5374298571, 688, 'rax') rwi@0001405549d5
+[30] alloc@0001405549e1 size=0x10 ctor=(5374298609, '0x141c578c0') store=(5374298632, 696, 'rdi') rwi@000140554a12
+[31] alloc@000140554a1e size=0x10 ctor=(5374298670, '0x141c578c0') store=(5374298693, 704, 'rdi') rwi@000140554a4f
+[32] alloc@000140554a5b size=0x10 ctor=(5374298731, '0x141c578c0') store=(5374298754, 712, 'rdi') rwi@000140554a8c
+[33] alloc@000140554a98 size=0x10 ctor=(5374298789, '0x1407493c0') store=(5374298802, 720, 'rax') rwi@000140554abc
+[34] alloc@000140554afe size=0x10 ctor=(5374298894, '0x141c578c0') store=None rwi@000140554b3a
+[35] alloc@000140554b46 size=0x10 ctor=(5374298963, '0x140587030') store=None rwi@000140554b63
+[36] alloc@000140554b6f size=0x68 ctor=(5374299009, '0x140723890') store=None rwi@000140554b8f
+[37] alloc@000140554bef size=0x10 ctor=(5374299132, '0x1406be8c0') store=None rwi@000140554c0c
+[38] alloc@000140554c18 size=0x18 ctor=(5374299176, '0x141c578c0') store=(5374299210, 624, 'rdi') rwi@000140554c54
+[39] alloc@000140554c60 size=0xb0 ctor=(5374299252, '0x141c578c0') store=(5374299391, 632, 'rdi') rwi@000140554d09
+[40] alloc@000140554d15 size=0x38 ctor=(5374299429, '0x141c578c0') store=(5374299478, 640, 'rdi') rwi@000140554d60
+[41] alloc@000140554d6c size=0x18 ctor=(5374299513, '0x1405bc5c0') store=(5374299523, 648, 'rax') rwi@000140554d9b
+[42] alloc@000140554da7 size=0x10 ctor=(5374299575, '0x141c578c0') store=None rwi@000140554dd1
+[43] alloc@000140554ddd size=0x10 ctor=(5374299629, '0x141c578c0') store=None rwi@000140554e07
+[44] alloc@000140554e13 size=0x10 ctor=(5374299683, '0x141c578c0') store=None rwi@000140554e3d
+[45] alloc@000140554e49 size=0x10 ctor=(5374299737, '0x141c578c0') store=None rwi@000140554e73
+[46] alloc@000140554e7f size=0x1b8 ctor=(5374299788, '0x14066b100') store=(5374299801, 864, 'rax') rwi@000140554ea3
+[47] alloc@000140554eaf size=0x40 ctor=(5374299836, '0x14061c0a0') store=(5374299849, 872, 'rax') rwi@000140554ed3
+[48] alloc@000140554edf size=0x20 ctor=(5374299897, '0x141c578c0') store=None rwi@000140554f1b
+[49] alloc@000140554f27 size=0x20 ctor=(5374299969, '0x141c578c0') store=None rwi@000140554f63
+[50] alloc@000140554f6f size=0x10 ctor=(5374300028, '0x1406c5380') store=(5374300038, 888, 'rax') rwi@000140554f97
+[51] alloc@000140554fa3 size=0x18 ctor=(5374300095, '0x141c578c0') store=None rwi@000140554fe4
+[52] alloc@000140554ff0 size=0x18 ctor=(5374300157, '0x14061d1e0') store=(5374300170, 928, 'rax') rwi@000140555014
+[53] alloc@000140555020 size=0x10 ctor=(5374300205, '0x1405cf4f0') store=(5374300218, 936, 'rax') rwi@000140555044
+[54] alloc@000140555050 size=0x18 ctor=(5374300253, '0x1406c6d10') store=(5374300266, 944, 'rax') rwi@000140555074
+[55] alloc@000140555080 size=0x10 ctor=(5374300304, '0x141c578c0') store=(5374300327, 968, 'rdi') rwi@0001405550b1
+[56] alloc@0001405550bd size=0x10 ctor=(5374300365, '0x141c578c0') store=(5374300388, 976, 'rdi') rwi@0001405550ee
+[57] alloc@0001405550fa size=0x10 ctor=(5374300426, '0x141c578c0') store=(5374300449, 984, 'rdi') rwi@00014055512b
+[58] alloc@000140555137 size=0x18 ctor=(5374300487, '0x141c578c0') store=(5374300521, 1016, 'rdi') rwi@000140555173
+[59] alloc@00014055517f size=0x18 ctor=(5374300559, '0x141c578c0') store=(5374300593, 1024, 'rdi') rwi@0001405551bb
+[60] alloc@0001405551c7 size=0x18 ctor=(5374300631, '0x141c578c0') store=(5374300665, 1040, 'rdi') rwi@000140555203
+[61] alloc@00014055520f size=0x38 ctor=(5374300703, '0x141c578c0') store=None rwi@00014055524d
+[62] alloc@000140555259 size=0xd0 ctor=(5374300774, '0x14074a300') store=(5374300787, 824, 'rax') rwi@00014055527d
+[63] alloc@0001405552b7 size=0x68 ctor=(5374300868, '0x14074c5a0') store=(5374300881, 816, 'rax') rwi@0001405552db
+[64] alloc@0001405552e7 size=0x10 ctor=(5374300916, '0x1406cc9c0') store=None rwi@000140555304
+[65] alloc@000140555379 size=0x980 ctor=(5374301062, '0x140750b70') store=None rwi@000140555396
+[66] alloc@0001405553a2 size=0x28 ctor=(5374301103, '0x1406b4570') store=(5374301113, 880, 'rax') rwi@0001405553ca
+[67] alloc@0001405553d6 size=0x10 ctor=(5374301155, '0x140741560') store=(5374301165, 896, 'rax') rwi@0001405553fe
+[68] alloc@00014055540a size=0x10 ctor=(5374301210, '0x141c578c0') store=(5374301233, 960, 'rdi') rwi@00014055543b
+[69] alloc@000140555447 size=0x10 ctor=(5374301271, '0x141c578c0') store=(5374301294, 952, 'rdi') rwi@000140555478
+[70] alloc@000140555484 size=0x30 ctor=(5374301329, '0x14061c4c0') store=(5374301342, 992, 'rax') rwi@0001405554a8
+[71] alloc@0001405554b4 size=0x18 ctor=(5374301380, '0x141c578c0') store=(5374301414, 1000, 'rdi') rwi@0001405554f0
+[72] alloc@0001405554fc size=0x18 ctor=(5374301452, '0x141c578c0') store=(5374301486, 1008, 'rdi') rwi@000140555538
+[73] alloc@000140555544 size=0x18 ctor=(5374301536, '0x141c578c0') store=None rwi@000140555585
+[74] alloc@000140555591 size=0x10 ctor=(5374301601, '0x141c578c0') store=None rwi@0001405555bb
+[75] alloc@0001405555c7 size=0x10 ctor=(5374301652, '0x14071a570') store=None rwi@0001405555e4
+[76] alloc@0001405555f0 size=0x18 ctor=(5374301696, '0x141c578c0') store=(5374301730, 1056, 'rdi') rwi@00014055562c
+[77] alloc@000140555638 size=0x10 ctor=(5374301768, '0x141c578c0') store=(5374301791, 1064, 'rdi') rwi@000140555669
+[78] alloc@000140555675 size=0x10 ctor=(5374301829, '0x141c578c0') store=(5374301852, 1072, 'rdi') rwi@0001405556a6
+[79] alloc@0001405556b2 size=0x10 ctor=(5374301890, '0x141c578c0') store=(5374301913, 1080, 'rdi') rwi@0001405556e3

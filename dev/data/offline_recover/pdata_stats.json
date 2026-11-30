@@ -1,0 +1,21 @@
+{
+ "disk_encrypted": false,
+ "verdict": "disk .pdata is plaintext: the untransformed section parses as 201,246 sorted RUNTIME_FUNCTION entries and no pad window reaches the identity score",
+ "pages": 590,
+ "plaintext_pages": 590,
+ "ambiguous_pages": 0,
+ "whole_section": {
+  "entries": 201246,
+  "sorted": true,
+  "starts_in_text": 201246,
+  "ends_in_text": 201246,
+  "unwind_in_rdata": 201246,
+  "unwind_in_rd": 0,
+  "unwind_aligned": 201246,
+  "distinct_starts": 201246,
+  "entropy": 7.012
+ },
+ "best_pad_window_score": 0.0,
+ "fallback": "function starts come from the disk .pdata itself, which is the live/known table (it matches the warm image byte-exactly)",
+ "elapsed_s": 190.12
+}

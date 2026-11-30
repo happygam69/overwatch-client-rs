@@ -1,0 +1,1679 @@
+0x1435e0383	   3 ; A I S 
+0x1435e111d	 !"#$%
+0x1435e1124	&'()*+,-./01
+0x1435e1131	23456789:;<=
+0x1435e113e	>?@ABCDEFGHI
+0x1435e114b	JKLMNOPQRSTU
+0x1435e1158	VWXYZ[\]^_`a
+0x1435e1165	bcdefghijklm
+0x1435e1172	nopqrstuvwxy
+0x1435e117f	z{|}~
+0x1435e1210	Failed to allocate cpi->workers
+0x1435e1230	Failed to allocate cpi->tile_thr_data
+0x1435e1258	Failed to allocate thread_data->td
+0x1435e1280	Failed to allocate thread_data->td->counts
+0x1435e12b0	Tile encoder thread creation failed
+0x1435e1fa0	ADL2_Main_Control_Create
+0x1435e1fc0	ADL2_Main_Control_Destroy
+0x1435e1fe0	ADL2_Main_ControlX3_Create
+0x1435e2000	ADL2_Adapter_NumberOfAdapters_Get
+0x1435e2028	ADL2_Adapter_AdapterInfoX2_Get
+0x1435e2048	ADL2_Adapter_AdapterInfoX4_Get
+0x1435e2068	ADL2_Adapter_MemoryInfo_Get
+0x1435e2088	ADL2_Adapter_MemoryInfo2_Get
+0x1435e20a8	ADL2_Adapter_Graphic_Core_Info_Get
+0x1435e20d0	ADL2_GcnAsicInfo_Get
+0x1435e20e8	ADL2_Adapter_ASICFamilyType_Get
+0x1435e2108	ADL_Adapter_ObservedGameClockInfo_Get
+0x1435e2130	ADL2_Overdrive_Caps
+0x1435e2148	ADL2_Overdrive6_Capabilities_Get
+0x1435e2170	ADL2_Overdrive6_StateInfo_Get
+0x1435e2190	ADL2_OverdriveN_Capabilities_Get
+0x1435e21b8	ADL2_OverdriveN_SystemClocks_Get
+0x1435e21e0	ADL2_OverdriveN_MemoryClocks_Get
+0x1435e2208	ADL2_OverdriveN_PowerLimit_Get
+0x1435e2228	ADL2_OverdriveN_CapabilitiesX2_Get
+0x1435e2250	ADL2_OverdriveN_SystemClocksX2_Get
+0x1435e2278	ADL2_OverdriveN_MemoryClocksX2_Get
+0x1435e22a0	ADL2_Overdrive8_Init_Setting_Get
+0x1435e22c8	ADL2_Graphics_Versions_Get
+0x1435e22e8	ADL2_Graphics_VersionsX2_Get
+0x1435e2308	ADL2_Graphics_VersionsX3_Get
+0x1435e2328	ADL2_Display_DisplayMapConfig_Get
+0x1435e2350	ADL2_Display_SLSMapIndex_Get
+0x1435e2370	ADL2_Display_SLSMapConfig_Get
+0x1435e2390	ADL2_Display_Modes_Get
+0x1435e23a8	ADL2_Display_SourceContentAttribute_Get
+0x1435e23d0	ADL2_Display_SourceContentAttribute_Set
+0x1435e23f8	ADL2_Display_DDCInfo2_Get
+0x1435e2418	ADL2_Display_DisplayInfo_Get
+0x1435e2438	ADL2_Display_FreeSync_Cap
+0x1435e2458	atiadlxy.dll
+0x1435e2468	atiadlxx.dll
+0x1435e24b8	atidxx32.dll
+0x1435e24c8	atidxx64.dll
+0x1435e24d8	AmdDxExtCreate11
+0x1435e24f0	aticfx32.dll
+0x1435e2500	aticfx64.dll
+0x1435e2510	AmdExtRequestMgpuAppControl
+0x1435e2530	D3D11CreateDeviceAndSwapChain
+0x1435e2550	AmdD3D11CreateDeviceExt
+0x1435e2568	AmdD3D11CreateDeviceAndSwapChainExt
+0x1435e2590	gdi32.dll
+0x1435e25a0	D3DKMTQueryAdapterInfo
+0x1435e25b8	D3DKMTOpenAdapterFromLuid
+0x1435e25d8	amdxc32.dll
+0x1435e25e8	amdxc64.dll
+0x1435e2615	3JNj
+0x1435e2658	AmdExtD3DCreateInterface
+0x1435e2698	VEN_
+0x1435e26a0	DEV_
+0x1435e26a8	REV_
+0x1435e26b0	D3DKMTEnumAdapters
+0x1435e2730	PathRemoveFileSpecW
+0x1435e2768	SetupGetInfDriverStoreLocationW
+0x1435e27a8	CM_Get_Device_ID_ListW
+0x1435e27c0	CM_Get_Device_ID_List_SizeW
+0x1435e27e0	CM_Get_DevNode_PropertyW
+0x1435e2800	CM_Locate_DevNodeW
+0x1435e2818	CM_MapCrToWin32Err
+0x1435e28a8	[INTC_D3D12][ERROR] 
+0x1435e28c0	[INTC_D3D12][INFO] 
+0x1435e28d8	[INTC_D3D12][DEBUG] 
+0x1435e28f0	GetLastError reason: %s
+0x1435e2928	Loading Intel Extensions library from env var: "%S"... 
+0x1435e2960	Cannot load Intel Extensions library from: "%S"! Cannot access the path specified. Trying default method...
+0x1435e29d0	Loading Intel Extensions library from the current folder: "%S"... 
+0x1435e2a20	Loading Intel Extensions library using VendorID=%0x%04x DeviceID=%0x%04x: "%S"... 
+0x1435e2a80	Loading Intel Extensions library from the driver folder: "%S"... 
+0x1435e2ac8	Intel Extensions library loaded: "%S"!
+0x1435e2af0	Cannot load Intel Extensions library from: "%S"!
+0x1435e2b28	_INTC_D3D11_CreateDeviceExtensionContext
+0x1435e2b58	_INTC_D3D11_CreateDeviceExtensionContext1
+0x1435e2b88	D3D11GetSupportedVersions2
+0x1435e2ba8	_INTC_D3D12_CreateDeviceExtensionContext
+0x1435e2bd8	_INTC_D3D12_CreateDeviceExtensionContext1
+0x1435e2c08	D3D12GetSupportedVersions2
+0x1435e2c28	_INTC_D3D12_GetApplicationInfo
+0x1435e2c48	_INTC_D3D12_SetApplicationInfo
+0x1435e2c68	_INTC_CreateDeviceExtensionContext
+0x1435e2c90	_INTC_CreateDeviceExtensionContext1
+0x1435e2cb8	D3D11D3D12DestroyDeviceExtensionContext2
+0x1435e2ce8	_INTC_D3D11_INT_CreateDeviceExtensionContext
+0x1435e2d18	_INTC_D3D12_INT_CreateDeviceExtensionContext
+0x1435e2d48	_INTC_INT_CreateDeviceExtensionContext
+0x1435e2d70	D3D11EnumInternalExtensions
+0x1435e2d90	D3D12EnumInternalExtensions
+0x1435e2db0	_INTC_D3D11_MultiDrawInstancedIndirect
+0x1435e2dd8	_INTC_D3D11_MultiDrawIndexedInstancedIndirect
+0x1435e2e08	_INTC_D3D11_MultiDrawInstancedIndirectCountIndirect
+0x1435e2e40	_INTC_D3D11_MultiDrawIndexedInstancedIndirectCountIndirect
+0x1435e2e80	_INTC_D3D11_BeginUAVOverlap
+0x1435e2ea0	_INTC_D3D11_EndUAVOverlap
+0x1435e2ec0	_INTC_D3D11_SetDepthBounds
+0x1435e2ee0	_INTC_D3D11_CreateTexture2D
+0x1435e2f00	_INTC_D3D12_CreateCommandQueue
+0x1435e2f20	_INTC_D3D12_CreateComputePipelineState
+0x1435e2f48	_INTC_D3D12_CreateReservedResource
+0x1435e2f70	_INTC_D3D12_CreateHostRTASResource
+0x1435e2f98	_INTC_D3D12_BuildRaytracingAccelerationStructure_Host
+0x1435e2fd0	_INTC_D3D12_CopyRaytracingAccelerationStructure_Host
+0x1435e3010	_INTC_D3D12_EmitRaytracingAccelerationStructurePostbuildInfo_Host
+0x1435e3060	_INTC_D3D12_GetRaytracingAccelerationStructurePrebuildInfo_Host
+0x1435e30a0	_INTC_D3D12_TransferHostRTAS
+0x1435e30c0	_INTC_D3D12_CreateCommittedResource
+0x1435e30e8	_INTC_D3D12_CreatePlacedResource
+0x1435e3110	_INTC_D3D12_SetDriverEventMetadata
+0x1435e3138	_INTC_D3D12_CreateCommittedResource1
+0x1435e3160	_INTC_D3D12_CreateHeap
+0x1435e3178	_INTC_D3D12_QueryCpuVisibleVidmem
+0x1435e31a0	_INTC_D3D12_CreateStateObject
+0x1435e31c0	_INTC_D3D12_BuildRaytracingAccelerationStructure
+0x1435e31f8	_INTC_D3D12_GetRaytracingAccelerationStructurePrebuildInfo
+0x1435e3238	_INTC_D3D12_SetFeatureSupport
+0x1435e3258	_INTC_D3D12_GetResourceAllocationInfo
+0x1435e3280	_INTC_D3D12_CheckFeatureSupport
+0x1435e32a0	_INTC_D3D12_AddShaderCachePath
+0x1435e32c0	_INTC_D3D12_RemoveShaderCachePath
+0x1435e32e8	_INTC_D3D12_INT_CreateGraphicsPipelineState
+0x1435e3318	_INTC_D3D12_INT_CreateComputePipelineState
+0x1435e3348	_INTC_D3D12_INT_CreateGraphicsPipelineState1
+0x1435e3378	_INTC_D3D12_INT_SetCoarsePixelSizeState
+0x1435e33a0	_INTC_D3D12_INT_CreateSampler
+0x1435e33c0	_INTC_D3D12_INT_CreateCommittedResource
+0x1435e33e8	_INTC_D3D12_INT_CreatePlacedResource
+0x1435e3410	_INTC_D3D12_INT_CreateReservedResource
+0x1435e3438	_INTC_D3D12_INT_CreateGraphicsPipelineState2
+0x1435e3468	_INTC_D3D12_INT_CreateHeap
+0x1435e3488	_INTC_D3D12_INT_CreateCommittedResource1
+0x1435e34b8	_INTC_D3D12_INT_CreateCommittedResource2
+0x1435e34e8	_INTC_D3D12_INT_ReserveGpuVirtualAddress
+0x1435e3518	_INTC_D3D12_INT_CreatePlacedResource1
+0x1435e3540	_INTC_D3D12_INT_CreateReservedResource1
+0x1435e3568	_INTC_D3D12_INT_CreateReservedResource2
+0x1435e3590	_INTC_D3D12_INT_RSSetViewports
+0x1435e35b0	_INTC_D3D12_INT_ResourceBarrier
+0x1435e35d0	_INTC_D3D12_INT_CreateShaderResourceView
+0x1435e3600	_INTC_D3D12_INT_CreateRenderTargetView
+0x1435e3628	_INTC_D3D12_INT_CreateUnorderedAccessView
+0x1435e3658	_INTC_D3D12_INT_CreateProceduralTextureResourceView
+0x1435e3690	_INTC_D3D12_INT_CopyTextureRegion
+0x1435e36b8	_INTC_D3D12_INT_ClearProceduralTextureView
+0x1435e36e8	_INTC_D3D12_INT_CopyProceduralTextureStatus
+0x1435e3718	_INTC_D3D12_INT_SetProceduralTextures
+0x1435e3740	_INTC_D3D12_INT_CreateTexelMaskView
+0x1435e3768	_INTC_D3D12_INT_GetDefaultTexelMaskGranularity
+0x1435e3798	_INTC_D3D12_INT_ClearTexelMaskView
+0x1435e37c0	_INTC_D3D12_INT_ResolveTexelMask
+0x1435e37e8	_INTC_D3D12_INT_SetRootTMVs
+0x1435e3890	nvapi_Direct_GetMethod
+0x1435e38a8	nvapi_QueryInterface
+0x1435e38c0	wine_get_version
+0x1435e39c0	Connection cache is full, closing the oldest one.
+0x1435e39f8	Connection #%ld to host %s left intact
+0x1435e3a20	Re-used connection seems dead, get a new one
+0x1435e3a50	Pipe broke: handle %p, url = %s
+0x1435e3a78	In state %d with no easy_conn, bail out!
+0x1435e3aa8	Resolving timed out after %ld milliseconds
+0x1435e3ad8	Connection timed out after %ld milliseconds
+0x1435e3b10	Operation timed out after %ld milliseconds with %I64d out of %I64d bytes received
+0x1435e3b70	Operation timed out after %ld milliseconds with %I64d bytes received
+0x1435e3bb8	Hostname '%s' was found in DNS cache
+0x1435e3be0	Internal error removing splay node = %d
+0x1435e3c10	Internal error clearing splay node = %d
+0x1435e3c40	ignoring failed cookie_init for %s
+0x1435e3c68	%1023[^;
+0x1435e3c72	=] =%4999[^;
+0x1435e3c84	secure
+0x1435e3c90	httponly
+0x1435e3c9c	path
+0x1435e3ca4	domain
+0x1435e3cb0	skipped cookie with bad tailmatch domain: %s
+0x1435e3ce0	max-age
+0x1435e3ce8	expires
+0x1435e3cf0	#HttpOnly_
+0x1435e3cfc	TRUE
+0x1435e3d04	FALSE
+0x1435e3d10	Replaced
+0x1435e3d1c	Added
+0x1435e3d28	%s cookie %s="%s" for domain %s, path %s, expire %I64d
+0x1435e3d60	none
+0x1435e3d70	Set-Cookie:
+0x1435e3d80	unknown
+0x1435e3d88	%s%s%s
+0x1435e3d98	%I64d
+0x1435e3db0	# Netscape HTTP Cookie File
+0x1435e3dcc	# https://curl.haxx.se/docs/http-cookies.html
+0x1435e3dfa	# This file was generated by libcurl! Edit at your own risk.
+0x1435e3e42	# Fatal libcurl error
+0x1435e3e60	WARNING: failed to save cookies in %s
+0x1435e3e88	security.dll
+0x1435e3e98	secur32.dll
+0x1435e3ea8	InitSecurityInterfaceA
+0x1435e3ec0	proxy
+0x1435e3ec8	host
+0x1435e3ed0	Could not resolve %s: %s
+0x1435e3ef0	init_resolve_thread() failed for %s; %s
+0x1435e3f20	getaddrinfo() failed for %s:%d; %s
+0x1435e3f44	%s:%d
+0x1435e3f50	Hostname in DNS cache was stale, zapped
+0x1435e3f80	Hostname %s was found in DNS cache
+0x1435e3fa8	%255[^:]:%d
+0x1435e3fb8	Couldn't parse CURLOPT_RESOLVE removal entry '%s'!
+0x1435e3ff0	%255[^:]:%d:%255s
+0x1435e4008	Couldn't parse CURLOPT_RESOLVE entry '%s'!
+0x1435e4038	Address in '%s' found illegal!
+0x1435e4058	Added %s:%d:%s to DNS cache
+0x1435e4078	Unrecognized parameter value passed via CURLOPT_SSLVERSION
+0x1435e40b8	PRNG seeding failed
+0x1435e40d0	0P^C
+0x1435e40f0	pA^C
+0x1435e4170	<no protocol>
+0x1435e4180	identity
+0x1435e4190	SESS
+0x1435e4198	FLUSH
+0x1435e41a0	RELOAD
+0x1435e41a8	CURLOPT_SSL_VERIFYHOST no longer supports 1 as value!
+0x1435e41e0	Closing connection %ld
+0x1435e41f8	Connection %ld seems to be dead!
+0x1435e4220	can pipeline
+0x1435e4230	can multiplex
+0x1435e4240	serially
+0x1435e4250	Found bundle for host %s: %p [%s]
+0x1435e4278	Server doesn't support multi-use yet, wait
+0x1435e42a8	Server doesn't support multi-use (yet)
+0x1435e42d0	Could pipeline, but not asked to!
+0x1435e42f8	Could multiplex, but not asked to!
+0x1435e4320	Connection #%ld is still name resolving, can't reuse
+0x1435e4358	Connection #%ld isn't open enough, can't reuse
+0x1435e4388	Pipe is full, skip (%zu)
+0x1435e43a8	Penalized, skip
+0x1435e43c0	Multiplexed connection found!
+0x1435e43e0	Found pending candidate for reuse and CURLOPT_PIPEWAIT is set
+0x1435e4420	unknown proxytype option given
+0x1435e4440	Connected to %s (%s) port %ld (#%ld)
+0x1435e4468	IDN support not present, can't parse Unicode domains
+0x1435e44a0	Protocol "%s" not supported or disabled in libcurl
+0x1435e44d8	Illegal characters found in URL
+0x1435e44f8	%15[^:]:%[^
+0x1435e4508	localhost/
+0x1435e4518	127.0.0.1/
+0x1435e4528	Valid host name with slash missing in URL
+0x1435e4558	%15[^
+0x1435e455e	:]:%3[/]%[^
+0x1435e456a	/?#]%[^
+0x1435e4578	Bad URL
+0x1435e4584	/?#]%[^
+0x1435e4590	<url> malformed
+0x1435e45a0	FTP.
+0x1435e45ac	DICT.
+0x1435e45b4	DICT
+0x1435e45bc	LDAP.
+0x1435e45c4	LDAP
+0x1435e45cc	IMAP.
+0x1435e45d4	IMAP
+0x1435e45dc	SMTP.
+0x1435e45e4	smtp
+0x1435e45ec	POP3.
+0x1435e45f4	pop3
+0x1435e45fc	http
+0x1435e4608	Unwillingly accepted illegal URL using %d slash%s!
+0x1435e4640	%s://%s%s
+0x1435e4650	Rebuilt URL to: %s
+0x1435e4668	Please URL encode %% as %%25, see RFC 6874.
+0x1435e4698	Invalid IPv6 address format
+0x1435e46b8	%I64u-
+0x1435e46c8	no_proxy
+0x1435e46d8	NO_PROXY
+0x1435e46e4	_proxy
+0x1435e46f0	http_proxy
+0x1435e4700	all_proxy
+0x1435e4710	ALL_PROXY
+0x1435e4720	https
+0x1435e4728	socks5h
+0x1435e4730	socks5
+0x1435e4738	socks4a
+0x1435e4740	socks4
+0x1435e4748	socks
+0x1435e4750	http:
+0x1435e4758	Unsupported proxy scheme for '%s'
+0x1435e4780	Unsupported proxy '%s', libcurl is built without the HTTPS-proxy support.
+0x1435e47d0	No valid port number in proxy string (%s)
+0x1435e4800	[%*45[0123456789abcdefABCDEF:.]%c
+0x1435e4828	IPv6 numerical address used in URL without brackets
+0x1435e4860	;type=%c
+0x1435e4870	%s://%s%s%s:%hu%s%s%s
+0x1435e4888	Port number out of range
+0x1435e48a8	Illegal port number
+0x1435e48c0	Couldn't find host %s in the _netrc file; using defaults
+0x1435e4900	anonymous
+0x1435e4910	ftp@example.com
+0x1435e4920	No valid port number in connect to host string (%s)
+0x1435e4958	%s%s%s
+0x1435e4960	Connecting to hostname: %s%s%s
+0x1435e4980	Connecting to port: %d
+0x1435e4998	Couldn't resolve host '%s'
+0x1435e49b8	Couldn't resolve proxy '%s'
+0x1435e49d8	%s://%s
+0x1435e49e0	memory shortage
+0x1435e49f0	Found connection %ld, with requests in the pipe (%zu)
+0x1435e4a28	We can reuse, but we want a new connection anyway
+0x1435e4a60	Re-using existing connection! (#%ld) with %s %s
+0x1435e4a98	No more connections allowed to host: %d
+0x1435e4ac8	No connections available in cache
+0x1435e4af0	No connections available.
+0x1435e4b10	NTLM picked AND auth done set, clear picked!
+0x1435e4b40	NTLM-proxy picked AND auth done set, clear picked!
+0x1435e4b78	User-Agent: %s
+0x1435e4ba8	Send failure: %s
+0x1435e4bc0	Recv failure: %s
+0x1435e4bd8	Write callback asked for PAUSE when not supported!
+0x1435e4c10	Failed writing body (%zu != %zu)
+0x1435e4c38	Failed writing header
+0x1435e4c50	Data
+0x1435e4c58	Header
+0x1435e4c60	from
+0x1435e4c70	[%s %s %s]
+0x1435e4c80	Failed to set SO_KEEPALIVE on fd %d
+0x1435e4ca8	Failed to set SIO_KEEPALIVE_VALS on fd %d: %d
+0x1435e4cdc	host!
+0x1435e4ce8	Couldn't bind to interface '%s'
+0x1435e4d08	Local Interface %s is ip %s using address family %i
+0x1435e4d40	Name '%s' family %i resolved to '%s' family %i
+0x1435e4d70	Couldn't bind to '%s'
+0x1435e4d88	getsockname() failed with errno %d: %s
+0x1435e4db0	Local port: %hu
+0x1435e4dc8	Bind to local port %hu failed, trying next
+0x1435e4df8	bind failed with errno %d: %s
+0x1435e4e18	getpeername() failed with errno %d: %s
+0x1435e4e40	ssrem inet_ntop() failed with errno %d: %s
+0x1435e4e70	ssloc inet_ntop() failed with errno %d: %s
+0x1435e4ea0	Connection time-out
+0x1435e4eb8	After %ldms connect time, move on!
+0x1435e4ee0	Connection failed
+0x1435e4ef8	connect to %s port %ld failed: %s
+0x1435e4f20	Failed to connect to %s port %ld: %s
+0x1435e4f48	Could not set TCP_NODELAY: %s
+0x1435e4f68	TCP_NODELAY set
+0x1435e4f80	sa_addr inet_ntop() failed with errno %d: %s
+0x1435e4fb0	  Trying %s...
+0x1435e4fc0	Immediate connect fail for %s: %s
+0x1435e4ff0	 G^C
+0x1435e5000	7.52.1
+0x1435e5008	x86_64-pc-win32
+0x1435e5018	libcurl/7.52.1
+0x1435e5030	0Q^C
+0x1435e50b0	8Q^C
+0x1435e5130	HTTP
+0x1435e5138	HTTPS
+0x1435e5140	%s:%s
+0x1435e5148	Proxy-
+0x1435e5150	%sAuthorization: Basic %s
+0x1435e5170	Rewind stream after send
+0x1435e5190	NTLM send, close instead of sending %I64d bytes
+0x1435e51c8	The requested URL returned error: %d
+0x1435e51f0	Negotiate
+0x1435e51fc	NTLM
+0x1435e5204	Digest
+0x1435e5210	Proxy-authorization:
+0x1435e5228	Authorization:
+0x1435e5238	Basic
+0x1435e5240	Proxy
+0x1435e5248	Server
+0x1435e5250	%s auth using %s with user '%s'
+0x1435e5278	Authentication problem. Ignoring this.
+0x1435e52a0	Ignoring duplicate digest auth header.
+0x1435e52c8	Curl_http_done: called premature == %d
+0x1435e52f0	Empty reply from server
+0x1435e5308	Expect:
+0x1435e5310	100-continue
+0x1435e5320	Expect: 100-continue
+0x1435e5338	Host:
+0x1435e5340	Content-Type:
+0x1435e5350	Content-Length
+0x1435e5360	Connection
+0x1435e5370	Transfer-Encoding:
+0x1435e5390	Invalid TIMEVALUE
+0x1435e53a8	%s, %02d %s %4d %02d:%02d:%02d GMT
+0x1435e53d0	If-Modified-Since: %s
+0x1435e53e8	If-Unmodified-Since: %s
+0x1435e5408	Last-Modified: %s
+0x1435e541c	HEAD
+0x1435e5424	POST
+0x1435e5438	User-Agent:
+0x1435e5448	Referer:
+0x1435e5458	Referer: %s
+0x1435e5468	Cookie:
+0x1435e5470	Accept-Encoding:
+0x1435e5488	Accept-Encoding: %s
+0x1435e54a0	chunked
+0x1435e54a8	Chunky upload is not supported by HTTP 1.0
+0x1435e54d8	Transfer-Encoding: chunked
+0x1435e54f8	Host: %s%s%s
+0x1435e5508	Host: %s%s%s:%hu
+0x1435e551c	ftp://
+0x1435e5524	;type=
+0x1435e5530	Accept:
+0x1435e5538	Accept: */*
+0x1435e5548	Could not seek stream
+0x1435e5560	Could only read %I64d bytes from the input
+0x1435e5590	File already completely uploaded
+0x1435e55b4	Range:
+0x1435e55c0	Range: bytes=%s
+0x1435e55d8	Content-Range:
+0x1435e55e8	Content-Range: bytes 0-%I64d/%I64d
+0x1435e5610	Content-Range: bytes %s%I64d/%I64d
+0x1435e5638	Content-Range: bytes %s/%I64d
+0x1435e5668	ftp://%s:%s@%s
+0x1435e5678	Proxy-Connection:
+0x1435e5690	Proxy-Connection: Keep-Alive
+0x1435e56b0	%s HTTP/%s
+0x1435e56bc	%s%s%s%s%s%s%s%s%s%s%s
+0x1435e56d8	Cookie: 
+0x1435e56e8	%s%s=%s
+0x1435e56f0	Content-Length: 0
+0x1435e5708	Failed sending POST request
+0x1435e5728	Internal HTTP POST error!
+0x1435e5748	Content-Length:
+0x1435e5758	Content-Length: %I64d
+0x1435e5770	Could not get Content-Type header line!
+0x1435e5798	Failed sending PUT request
+0x1435e57b8	Content-Type: application/x-www-form-urlencoded
+0x1435e5800	Failed sending HTTP POST request
+0x1435e5828	Failed sending HTTP request
+0x1435e5848	upload completely sent off: %I64d out of %I64d bytes
+0x1435e5880	HTTP/
+0x1435e5888	Avoided giant realloc for header (max is %d)!
+0x1435e58b8	Failed to alloc memory for big header!
+0x1435e58e0	The requested URL returned error: %s
+0x1435e5908	Received 101
+0x1435e5918	no chunk, no close, no size. Assume close to signal end
+0x1435e5958	Connection closure while negotiating auth (HTTP 1.0?)
+0x1435e5990	HTTP error before end of send, keep sending
+0x1435e59c0	HTTP error before end of send, stop sending
+0x1435e59f0	Keep sending data to get tossed away!
+0x1435e5a18	 HTTP/%d.%d %d
+0x1435e5a28	 HTTP/2 %d
+0x1435e5a38	Lying server, not serving HTTP/2
+0x1435e5a60	 HTTP %3d
+0x1435e5a70	 RTSP/%d.%d %3d
+0x1435e5a80	HTTP 1.0, assume close after body
+0x1435e5aa8	Maximum file size exceeded
+0x1435e5ac8	Negative content-length: %I64d, closing after transfer
+0x1435e5b00	Server:
+0x1435e5b08	keep-alive
+0x1435e5b18	HTTP/1.0 proxy connection set to keep alive!
+0x1435e5b48	close
+0x1435e5b50	HTTP/1.1 proxy connection set close!
+0x1435e5b78	Connection:
+0x1435e5b88	HTTP/1.0 connection set to keep alive!
+0x1435e5bb0	deflate
+0x1435e5bb8	gzip
+0x1435e5bc0	x-gzip
+0x1435e5bc8	Content-Encoding:
+0x1435e5be0	Last-Modified:
+0x1435e5bf0	WWW-Authenticate:
+0x1435e5c08	Proxy-authenticate:
+0x1435e5c20	Location:
+0x1435e5c30	operation aborted by callback
+0x1435e5c50	Read callback asked for PAUSE when not supported!
+0x1435e5c88	read function returned funny value
+0x1435e5cac	%x%s
+0x1435e5cb8	seek callback returned error %d
+0x1435e5cd8	the ioctl callback returned %d
+0x1435e5cf8	ioctl callback returned error %d
+0x1435e5d20	necessary data rewind wasn't possible
+0x1435e5d48	The requested document is not new enough
+0x1435e5d78	The requested document is not old enough
+0x1435e5da8	Rewinding stream by : %zd bytes on url %s (zero-length body)
+0x1435e5df0	Excess found in a non pipelined read: excess = %zd url = %s (zero-length body)
+0x1435e5e40	Ignoring the response-body
+0x1435e5e60	The entire document is already downloaded
+0x1435e5e90	HTTP server doesn't seem to support byte ranges. Cannot resume.
+0x1435e5ed0	Simulate a HTTP 304 response!
+0x1435e5ef0	Failed writing data
+0x1435e5f08	%s in chunked-encoding
+0x1435e5f20	Leftovers after chunking: %zu bytes
+0x1435e5f48	Rewinding %zu bytes
+0x1435e5f60	Rewinding stream by : %zu bytes on url %s (size = %I64d, maxdownload = %I64d, bytecount = %I64d, nread = %zd)
+0x1435e5fd0	Excess found in a non pipelined read: excess = %zu, size = %I64d, maxdownload = %I64d, bytecount = %I64d
+0x1435e6040	we are done reading and this is set to close, stop send
+0x1435e6080	Failed to alloc scratch buffer!
+0x1435e60a0	We are completely uploaded and fine
+0x1435e60c8	select/poll returned error
+0x1435e60e8	Done waiting for 100-continue
+0x1435e6108	transfer closed with %I64d bytes remaining to read
+0x1435e6140	transfer closed with outstanding read data remaining
+0x1435e6178	No URL set!
+0x1435e6184	%%%02x
+0x1435e6190	%15[^?&/:]://%c
+0x1435e61a8	Maximum (%ld) redirects followed
+0x1435e61d0	Issue another request to this URL: '%s'
+0x1435e6200	Switch from POST to GET
+0x1435e6220	Disables POST, goes with %s
+0x1435e6240	Connection died, retrying a fresh connect
+0x1435e6270	--:--:--
+0x1435e6280	%2I64d:%02I64d:%02I64d
+0x1435e6298	%3I64dd %02I64dh
+0x1435e62b0	%7I64dd
+0x1435e62b8	%5I64d
+0x1435e62c0	%4I64dk
+0x1435e62c8	%2I64d.%0I64dM
+0x1435e62d8	%4I64dM
+0x1435e62e0	%2I64d.%0I64dG
+0x1435e62f0	%4I64dG
+0x1435e62f8	%4I64dT
+0x1435e6300	%4I64dP
+0x1435e6308	Callback aborted
+0x1435e6320	** Resuming transfer from byte position %I64d
+0x1435e6350	  %% Total    %% Received %% Xferd  Average Speed   Time    Time     Time  Current
+0x1435e63a3	                                 Dload  Upload   Total   Spent    Left  Speed
+0x1435e63f9	%3I64d %s  %3I64d %s  %3I64d %s  %s  %s %s %s %s %s
+0x1435e6430	Operation too slow. Less than %ld bytes/sec transferred the last %ld seconds
+0x1435e6480	Conn: %ld (%p) Receive pipe weight: (%I64d/%zu), penalized: %s
+0x1435e64c0	Site %s:%d is pipeline blacklisted
+0x1435e64e8	Server %s is blacklisted
+0x1435e6510	@i^C
+0x1435e6518	Di^C
+0x1435e6520	Hi^C
+0x1435e6528	Li^C
+0x1435e6530	Pi^C
+0x1435e6538	Ti^C
+0x1435e6540	Xi^C
+0x1435e6548	\i^C
+0x1435e6550	hi^C
+0x1435e6558	pi^C
+0x1435e66d0	AHST
+0x1435e66e8	IDLW
+0x1435e670c	MEWT
+0x1435e6718	MEST
+0x1435e6724	CEST
+0x1435e6730	MESZ
+0x1435e6760	WAST
+0x1435e676c	WADT
+0x1435e6790	EAST
+0x1435e679c	EADT
+0x1435e67c0	NZST
+0x1435e67cc	NZDT
+0x1435e67d8	IDLE
+0x1435e695c	Monday
+0x1435e6968	Tuesday
+0x1435e6970	Wednesday
+0x1435e6980	Thursday
+0x1435e698c	Friday
+0x1435e6998	Saturday
+0x1435e69a4	Sunday
+0x1435e69e0	%31[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz]
+0x1435e6a20	%02d:%02d:%02d%n
+0x1435e6a38	%02d:%02d%n
+0x1435e6a48	0123456789
+0x1435e6a58	0123456789abcdef
+0x1435e6a70	0123456789ABCDEF
+0x1435e6a88	(nil)
+0x1435e6a90	(nil)
+0x1435e6a98	0123456789abcdefghijklmnopqrstuvwxyz
+0x1435e6ac0	0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ
+0x1435e6af4	.%ld
+0x1435e6b00	kernel32
+0x1435e6b10	LoadLibraryExA
+0x1435e6b28	AddDllDirectory
+0x1435e6b38	No error
+0x1435e6b48	Unsupported protocol
+0x1435e6b60	Failed initialization
+0x1435e6b78	URL using bad/illegal format or missing URL
+0x1435e6bb0	A requested feature, protocol or option was not found built-in in this libcurl due to a build-time decision.
+0x1435e6c20	Couldn't resolve proxy name
+0x1435e6c40	Couldn't resolve host name
+0x1435e6c60	Couldn't connect to server
+0x1435e6c80	Weird server reply
+0x1435e6c98	Access denied to remote resource
+0x1435e6cc0	FTP: The server failed to connect to data port
+0x1435e6cf0	FTP: Accepting server connect has timed out
+0x1435e6d20	FTP: The server did not accept the PRET command.
+0x1435e6d58	FTP: unknown PASS reply
+0x1435e6d70	FTP: unknown PASV reply
+0x1435e6d88	FTP: unknown 227 response format
+0x1435e6db0	FTP: can't figure out the host in the PASV response
+0x1435e6de8	Error in the HTTP2 framing layer
+0x1435e6e10	FTP: couldn't set file type
+0x1435e6e30	Transferred a partial file
+0x1435e6e50	FTP: couldn't retrieve (RETR failed) the specified file
+0x1435e6e88	Quote command returned error
+0x1435e6ea8	HTTP response code said error
+0x1435e6ec8	Failed writing received data to disk/application
+0x1435e6f00	Upload failed (at start/before it took off)
+0x1435e6f30	Failed to open/read local data from file/application
+0x1435e6f68	Out of memory
+0x1435e6f78	Timeout was reached
+0x1435e6f90	FTP: command PORT failed
+0x1435e6fb0	FTP: command REST failed
+0x1435e6fd0	Requested range was not delivered by the server
+0x1435e7000	Internal problem setting up the POST
+0x1435e7028	SSL connect error
+0x1435e7040	Couldn't resume download
+0x1435e7060	Couldn't read a file:// file
+0x1435e7080	LDAP: cannot bind
+0x1435e7098	LDAP: search failed
+0x1435e70b0	A required function in the library was not found
+0x1435e70e8	Operation was aborted by an application callback
+0x1435e7120	A libcurl function was given a bad argument
+0x1435e7150	Failed binding local connection end
+0x1435e7178	Number of redirects hit maximum amount
+0x1435e71a0	An unknown option was passed in to libcurl
+0x1435e71d0	Malformed telnet option
+0x1435e71e8	SSL peer certificate or SSH remote key was not OK
+0x1435e7220	Server returned nothing (no headers, no data)
+0x1435e7250	SSL crypto engine not found
+0x1435e7270	Can not set SSL crypto engine as default
+0x1435e72a0	Failed to initialise SSL crypto engine
+0x1435e72c8	Failed sending data to the peer
+0x1435e72e8	Failure when receiving data from the peer
+0x1435e7318	Problem with the local SSL certificate
+0x1435e7340	Couldn't use specified SSL cipher
+0x1435e7370	Peer certificate cannot be authenticated with given CA certificates
+0x1435e73b8	Problem with the SSL CA cert (path? access rights?)
+0x1435e73f0	Unrecognized or bad HTTP Content or Transfer-Encoding
+0x1435e7428	Invalid LDAP URL
+0x1435e7440	Requested SSL level failed
+0x1435e7460	Failed to shut down the SSL connection
+0x1435e7488	Failed to load CRL file (path? access rights?, format?)
+0x1435e74c0	Issuer check against peer certificate failed
+0x1435e74f0	Send failed since rewinding of the data stream failed
+0x1435e7528	Login denied
+0x1435e7538	TFTP: File Not Found
+0x1435e7550	TFTP: Access Violation
+0x1435e7568	Disk full or allocation exceeded
+0x1435e7590	TFTP: Illegal operation
+0x1435e75a8	TFTP: Unknown transfer ID
+0x1435e75c8	Remote file already exists
+0x1435e75e8	TFTP: No such user
+0x1435e7600	Conversion failed
+0x1435e7618	Caller must register CURLOPT_CONV_ callback options
+0x1435e7650	Remote file not found
+0x1435e7668	Error in the SSH layer
+0x1435e7680	Socket not ready for send/recv
+0x1435e76a0	RTSP CSeq mismatch or invalid CSeq
+0x1435e76c8	RTSP session error
+0x1435e76e0	Unable to parse FTP file list
+0x1435e7700	Chunk callback failed
+0x1435e7718	The max connection limit is reached
+0x1435e7740	SSL public key does not match pinned public key
+0x1435e7770	SSL server certificate status verification FAILED
+0x1435e77a8	Stream error in the HTTP/2 framing layer
+0x1435e77d8	Unknown error
+0x1435e77e8	Call interrupted
+0x1435e7800	Bad file
+0x1435e7810	Bad access
+0x1435e7820	Bad argument
+0x1435e7830	Invalid arguments
+0x1435e7848	Out of file descriptors
+0x1435e7860	Call would block
+0x1435e7878	Blocking call in progress
+0x1435e7898	Descriptor is not a socket
+0x1435e78b8	Need destination address
+0x1435e78d8	Bad message size
+0x1435e78f0	Bad protocol
+0x1435e7900	Protocol option is unsupported
+0x1435e7920	Protocol is unsupported
+0x1435e7938	Socket is unsupported
+0x1435e7950	Operation not supported
+0x1435e7968	Address family not supported
+0x1435e7988	Protocol family not supported
+0x1435e79a8	Address already in use
+0x1435e79c0	Address not available
+0x1435e79d8	Network down
+0x1435e79e8	Network unreachable
+0x1435e7a00	Network has been reset
+0x1435e7a18	Connection was aborted
+0x1435e7a30	Connection was reset
+0x1435e7a48	No buffer space
+0x1435e7a58	Socket is already connected
+0x1435e7a78	Socket is not connected
+0x1435e7a90	Socket has been shut down
+0x1435e7ab0	Too many references
+0x1435e7ac8	Timed out
+0x1435e7ad8	Connection refused
+0x1435e7aec	Loop??
+0x1435e7af8	Name too long
+0x1435e7b08	Host down
+0x1435e7b18	Host unreachable
+0x1435e7b30	Not empty
+0x1435e7b40	Process limit reached
+0x1435e7b58	Too many users
+0x1435e7b68	Bad quota
+0x1435e7b78	Something is stale
+0x1435e7b90	Remote error
+0x1435e7ba0	Disconnected
+0x1435e7bb0	Winsock library is not ready
+0x1435e7bd0	Winsock library not initialised
+0x1435e7bf0	Winsock version not supported
+0x1435e7c10	Host not found
+0x1435e7c20	Host not found, try again
+0x1435e7c40	Unrecoverable error in call to nameserver
+0x1435e7c70	No data record of requested type
+0x1435e7c98	Unknown error %d (%#x)
+0x1435e7cb0	CRYPT_E_REVOKED
+0x1435e7cc0	SEC_E_ALGORITHM_MISMATCH
+0x1435e7ce0	SEC_E_BAD_BINDINGS
+0x1435e7cf8	SEC_E_BAD_PKGID
+0x1435e7d08	SEC_E_BUFFER_TOO_SMALL
+0x1435e7d20	SEC_E_CANNOT_INSTALL
+0x1435e7d38	SEC_E_CANNOT_PACK
+0x1435e7d50	SEC_E_CERT_EXPIRED
+0x1435e7d68	SEC_E_CERT_UNKNOWN
+0x1435e7d80	SEC_E_CERT_WRONG_USAGE
+0x1435e7d98	SEC_E_CONTEXT_EXPIRED
+0x1435e7db0	SEC_E_CROSSREALM_DELEGATION_FAILURE
+0x1435e7dd8	SEC_E_CRYPTO_SYSTEM_INVALID
+0x1435e7df8	SEC_E_DECRYPT_FAILURE
+0x1435e7e10	SEC_E_DELEGATION_POLICY
+0x1435e7e28	SEC_E_DELEGATION_REQUIRED
+0x1435e7e48	SEC_E_DOWNGRADE_DETECTED
+0x1435e7e68	SEC_E_ENCRYPT_FAILURE
+0x1435e7e80	SEC_E_ILLEGAL_MESSAGE
+0x1435e7e98	SEC_E_INCOMPLETE_CREDENTIALS
+0x1435e7eb8	SEC_E_INCOMPLETE_MESSAGE
+0x1435e7ed8	SEC_E_INSUFFICIENT_MEMORY
+0x1435e7ef8	SEC_E_INTERNAL_ERROR
+0x1435e7f10	SEC_E_INVALID_HANDLE
+0x1435e7f28	SEC_E_INVALID_PARAMETER
+0x1435e7f40	SEC_E_INVALID_TOKEN
+0x1435e7f58	SEC_E_ISSUING_CA_UNTRUSTED
+0x1435e7f78	SEC_E_ISSUING_CA_UNTRUSTED_KDC
+0x1435e7f98	SEC_E_KDC_CERT_EXPIRED
+0x1435e7fb0	SEC_E_KDC_CERT_REVOKED
+0x1435e7fc8	SEC_E_KDC_INVALID_REQUEST
+0x1435e7fe8	SEC_E_KDC_UNABLE_TO_REFER
+0x1435e8008	SEC_E_KDC_UNKNOWN_ETYPE
+0x1435e8020	SEC_E_LOGON_DENIED
+0x1435e8038	SEC_E_MAX_REFERRALS_EXCEEDED
+0x1435e8058	SEC_E_MESSAGE_ALTERED
+0x1435e8070	SEC_E_MULTIPLE_ACCOUNTS
+0x1435e8088	SEC_E_MUST_BE_KDC
+0x1435e80a0	SEC_E_NOT_OWNER
+0x1435e80b0	SEC_E_NO_AUTHENTICATING_AUTHORITY
+0x1435e80d8	SEC_E_NO_CREDENTIALS
+0x1435e80f0	SEC_E_NO_IMPERSONATION
+0x1435e8108	SEC_E_NO_IP_ADDRESSES
+0x1435e8120	SEC_E_NO_KERB_KEY
+0x1435e8138	SEC_E_NO_PA_DATA
+0x1435e8150	SEC_E_NO_S4U_PROT_SUPPORT
+0x1435e8170	SEC_E_NO_TGT_REPLY
+0x1435e8188	SEC_E_OUT_OF_SEQUENCE
+0x1435e81a0	SEC_E_PKINIT_CLIENT_FAILURE
+0x1435e81c0	SEC_E_PKINIT_NAME_MISMATCH
+0x1435e81e0	SEC_E_POLICY_NLTM_ONLY
+0x1435e81f8	SEC_E_QOP_NOT_SUPPORTED
+0x1435e8210	SEC_E_REVOCATION_OFFLINE_C
+0x1435e8230	SEC_E_REVOCATION_OFFLINE_KDC
+0x1435e8250	SEC_E_SECPKG_NOT_FOUND
+0x1435e8268	SEC_E_SECURITY_QOS_FAILED
+0x1435e8288	SEC_E_SHUTDOWN_IN_PROGRESS
+0x1435e82a8	SEC_E_SMARTCARD_CERT_EXPIRED
+0x1435e82c8	SEC_E_SMARTCARD_CERT_REVOKED
+0x1435e82e8	SEC_E_SMARTCARD_LOGON_REQUIRED
+0x1435e8308	SEC_E_STRONG_CRYPTO_NOT_SUPPORTED
+0x1435e8330	SEC_E_TARGET_UNKNOWN
+0x1435e8348	SEC_E_TIME_SKEW
+0x1435e8358	SEC_E_TOO_MANY_PRINCIPALS
+0x1435e8378	SEC_E_UNFINISHED_CONTEXT_DELETED
+0x1435e83a0	SEC_E_UNKNOWN_CREDENTIALS
+0x1435e83c0	SEC_E_UNSUPPORTED_FUNCTION
+0x1435e83e0	SEC_E_UNSUPPORTED_PREAUTH
+0x1435e8400	SEC_E_UNTRUSTED_ROOT
+0x1435e8418	SEC_E_WRONG_CREDENTIAL_HANDLE
+0x1435e8438	SEC_E_WRONG_PRINCIPAL
+0x1435e8450	SEC_I_COMPLETE_AND_CONTINUE
+0x1435e8470	SEC_I_COMPLETE_NEEDED
+0x1435e8488	SEC_I_CONTEXT_EXPIRED
+0x1435e84a0	SEC_I_CONTINUE_NEEDED
+0x1435e84b8	SEC_I_INCOMPLETE_CREDENTIALS
+0x1435e84d8	SEC_I_LOCAL_LOGON
+0x1435e84f0	SEC_I_NO_LSA_CONTEXT
+0x1435e8508	SEC_I_RENEGOTIATE
+0x1435e8520	SEC_I_SIGNATURE_NEEDED
+0x1435e8540	SEC_E_ILLEGAL_MESSAGE (0x%08X) - This error usually occurs when a fatal SSL/TLS alert is received (e.g. handshake failed). More detail may be available in the Windows System event log.
+0x1435e8600	%s (0x%08X)
+0x1435e8610	%s - %s
+0x1435e8618	%d.%d.%d.%d
+0x1435e8628	schannel: SSL/TLS connection with %s port %hu (step 1/3)
+0x1435e8664	ntdll
+0x1435e8670	schannel: re-using existing credential handle
+0x1435e86a0	schannel: incremented credential handle refcount = %d
+0x1435e86d8	schannel: disabled server certificate revocation checks
+0x1435e8718	schannel: checking server certificate revocation
+0x1435e8750	schannel: verifyhost setting prevents Schannel from comparing the supplied target name with the subject names in server certificates. Also disables SNI.
+0x1435e87f0	Schannel: TLS 1.3 is not yet supported
+0x1435e8818	Unrecognized parameter passed via CURLOPT_SSLVERSION
+0x1435e8850	schannel: unable to allocate memory
+0x1435e8878	Microsoft Unified Security Protocol Provider
+0x1435e88a8	schannel: SNI or certificate check failed: %s
+0x1435e88d8	schannel: AcquireCredentialsHandle failed: %s
+0x1435e8908	schannel: using IP address, SNI is not supported by OS.
+0x1435e8948	http/1.1
+0x1435e8958	schannel: ALPN, offering %s
+0x1435e8978	schannel: initial InitializeSecurityContext failed: %s
+0x1435e89b0	schannel: sending initial handshake data: sending %lu bytes...
+0x1435e89f0	schannel: failed to send initial handshake data: sent %zd of %lu bytes
+0x1435e8a38	schannel: sent initial handshake data: sent %zd bytes
+0x1435e8a70	schannel: SSL/TLS connection with %s port %hu (step 2/3)
+0x1435e8ab0	schannel: unable to re-allocate memory
+0x1435e8ad8	schannel: failed to receive handshake, need more data
+0x1435e8b10	schannel: failed to receive handshake, SSL/TLS connection failed
+0x1435e8b58	schannel: encrypted data buffer: offset %zu length %zu
+0x1435e8b90	schannel: received incomplete message, need more data
+0x1435e8bc8	schannel: a client certificate has been requested
+0x1435e8c00	schannel: sending next handshake data: sending %lu bytes...
+0x1435e8c40	schannel: failed to send next handshake data: sent %zd of %lu bytes
+0x1435e8c88	schannel: next InitializeSecurityContext failed: %s
+0x1435e8cc0	schannel: encrypted data length: %lu
+0x1435e8ce8	schannel: SSL/TLS handshake complete
+0x1435e8d10	schannel: SSL/TLS connection with %s port %hu (step 3/3)
+0x1435e8d50	schannel: failed to setup sequence detection
+0x1435e8d80	schannel: failed to setup replay detection
+0x1435e8db0	schannel: failed to setup confidentiality
+0x1435e8de0	schannel: failed to setup memory allocation
+0x1435e8e10	schannel: failed to setup stream orientation
+0x1435e8e40	schannel: failed to retrieve ALPN result
+0x1435e8e70	schannel: ALPN, server accepted to use %.*s
+0x1435e8ea0	ALPN, server did not agree to a protocol
+0x1435e8ed0	schannel: old credential handle is stale, removing
+0x1435e8f08	schannel: failed to store credential handle
+0x1435e8f38	schannel: stored credential handle in session cache
+0x1435e8f70	schannel: failed to retrieve remote cert context
+0x1435e8fa8	SSL/TLS connection timeout
+0x1435e8fc8	select/poll on SSL/TLS socket, errno: %d
+0x1435e8ff8	schannel: timed out sending data (bytes sent: %zd)
+0x1435e9030	select/poll on SSL socket, errno: %d
+0x1435e9058	schannel: client wants to read %zu bytes
+0x1435e9088	schannel: enough decrypted data is already available
+0x1435e90c0	schannel: an unrecoverable error occurred in a prior call
+0x1435e9100	schannel: server indicated shutdown in a prior call
+0x1435e9138	schannel: encdata_buffer resized %zu
+0x1435e9160	schannel: Curl_read_plain returned CURLE_AGAIN
+0x1435e9190	schannel: Curl_read_plain returned CURLE_RECV_ERROR
+0x1435e91c8	schannel: Curl_read_plain returned error %d
+0x1435e91f8	schannel: server closed the connection
+0x1435e9220	schannel: encrypted data got %zd
+0x1435e9248	schannel: decrypted data length: %lu
+0x1435e9270	schannel: decrypted data added: %zu
+0x1435e9298	schannel: decrypted data cached: offset %zu length %zu
+0x1435e92d0	schannel: encrypted data cached: offset %zu length %zu
+0x1435e9308	schannel: remote party requests renegotiation
+0x1435e9338	schannel: can't renogotiate, an error is pending
+0x1435e9370	schannel: can't renogotiate, encrypted data available
+0x1435e93a8	schannel: renegotiating SSL/TLS connection
+0x1435e93d8	schannel: renegotiation failed
+0x1435e93f8	schannel: SSL/TLS connection renegotiated
+0x1435e9428	schannel: failed to decrypt data, need more data
+0x1435e9460	schannel: failed to read data from server: %s
+0x1435e9490	schannel: decrypted data buffer: offset %zu length %zu
+0x1435e94c8	schannel: schannel_recv cleanup
+0x1435e94f0	schannel: server closed abruptly (missing close_notify)
+0x1435e9530	schannel: decrypted data returned %zu
+0x1435e9558	schannel: shutting down SSL/TLS connection with %s port %hu
+0x1435e9598	schannel: ApplyControlToken failure: %s
+0x1435e95c0	schannel: failed to send close msg: %s (bytes written: %zd)
+0x1435e9600	schannel: clear security context handle
+0x1435e962c	WinSSL
+0x1435e9680	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/
+0x1435e96d0	ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_
+0x1435e9714	%c%c==
+0x1435e9720	%c%c%c=
+0x1435e9728	%c%c%c%c
+0x1435e9734	HOME
+0x1435e973c	_netrc
+0x1435e9750	machine
+0x1435e9758	login
+0x1435e9760	%.*s
+0x1435e9768	%sAuthorization: Digest %s
+0x1435e9788	NTLM auth restarted
+0x1435e97a0	NTLM handshake rejected
+0x1435e97c0	NTLM handshake failure (internal error)
+0x1435e97f0	%sAuthorization: NTLM %s
+0x1435e9810	SOCKS4%s: connecting to HTTP proxy %s port %d
+0x1435e9840	SOCKS4 communication to %s:%d
+0x1435e9860	SOCKS4 connect to IPv4 %s (locally resolved)
+0x1435e9890	SOCKS4 connection to %s not supported
+0x1435e98b8	Failed to resolve "%s" for SOCKS4 connect.
+0x1435e98e8	Too long SOCKS proxy name, can't use!
+0x1435e9910	Failed to send SOCKS4 connect request.
+0x1435e9938	Failed to receive SOCKS4 connect request ack.
+0x1435e9968	SOCKS4 reply has wrong version, version should be 4.
+0x1435e99a0	SOCKS4%s request granted.
+0x1435e99c0	Can't complete SOCKS4 connection to %d.%d.%d.%d:%d. (%d), request rejected or failed.
+0x1435e9a20	Can't complete SOCKS4 connection to %d.%d.%d.%d:%d. (%d), request rejected because SOCKS server cannot connect to identd on the client.
+0x1435e9ab0	Can't complete SOCKS4 connection to %d.%d.%d.%d:%d. (%d), request rejected because the client program and identd report different user-ids.
+0x1435e9b40	Can't complete SOCKS4 connection to %d.%d.%d.%d:%d. (%d), Unknown.
+0x1435e9b88	SOCKS5: connecting to HTTP proxy %s port %d
+0x1435e9bc0	SOCKS5: server resolving disabled for hostnames of length > 255 [actual len=%zu]
+0x1435e9c18	SOCKS5: no connection here
+0x1435e9c38	SOCKS5: connection timeout
+0x1435e9c58	SOCKS5: error occurred during connection
+0x1435e9c88	SOCKS5 communication to %s:%d
+0x1435e9ca8	Unable to send initial SOCKS5 request.
+0x1435e9cd0	SOCKS5 nothing to read
+0x1435e9ce8	SOCKS5 read timeout
+0x1435e9d00	SOCKS5 read error occurred
+0x1435e9d20	Unable to receive initial SOCKS5 response.
+0x1435e9d50	Received invalid version in initial SOCKS5 response.
+0x1435e9d88	Unable to negotiate SOCKS5 GSS-API context.
+0x1435e9db8	Failed to send SOCKS5 sub-negotiation request.
+0x1435e9de8	Unable to receive SOCKS5 sub-negotiation response.
+0x1435e9e20	User was rejected by the SOCKS5 server (%d %d).
+0x1435e9e50	No authentication method was acceptable. (It is quite likely that the SOCKS5 server wanted a username/password, since none was supplied to the server on this connection.)
+0x1435e9f00	No authentication method was acceptable.
+0x1435e9f30	Undocumented SOCKS5 mode attempted to be used by server.
+0x1435e9f70	SOCKS5 connect to IPv4 %s (locally resolved)
+0x1435e9fa0	SOCKS5 connect to IPv6 %s (locally resolved)
+0x1435e9fd0	SOCKS5 connection to %s not supported
+0x1435e9ff8	Failed to resolve "%s" for SOCKS5 connect.
+0x1435ea028	SOCKS5 GSS-API protection not yet implemented.
+0x1435ea058	Failed to send SOCKS5 connect request.
+0x1435ea080	Failed to receive SOCKS5 connect request ack.
+0x1435ea0b0	SOCKS5 reply has wrong version, version should be 5.
+0x1435ea0e8	Can't complete SOCKS5 connection to %d.%d.%d.%d:%d. (%d)
+0x1435ea128	Can't complete SOCKS5 connection to %s:%d. (%d)
+0x1435ea160	Can't complete SOCKS5 connection to %02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%d. (%d)
+0x1435ea1d8	SOCKS5 request granted.
+0x1435ea1f8	Establish HTTP proxy tunnel to %s:%hu
+0x1435ea220	%s:%hu
+0x1435ea228	CONNECT
+0x1435ea230	%s%s%s:%hu
+0x1435ea240	Host: %s
+0x1435ea250	CONNECT %s HTTP/%s
+0x1435ea264	%s%s%s%s
+0x1435ea270	Failed sending CONNECT to proxy
+0x1435ea290	Proxy CONNECT aborted due to timeout
+0x1435ea2b8	CONNECT response too large!
+0x1435ea2d8	Proxy CONNECT aborted due to select/poll error
+0x1435ea308	Proxy CONNECT connection closed
+0x1435ea330	Proxy CONNECT aborted
+0x1435ea348	chunk reading DONE
+0x1435ea360	Ignore %I64d bytes of response-body
+0x1435ea388	Ignore chunked response-body
+0x1435ea3a8	Content-Length: in %03d response
+0x1435ea3d0	Transfer-Encoding: in %03d response
+0x1435ea3f8	CONNECT responded chunked
+0x1435ea418	HTTP/1.%d %d
+0x1435ea428	TUNNEL_STATE switched to: %d
+0x1435ea448	Connect me again please
+0x1435ea468	Received HTTP code %d from proxy after CONNECT
+0x1435ea498	Proxy replied OK to CONNECT request
+0x1435ea4d0	/../
+0x1435ea540	.gif
+0x1435ea548	image/gif
+0x1435ea554	.jpg
+0x1435ea560	image/jpeg
+0x1435ea56c	.jpeg
+0x1435ea574	.txt
+0x1435ea580	text/plain
+0x1435ea58c	.html
+0x1435ea598	text/html
+0x1435ea5a4	.xml
+0x1435ea5b0	application/xml
+0x1435ea5c0	; filename="%s"
+0x1435ea5d0	Content-Type: multipart/form-data
+0x1435ea5f8	%s; boundary=%s
+0x1435ea60c	--%s
+0x1435ea618	Content-Disposition: form-data; name="
+0x1435ea64a	Content-Type: multipart/mixed; boundary=%s
+0x1435ea67a	--%s
+0x1435ea680	Content-Disposition: attachment
+0x1435ea6a2	Content-Type: %s
+0x1435ea6c8	couldn't open file "%s"
+0x1435ea6e2	--%s--
+0x1435ea6f2	--%s--
+0x1435ea700	------------------------%08x%08x
+0x1435ea728	Too long hexadecimal number
+0x1435ea748	Illegal or missing hexadecimal sequence
+0x1435ea770	Malformed encoding found
+0x1435ea790	Write error
+0x1435ea7a0	Bad content-encoding found
+0x1435ea7c0	WDigest
+0x1435ea7c8	realm
+0x1435ea7d0	NTLM handshake failure (empty type-2 message)
+0x1435ea800	NTLM handshake failure (type-3 message): Status=%x
+0x1435ea838	SPNEGO handshake failure (empty challenge message)
+0x1435ea870	%sAuthorization: Negotiate %s
+0x1435ea898	2.5.4.3
+0x1435ea8a0	2.5.29.17
+0x1435eaba0	1.2.840.10040.4.1
+0x1435eabb8	1.2.840.10040.4.3
+0x1435eabd0	dsa-with-sha1
+0x1435eabe0	1.2.840.10045.2.1
+0x1435eabf8	ecPublicKey
+0x1435eac08	1.2.840.10045.3.0.1
+0x1435eac20	c2pnb163v1
+0x1435eac30	1.2.840.10045.4.1
+0x1435eac48	ecdsa-with-SHA1
+0x1435eac58	1.2.840.10046.2.1
+0x1435eac70	dhpublicnumber
+0x1435eac80	1.2.840.113549.1.1.1
+0x1435eac98	rsaEncryption
+0x1435eaca8	1.2.840.113549.1.1.2
+0x1435eacc0	md2WithRSAEncryption
+0x1435eacd8	1.2.840.113549.1.1.4
+0x1435eacf0	md5WithRSAEncryption
+0x1435ead08	1.2.840.113549.1.1.5
+0x1435ead20	sha1WithRSAEncryption
+0x1435ead38	1.2.840.113549.1.1.10
+0x1435ead50	RSASSA-PSS
+0x1435ead60	1.2.840.113549.1.1.14
+0x1435ead78	sha224WithRSAEncryption
+0x1435ead90	1.2.840.113549.1.1.11
+0x1435eada8	sha256WithRSAEncryption
+0x1435eadc0	1.2.840.113549.1.1.12
+0x1435eadd8	sha384WithRSAEncryption
+0x1435eadf0	1.2.840.113549.1.1.13
+0x1435eae08	sha512WithRSAEncryption
+0x1435eae20	1.2.840.113549.2.2
+0x1435eae38	1.2.840.113549.2.5
+0x1435eae50	1.3.14.3.2.26
+0x1435eae60	sha1
+0x1435eae70	2.5.4.4
+0x1435eae80	2.5.4.5
+0x1435eae88	serialNumber
+0x1435eae98	2.5.4.6
+0x1435eaea0	2.5.4.7
+0x1435eaea8	2.5.4.8
+0x1435eaeb8	2.5.4.9
+0x1435eaec0	streetAddress
+0x1435eaed0	2.5.4.10
+0x1435eaee0	2.5.4.11
+0x1435eaef0	2.5.4.12
+0x1435eaefc	title
+0x1435eaf08	2.5.4.13
+0x1435eaf18	description
+0x1435eaf28	2.5.4.17
+0x1435eaf38	postalCode
+0x1435eaf48	2.5.4.41
+0x1435eaf58	2.5.4.42
+0x1435eaf68	givenName
+0x1435eaf78	2.5.4.43
+0x1435eaf88	initials
+0x1435eaf98	2.5.4.44
+0x1435eafa8	generationQualifier
+0x1435eafc0	2.5.4.45
+0x1435eafd0	X500UniqueIdentifier
+0x1435eafe8	2.5.4.46
+0x1435eaff8	dnQualifier
+0x1435eb008	2.5.4.65
+0x1435eb018	pseudonym
+0x1435eb028	1.2.840.113549.1.9.1
+0x1435eb040	emailAddress
+0x1435eb050	2.5.4.72
+0x1435eb05c	role
+0x1435eb068	subjectAltName
+0x1435eb078	2.5.29.18
+0x1435eb088	issuerAltName
+0x1435eb098	2.5.29.19
+0x1435eb0a8	basicConstraints
+0x1435eb0c0	2.16.840.1.101.3.4.2.4
+0x1435eb0d8	sha224
+0x1435eb0e0	2.16.840.1.101.3.4.2.1
+0x1435eb0f8	sha256
+0x1435eb100	2.16.840.1.101.3.4.2.2
+0x1435eb118	sha384
+0x1435eb120	2.16.840.1.101.3.4.2.3
+0x1435eb138	sha512
+0x1435eb140	%02x:
+0x1435eb14c	%s%lx
+0x1435eb154	 GMT
+0x1435eb160	%.4s-%.2s-%.2s %.2s:%.2s:%c%c%s%.*s%s%.*s
+0x1435eb198	%u%.2s-%.2s-%.2s %.2s:%.2s:%.2s %.*s
+0x1435eb1c0	   %s: %s
+0x1435eb1d0	   RSA Public Key (%lu bits)
+0x1435eb1f8	RSA Public Key
+0x1435eb208	rsa(n)
+0x1435eb210	rsa(e)
+0x1435eb218	dsa(p)
+0x1435eb220	dsa(q)
+0x1435eb228	dsa(g)
+0x1435eb230	dsa(pub_key)
+0x1435eb240	dh(p)
+0x1435eb248	dh(g)
+0x1435eb250	dh(pub_key)
+0x1435eb260	Subject
+0x1435eb268	%2d Subject: %s
+0x1435eb27c	Issuer
+0x1435eb288	   Issuer: %s
+0x1435eb298	   Version: %lu (0x%lx)
+0x1435eb2b8	Serial Number
+0x1435eb2c8	   Serial Number: %s
+0x1435eb2e0	Signature Algorithm
+0x1435eb2f8	   Signature Algorithm: %s
+0x1435eb318	Start Date
+0x1435eb328	   Start Date: %s
+0x1435eb340	Expire Date
+0x1435eb350	   Expire Date: %s
+0x1435eb368	Public Key Algorithm
+0x1435eb380	   Public Key Algorithm: %s
+0x1435eb3a0	Signature
+0x1435eb3b0	   Signature: %s
+0x1435eb3c8	-----BEGIN CERTIFICATE-----
+0x1435eb3e8	-----END CERTIFICATE-----
+0x1435eb404	Cert
+0x1435eb410	SSPI error: %s failed: %s
+0x1435eb42c	rcmd
+0x1435eb434	%s/%s
+0x1435eb440	Kerberos
+0x1435eb450	AcquireCredentialsHandle
+0x1435eb470	Failed to acquire credentials.
+0x1435eb490	InitializeSecurityContext
+0x1435eb4b0	Failed to initialise security context.
+0x1435eb4d8	Failed to send SSPI authentication request.
+0x1435eb508	Failed to send SSPI authentication token.
+0x1435eb538	Failed to receive SSPI authentication response.
+0x1435eb568	User was rejected by the SOCKS5 server (%u %u).
+0x1435eb598	Invalid SSPI authentication response type (%u %u).
+0x1435eb5d0	Failed to receive SSPI authentication token.
+0x1435eb600	QueryCredentialAttributes
+0x1435eb620	Failed to determine user name.
+0x1435eb640	SOCKS5 server authencticated user %s with GSS-API.
+0x1435eb678	integrity
+0x1435eb688	confidentiality
+0x1435eb698	SOCKS5 server supports GSS-API %s data protection.
+0x1435eb6d0	QueryContextAttributes
+0x1435eb6e8	Failed to query security context attributes.
+0x1435eb718	EncryptMessage
+0x1435eb728	Failed to send SSPI encryption request.
+0x1435eb750	Failed to send SSPI encryption type.
+0x1435eb778	Failed to receive SSPI encryption response.
+0x1435eb7a8	Invalid SSPI encryption response type (%u %u).
+0x1435eb7d8	Failed to receive SSPI encryption type.
+0x1435eb800	DecryptMessage
+0x1435eb810	Invalid SSPI encryption response length (%lu).
+0x1435eb840	out GSS-API data
+0x1435eb858	 GSS-API integrity
+0x1435eb870	 GSS-API confidentiality
+0x1435eb890	SOCKS5 access with%s protection granted.
+0x1435eb8c0	WARNING: Using weak random seed
+0x1435eb94b	}h><P
+0x1435eba20	AcquireSRWLockExclusive
+0x1435eba38	ReleaseSRWLockExclusive
+0x1435ebb18	game/BNetCommon/Protobuf/Presence.proto
+0x1435ebb40	D:\Madness\production\Worker\2_25_0_1\game\BNetCommon\Protobuf\Presence.pb.cc
+0x1435ebb91	'game/BNetCommon/Protobuf/Presence.proto
+0x1435ebbbb	presence"B
+0x1435ebbc7	PresenceLastPlatform
+0x1435ebbdf	platform
+0x1435ebcd0	game/BNetCommon/Protobuf/Authentication.proto
+0x1435ebd00	D:\Madness\production\Worker\2_25_0_1\game\BNetCommon\Protobuf\Authentication.pb.cc
+0x1435ebd61	-game/BNetCommon/Protobuf/Authentication.proto
+0x1435ebd91	authentication"
+0x1435ebda4	LobbyReferralPayload
+0x1435ebdbc	onlineId
+0x1435ebddb	isTrial
+0x1435ebdec	psnAccountId
+0x1435ebe02	hasPsPlus
+0x1435ebe15	psnStoreRegion
+0x1435ebe2d	nxNSAID
+0x1435ebe3e	nxAccountID
+0x1435ebe53	steamID
+0x1435ebe64	nexonID
+0x1435ebe78	group_membership
+0x1435ec1f8	de l'
+0x1435ec20c	de la 
+0x1435ec214	les 
+0x1435ec21c	des 
+0x1435ec230	Les 
+0x1435ec244	dos 
+0x1435ec258	das 
+0x1435ec260	%02u
+0x1435ec268	%04u
+0x1435ec270	%%0%dllX
+0x1435ec280	%%0%dlld
+0x1435ec28c	%03llu
+0x1435ec294	%02llu
+0x1435ec29c	%%.%df
+0x1435ec2d8	bcPQTransform
+0x1435ec2f8	bcMtx44
+0x1435ec300	center
+0x1435ec308	quaternion
+0x1435ec318	localCenter
+0x1435ec328	center0
+0x1435ec330	quaternion0
+0x1435ec33c	alpha0
+0x1435ec348	dmSweep
+0x1435ec350	transform
+0x1435ec360	linearVelocity
+0x1435ec370	angularVelocity
+0x1435ec380	sweep
+0x1435ec38c	invI
+0x1435ec394	force
+0x1435ec39c	torque
+0x1435ec3a8	fixtureList
+0x1435ec3b8	fixtureCount
+0x1435ec3c8	jointListKey
+0x1435ec3d8	mass
+0x1435ec3e0	invMass
+0x1435ec3e8	gravityScale
+0x1435ec3f8	linearDamping
+0x1435ec408	angularDamping
+0x1435ec418	inertiaScale
+0x1435ec428	sleepTime
+0x1435ec438	minRadius
+0x1435ec448	maxRadius
+0x1435ec458	approximateRadius
+0x1435ec470	massStabilizationScale
+0x1435ec488	islandStamp
+0x1435ec498	awakeIndex
+0x1435ec4a8	revision
+0x1435ec4b8	toiCount
+0x1435ec4c8	debugBin
+0x1435ec4d8	bodyType
+0x1435ec4e8	enableSleeping
+0x1435ec4f8	isAwake
+0x1435ec500	isEnabled
+0x1435ec510	isStabilized
+0x1435ec520	useContinuous
+0x1435ec530	isBullet
+0x1435ec540	isSubset
+0x1435ec54c	isFast
+0x1435ec558	allowFastRotation
+0x1435ec570	characterMover
+0x1435ec580	dmBody
+0x1435ec680	categoryBits
+0x1435ec690	includeMask
+0x1435ec6a0	groupIndex
+0x1435ec6b0	dmFilter
+0x1435ec6bc	aabb
+0x1435ec6c8	shapeIndex
+0x1435ec6d8	userData
+0x1435ec6e8	contactListKey
+0x1435ec6f8	contactCount
+0x1435ec708	ownerIndex
+0x1435ec718	ownerNext
+0x1435ec728	density
+0x1435ec730	friction
+0x1435ec740	restitution
+0x1435ec750	rollingResistance
+0x1435ec768	impulseFactor
+0x1435ec778	explosionFactor
+0x1435ec788	explosionLiftFactor
+0x1435ec7a0	windFactor
+0x1435ec7b0	dragFactor
+0x1435ec7c0	liftFactor
+0x1435ec7d0	aabbMargin
+0x1435ec7e0	characterPush
+0x1435ec7f0	softContactFrequencyHz
+0x1435ec808	softContactDampingRatio
+0x1435ec820	filter
+0x1435ec828	proxyId
+0x1435ec830	materialId
+0x1435ec840	gameFlags
+0x1435ec850	boneIndex
+0x1435ec860	ownerType
+0x1435ec870	isSensor
+0x1435ec880	clientDebugDraw
+0x1435ec890	dmFixture
+0x1435ec8cf	?child1
+0x1435ec8d8	child2
+0x1435ec8e0	dmDynamicTree::Node
+0x1435ec8f4	nodes
+0x1435ec900	capacity
+0x1435ec910	freeList
+0x1435ec920	proxyCount
+0x1435ec930	dmDynamicTree
+0x1435ec950	m_index
+0x1435ec958	m_inv_dt0
+0x1435ec968	m_gravity
+0x1435ec978	m_broadPhase
+0x1435ec988	m_bodies
+0x1435ec998	m_fixtures
+0x1435ec9a8	m_spheres
+0x1435ec9b8	m_capsules
+0x1435ec9c8	m_polytopes
+0x1435ec9d8	m_contacts
+0x1435ec9e8	m_convexContacts
+0x1435eca00	m_awakeBodies
+0x1435eca10	m_awakeContacts
+0x1435eca20	m_useSleep
+0x1435eca30	m_useWarmStarting
+0x1435eca48	m_useContinuous
+0x1435eca58	dmWorld
+0x1435ecb4f	?point
+0x1435ecb58	separation
+0x1435ecb68	normalImpulse
+0x1435ecb78	materialA
+0x1435ecb84	isNew
+0x1435ecb90	dmManifoldPoint
+0x1435ecba0	points
+0x1435ecba8	tangentImpulse
+0x1435ecbb8	rollingImpulse
+0x1435ecbc8	twistImpulse
+0x1435ecbd8	materialIdB
+0x1435ecbe8	pointCount
+0x1435ecbf8	dmManifold
+0x1435ecc08	fixtureIndex
+0x1435ecc18	prevKey
+0x1435ecc20	nextKey
+0x1435ecc28	dmContact::Edge
+0x1435ecc38	edges
+0x1435ecc40	manifolds
+0x1435ecc50	subIndex
+0x1435ecc60	isSolid
+0x1435ecc68	isTouching
+0x1435ecc78	dmContact
+0x1435ecd1f	;m_p
+0x1435ecd28	m_radius
+0x1435ecd38	dmSphere
+0x1435ecd44	m_p1
+0x1435ecd4c	m_p2
+0x1435ecd58	dmCapsule
+0x1435ecdf0	twinOffset
+0x1435ecdfc	tail
+0x1435ece04	next
+0x1435ece10	dmSubEdge
+0x1435ece20	m_centroid
+0x1435ece30	m_vertices
+0x1435ece40	m_planes
+0x1435ece50	m_faceSubEdges
+0x1435ece60	m_subEdges
+0x1435ece70	m_vertexCount
+0x1435ece80	m_faceCount
+0x1435ece90	m_subEdgeCount
+0x1435ecea0	m_volume
+0x1435eceac	m_area
+0x1435eceb8	m_lengthScale
+0x1435ecec8	dmPolytope
+0x1435ecf2f	;Dvt>
+0x1435ed1af	;$type
+0x1435ed1b8	int8
+0x1435ed1c0	int16
+0x1435ed1c8	uint8
+0x1435ed1d0	uint16
+0x1435ed1d8	bcAABB
+0x1435ed1e0	trees
+0x1435ed1e8	dmBroadPhase
+0x1435ed330	metric
+0x1435ed338	keyA
+0x1435ed340	keyB
+0x1435ed348	dmGJKCache
+0x1435ed354	indexA
+0x1435ed35c	indexB
+0x1435ed368	dmSATCache
+0x1435ed378	gjkCache
+0x1435ed388	satCache
+0x1435ed398	dmConvexContact
+0x1435ed3e0	Not enough vertices to form simplex volume: %d < %d
+0x1435ed420	CreateInitialSimplex failed: points are coincident in 2-simplex -  %g < %g
+0x1435ed470	CreateInitialSimplex failed: points are coplanar in 3-simplex -  %g <= %g
+0x1435ed4c0	CreateInitialSimplex failed: points are coplanar in 4-simplex -  %g < %g
+0x1435ed510	Domino Warning: dmHullBuilder failed to compute a cluster normal
+0x1435ed558	Domino Warning: dmHullBuilder exceeded the iteration limit
+0x1435ed5a0	Domino Warning: dmHullBuilder failed to compute a cluster offset
+0x1435ed5e8	Domino Warning: dmHullBuilder obtained less than 4 clusters
+0x1435ed628	Domino Warning: dmHullBuilder metric checks failed
+0x1435ed830	333?333?333?333?
+0x1435ed8ce	#;fff?fff?fff?fff?
+0x1435ed9ff	;gameruleset.gameoptions.sent
+0x1435eda20	gameruleset.gameoptions.validated
+0x1435eda48	gameruleset.gameoptions.dropped
+0x1435eda68	gameruleset.gameoptions.totalsent
+0x1435eed6c	%04llx
+0x1435eed78	/%s/%d/%s/
+0x1435eede8	(0x%016llX, 0x%016llX, 0x%016llX, %d, %d, %d, %s, %s, %s, %d)
+0x1435eee28	%s/v3/content_types/%s/entries
+0x1435eee48	?environment=%s
+0x1435eee58	&locale=%s
+0x1435eee68	&limit=%i
+0x1435eee78	&asc=%s
+0x1435eee80	&desc=%s
+0x1435eee90	&query=%s
+0x1435eeea0	&only[BASE][]=%s
+0x1435ef580	xwCC
+0x1435efa78	0123456789ABCDEFGHJKMNPQRSTVWXYZ
+0x1435efb30	leaderboard_position
+0x1435efb48	input_pool
+0x1435efb58	match_platform
+0x1435efb68	new_season_rank_sub_tier
+0x1435efb88	new_season_rank
+0x1435efb98	rank_sub_tier
+0x1435efba8	role_guid
+0x1435efbd8	ranks
+0x1435efbe0	rulesetqueue_guid
+0x1435efc18	rank_info
+0x1435efc28	highest_rank
+0x1435efcb0	old_rank_subtier
+0x1435efcc8	old_rank
+0x1435efcd8	new_rank_subtier
+0x1435efcf0	new_rank
+0x1435efd00	level_delta
+0x1435f0a48	P%3B
+0x1435f0ae0	P%3B
+0x1435f0dc8	 36B
+0x1435f0dd0	p<6B
+0x1435f0dd8	P=6B
+0x1435f1028	 36B
+0x1435f1030	p<6B
+0x1435f1038	P=6B
+0x1435f14a0	game/Core/Utilities/Protobuf/CustomGame.proto
+0x1435f14d0	D:\Madness\production\Worker\2_25_0_1\game\Core\Utilities\Protobuf\CustomGame.pb.cc
+0x1435f1531	-game/Core/Utilities/Protobuf/CustomGame.proto"W
+0x1435f1563	CGGameRulesetBodyVars
+0x1435f157c	bodyVars
+0x1435f158c	.CGGameRulesetVarValuePair
+0x1435f15aa	heroGUID
+0x1435f15bd	CGGameRulesetVarValuePair
+0x1435f15da	varGUID
+0x1435f15eb	intValue
+0x1435f15fd	enumGUIDValue
+0x1435f1614	boolValue
+0x1435f1627	floatValue
+0x1435f163b	arrayValue
+0x1435f1650	CGGameRulesetTeam
+0x1435f1665	teamIndex
+0x1435f1678	numTeamMembers
+0x1435f1690	heroesArrayIsWhitelist
+0x1435f16b0	heroGUIDs
+0x1435f16c3	bodyVars
+0x1435f16d3	.CGGameRulesetBodyVars
+0x1435f16ed	allHeroBodyVars
+0x1435f1704	.CGGameRulesetVarValuePair
+0x1435f1722	controllerVars
+0x1435f1738	.CGGameRulesetVarValuePair"
+0x1435f1757	CGTeamRules
+0x1435f1766	performTeamShuffleRule
+0x1435f1784	.CGPerformTeamShuffleRule
+0x1435f17a1	teamShuffleRule
+0x1435f17b8	.CGTeamShuffleRule
+0x1435f17ce	swapTeamsIfNoShuffle
+0x1435f17ec	maxObservers
+0x1435f1802	pauseOnDisconnect
+0x1435f181e	CGMapRules
+0x1435f182c	nextMapRule
+0x1435f183f	.CGNextMapRule
+0x1435f1851	mapChangeRule
+0x1435f1866	.CGMapChangeRule
+0x1435f187a	backToLobbyRule
+0x1435f1891	.CGBackToLobbyRule"I
+0x1435f18a7	PBCGLogicTarget
+0x1435f18ba	type
+0x1435f18c8	team
+0x1435f18d6	slot
+0x1435f18e4	hero
+0x1435f18f3	PBCGLogicParam
+0x1435f1905	enumVal
+0x1435f1923	isVar
+0x1435f1932	isGlobalVar
+0x1435f1947	valueIdentifier
+0x1435f1960	unusedValueParams
+0x1435f197b	valueParams
+0x1435f1990	valueStr
+0x1435f19a2	valueStrs
+0x1435f19b5	PBCGLogicCondition
+0x1435f19cb	invert
+0x1435f19db	index
+0x1435f19ea	params
+0x1435f19f8	.PBCGLogicParam
+0x1435f1a0b	disabled
+0x1435f1a1d	comment
+0x1435f1a2e	PBCGLogicAction
+0x1435f1a41	index
+0x1435f1a50	params
+0x1435f1a5e	.PBCGLogicParam
+0x1435f1a71	disabled
+0x1435f1a83	comment
+0x1435f1a95	PBCGLogicEntry
+0x1435f1aa7	target
+0x1435f1ab5	.PBCGLogicTarget
+0x1435f1ac9	conditions
+0x1435f1adb	.PBCGLogicCondition
+0x1435f1af2	actions
+0x1435f1b01	.PBCGLogicAction
+0x1435f1b15	comment
+0x1435f1b26	disabled
+0x1435f1b38	PBCGVec3
+0x1435f1b66	PBCGEntityEntry
+0x1435f1b79	type
+0x1435f1b92	.PBCGVec3
+0x1435f1b9f	facing
+0x1435f1bad	.PBCGVec3
+0x1435f1bc4	.PBCGVec3
+0x1435f1bd1	scale
+0x1435f1bde	.PBCGVec3"!
+0x1435f1beb	PBCGVariableEntry
+0x1435f1c00	name
+0x1435f1c0e	PBCGSubroutineEntry
+0x1435f1c25	name
+0x1435f1c33	PBCGLogicUserSettingInst
+0x1435f1c4f	name
+0x1435f1c5d	type
+0x1435f1c76	.PBCGVec3
+0x1435f1c83	heroGUIDs
+0x1435f1c97	PBCGLogic
+0x1435f1ca4	dummy
+0x1435f1cb3	entries
+0x1435f1cc2	.PBCGLogicEntry
+0x1435f1cd5	entities
+0x1435f1ce5	.PBCGEntityEntry
+0x1435f1cf9	globalVariables
+0x1435f1d10	.PBCGVariableEntry
+0x1435f1d26	playerVariables
+0x1435f1d3d	.PBCGVariableEntry
+0x1435f1d53	subroutines
+0x1435f1d66	.PBCGSubroutineEntry
+0x1435f1d7e	userSettingInsts
+0x1435f1d96	.PBCGLogicUserSettingInst
+0x1435f1db3	extensions
+0x1435f1dc8	CGGameRuleset
+0x1435f1dd9	gameModeGUID
+0x1435f1def	gameRulesetGUID
+0x1435f1e08	masterVars
+0x1435f1e1a	.CGGameRulesetVarValuePair
+0x1435f1e38	globalAdminVars
+0x1435f1e4f	.CGGameRulesetVarValuePair
+0x1435f1e6d	teams
+0x1435f1e7a	.CGGameRulesetTeam
+0x1435f1e90	flags
+0x1435f1e9f	logic
+0x1435f1eac	.PBCGLogic
+0x1435f1eba	logicStr
+0x1435f1ecc	gameModeType
+0x1435f1ee2	logicExtensions
+0x1435f1efc	CGGameRulesetMapPair
+0x1435f1f14	mapGUID
+0x1435f1f25	savedGameIndex
+0x1435f1f3d	isRulesetCleared
+0x1435f1f57	environmentScenarioGUID
+0x1435f1f78	celebrationGUID
+0x1435f1f91	celebrationTypeGUID
+0x1435f1fae	CGPlayerID
+0x1435f1fd6	CGLinkRestriction
+0x1435f1feb	restriction
+0x1435f2000	expirationEpoch
+0x1435f201a	CGLinkIdentity
+0x1435f202c	gameTitle
+0x1435f203f	code
+0x1435f204d	creatorID
+0x1435f205e	.CGPlayerID
+0x1435f206d	creatorSecondaryAccountID
+0x1435f208e	.CGPlayerID
+0x1435f209d	creatorPlatform
+0x1435f20b6	hash
+0x1435f20c4	avatarPortrait
+0x1435f20dc	portraitFrame
+0x1435f20f3	timestampSecs
+0x1435f210a	level
+0x1435f2119	restrictions
+0x1435f212d	.CGLinkRestriction
+0x1435f2143	nameCard
+0x1435f2155	playerTitle
+0x1435f216a	nameBacking
+0x1435f217f	nameBackingPrestigeLvl
+0x1435f219f	nameCrest
+0x1435f21b2	unicardBorder
+0x1435f21c9	CGMissionData
+0x1435f21da	missionGUID
+0x1435f21ef	difficultyRankGUID
+0x1435f220b	missionLevel
+0x1435f2221	CGMapEnvironmentScenarioPair
+0x1435f2241	mapGUID
+0x1435f2252	environmentScenarioGUID
+0x1435f2273	CGPregameOptions
+0x1435f2287	enableHeroDraft
+0x1435f22a0	enableHeroDraftMirrorMatch
+0x1435f22c4	enableHeroDraftBan
+0x1435f22e1	CGOptions
+0x1435f22ee	mapRules
+0x1435f22fe	.CGMapRules
+0x1435f230d	teamRules
+0x1435f231e	.CGTeamRules
+0x1435f232e	rulesetMapPairs
+0x1435f2345	.CGGameRulesetMapPair
+0x1435f235e	savedGameRulesets
+0x1435f2377	.CGGameRuleset
+0x1435f2389	matchVoiceChatEnabled
+0x1435f23a8	datacenterOverride
+0x1435f23c8	description
+0x1435f23dd	rootLogic
+0x1435f23ee	.PBCGLogic
+0x1435f23fc	difficultyGUID
+0x1435f2414	allowSkirmishers
+0x1435f242e	useBalanceTestIfAvailable
+0x1435f2451	missionData
+0x1435f2464	.CGMissionData
+0x1435f2476	minimumLatencyNS
+0x1435f2490	linkIdentity
+0x1435f24a4	.CGLinkIdentity
+0x1435f24b7	datacenterOverrideStr
+0x1435f24d6	mapEnvironmentScenarioPairs
+0x1435f24f9	.CGMapEnvironmentScenarioPairB
+0x1435f251e	isStadium
+0x1435f2531	pregameOptions
+0x1435f2547	.CGPregameOptions"C
+0x1435f255c	PersistedCGSettings
+0x1435f2573	version
+0x1435f2584	options
+0x1435f2593	.CGOptions*g
+0x1435f25a1	CGPerformTeamShuffleRule
+0x1435f25bd	EveryMatchPerformRule
+0x1435f25d8	OnMapFinishPerformRule
+0x1435f25f4	NeverPerformRule
+0x1435f260a	CGTeamShuffleRule
+0x1435f261f	RandomShuffleRule
+0x1435f2636	CGNextMapRule
+0x1435f2647	InOrderNextMapRule
+0x1435f265f	RandomNextMapRule
+0x1435f2676	CalculateNextMapRule
+0x1435f2690	CGMapChangeRule
+0x1435f26a3	EveryMapChangeRule
+0x1435f26bb	OnMapFinishMapChangeRule
+0x1435f26d9	NeverMapChangeRule
+0x1435f26f1	CGBackToLobbyRule
+0x1435f2706	EveryMatchBackToLobbyRule
+0x1435f2725	OnMapFinishBackToLobbyRule
+0x1435f2745	NeverBackToLobbyRule
+0x1435f2780	L|lB
+0x1435f2788	L|lB
+0x1435f2790	L|lB
+0x1435f2798	L|lB
+0x1435f27a0	L|lB
+0x1435f27a8	L|lB
+0x1435f27b0	L|lB
+0x1435f27b8	L|lB
+0x1435f58d2	Z4(U
+0x1435f5c51	Q,i 
+0x1435f7b12	ItxP
+0x1435ff990	T%u.S%u.%u.H%s:%d.P%u.E%u
+0x1435ff9b0	T%u.S%u.%u.H%d.%d.%d.%d:%d.P%u.E%u
+0x1435ff9d8	%s-data
+0x1435ff9e0	Unable to allocate JamMessage for binary decoding
+0x1435ffa18	No metadata on JamMessage for binary decoding
+0x1435ffa48	Unable to initialize json decoder
+0x1435ffa6c	_msgID
+0x1435ffa78	Unable to allocate JamMessage for json decoding
+0x1435ffaa8	No metadata on JamMessage for json decoding
+0x1435ffad8	Invalid Protocol Type
+0x1435ffbd0	m_protocolCRC
+0x1435ffbe0	m_messageBase
+0x1435ffbf0	m_messageMax
+0x1435ffc00	m_protocolFlags
+0x1435ffc10	m_untrustedServer
+0x1435ffc28	m_protocolName
+0x1435ffd38	DirectoryMakeActive
+0x1435ffd4c	m_mask
+0x1435ffd58	DirectoryGetFiltered
+0x1435ffd70	m_callbackID
+0x1435ffd80	DirectoryQueryFiltered
+0x1435ffda8	Directory
+0x1435ffdb8	m_serviceInfo
+0x1435ffdc8	m_delayActivation
+0x1435ffde0	DirectoryAdd
+0x1435ffed0	DirectoryResponse
+0x1435ffee8	m_error
+0x1435ffef0	m_services
+0x1435fff00	DirectoryResponseList
+0x1435fff18	m_id
+0x1435fff20	DirectoryResponseSetID
+0x1435fff38	DirectoryResponseServerAdded
+0x1435fff58	DirectoryResponseServerRemoved
+0x1435fff78	m_oldID
+0x1435fff80	m_newID
+0x1435fff88	DirectoryResponseVirtualConnID
+0x1435fffa8	DirectoryResponseActivated
+0x1435fffc8	DirectoryResponseRealmIDSet
+0x1435fffe4	m_info
+0x1435ffff0	DirectoryResponseLinkChange

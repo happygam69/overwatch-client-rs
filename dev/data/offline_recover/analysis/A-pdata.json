@@ -1,0 +1,55 @@
+{
+ "dir_rva": "0x450b000",
+ "dir_size": "0x24d968",
+ "entry_count": 201246,
+ "sorted": true,
+ "overlaps": 0,
+ "duplicate_begins": 0,
+ "sum_extents": 44567808,
+ "max_end": "0x2f2c3b3",
+ "unwind_in_rdata_r": 0,
+ "unwind_min": "0x3648110",
+ "unwind_max": "0x3840050",
+ "checks": {
+  "AddressOfEntryPoint": {
+   "rva": "0x540fd0",
+   "entry": 17683,
+   "begin": "0x540fd0",
+   "end": "0x540fe9",
+   "unwind": "0x3648218",
+   "is_start": true
+  },
+  "TLS \"callback\" 0x53a420": {
+   "rva": "0x53a420",
+   "entry": null,
+   "begin": null,
+   "end": null,
+   "unwind": null,
+   "is_start": null
+  },
+  "export D3D12SDKVersion": {
+   "rva": "0x348f4f0",
+   "entry": null,
+   "begin": null,
+   "end": null,
+   "unwind": null,
+   "is_start": null
+  },
+  "export agsGetGPUInfo": {
+   "rva": "0x2c09520",
+   "entry": null,
+   "begin": null,
+   "end": null,
+   "unwind": null,
+   "is_start": null
+  },
+  "export NVSDK_NGX_D3D11_CreateFeature": {
+   "rva": "0x283b590",
+   "entry": 171464,
+   "begin": "0x283b590",
+   "end": "0x283b5c4",
+   "unwind": "0x3677908",
+   "is_start": true
+  }
+ }
+}

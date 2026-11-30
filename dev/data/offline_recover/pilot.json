@@ -1,0 +1,15 @@
+{
+ "pilot_pages": 100,
+ "pilot_elapsed_s": 6.43,
+ "pilot_per_page_s": 0.0643,
+ "oracle_pages": 2284,
+ "oracle_elapsed_s": 150.94,
+ "oracle_top1": 2284,
+ "oracle_top1_accuracy": 1.0,
+ "oracle_ambiguous": 0,
+ "oracle_ambiguous_rate": 0.0,
+ "oracle_splice_excluded": 1,
+ "mean_gap": 2.2776,
+ "min_gap": 1.2144,
+ "gate_pass": true
+}

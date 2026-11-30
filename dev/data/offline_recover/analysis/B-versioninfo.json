@@ -1,0 +1,137 @@
+[
+ {
+  "depth": 0,
+  "path": "/VS_VERSION_INFO",
+  "key": "VS_VERSION_INFO",
+  "offset": 75008872,
+  "wLength": 684,
+  "wValueLength": 52,
+  "wType": 0,
+  "value": null,
+  "fixed": {
+   "dwSignature": 4277077181,
+   "dwStrucVersion": 65536,
+   "dwFileVersionMS": 131097,
+   "dwFileVersionLS": 23432,
+   "dwProductVersionMS": 0,
+   "dwProductVersionLS": 0,
+   "dwFileFlagsMask": 63,
+   "dwFileFlags": 2,
+   "dwFileOS": 0,
+   "dwFileType": 1,
+   "dwFileSubtype": 0,
+   "dwFileDateMS": 0,
+   "dwFileDateLS": 0
+  }
+ },
+ {
+  "depth": 1,
+  "path": "/VS_VERSION_INFO/StringFileInfo",
+  "key": "StringFileInfo",
+  "offset": 75008964,
+  "wLength": 524,
+  "wValueLength": 0,
+  "wType": 1,
+  "value": "",
+  "fixed": null
+ },
+ {
+  "depth": 2,
+  "path": "/VS_VERSION_INFO/StringFileInfo/040904b0",
+  "key": "040904b0",
+  "offset": 75009000,
+  "wLength": 488,
+  "wValueLength": 0,
+  "wType": 1,
+  "value": "",
+  "fixed": null
+ },
+ {
+  "depth": 3,
+  "path": "/VS_VERSION_INFO/StringFileInfo/040904b0/CompanyName",
+  "key": "CompanyName",
+  "offset": 75009024,
+  "wLength": 78,
+  "wValueLength": 23,
+  "wType": 1,
+  "value": "Blizzard Entertainment",
+  "fixed": null
+ },
+ {
+  "depth": 3,
+  "path": "/VS_VERSION_INFO/StringFileInfo/040904b0/FileDescription",
+  "key": "FileDescription",
+  "offset": 75009104,
+  "wLength": 84,
+  "wValueLength": 22,
+  "wType": 1,
+  "value": "Overwatch Application",
+  "fixed": null
+ },
+ {
+  "depth": 3,
+  "path": "/VS_VERSION_INFO/StringFileInfo/040904b0/InternalName",
+  "key": "InternalName",
+  "offset": 75009188,
+  "wLength": 60,
+  "wValueLength": 14,
+  "wType": 1,
+  "value": "Overwatch.exe",
+  "fixed": null
+ },
+ {
+  "depth": 3,
+  "path": "/VS_VERSION_INFO/StringFileInfo/040904b0/LegalCopyright",
+  "key": "LegalCopyright",
+  "offset": 75009248,
+  "wLength": 120,
+  "wValueLength": 42,
+  "wType": 1,
+  "value": "Copyright (C) 2026 Blizzard Entertainment",
+  "fixed": null
+ },
+ {
+  "depth": 3,
+  "path": "/VS_VERSION_INFO/StringFileInfo/040904b0/OriginalFilename",
+  "key": "OriginalFilename",
+  "offset": 75009368,
+  "wLength": 68,
+  "wValueLength": 14,
+  "wType": 1,
+  "value": "Overwatch.exe",
+  "fixed": null
+ },
+ {
+  "depth": 3,
+  "path": "/VS_VERSION_INFO/StringFileInfo/040904b0/ProductName",
+  "key": "ProductName",
+  "offset": 75009436,
+  "wLength": 52,
+  "wValueLength": 10,
+  "wType": 1,
+  "value": "Overwatch",
+  "fixed": null
+ },
+ {
+  "depth": 1,
+  "path": "/VS_VERSION_INFO/VarFileInfo",
+  "key": "VarFileInfo",
+  "offset": 75009488,
+  "wLength": 68,
+  "wValueLength": 0,
+  "wType": 1,
+  "value": "",
+  "fixed": null
+ },
+ {
+  "depth": 2,
+  "path": "/VS_VERSION_INFO/VarFileInfo/Translation",
+  "key": "Translation",
+  "offset": 75009520,
+  "wLength": 36,
+  "wValueLength": 4,
+  "wType": 0,
+  "value": "0904b004",
+  "fixed": "0904b004"
+ }
+]
