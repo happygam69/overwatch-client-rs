@@ -1,4 +1,0 @@
-  File "<stdin>", line 47
-    if re.search(r'(?i)\.(cpp|inl|cxx|hpp)$', s) and ('\' in s or '/' in s):
-                                                                    ^
-SyntaxError: unterminated string literal (detected at line 47)

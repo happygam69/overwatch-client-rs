@@ -28,9 +28,7 @@ S5.
 | `S3-code.md` | the code census in one place, the 114,977 gap regions are code (228 k call sites prove it), string→function attribution per subsystem, build paths |
 | `S4-tables.md` | the IAT (≈6,000 call references), the 39,016-entry redirect table (33 references), 2,012 `.rdata` vtable runs (1,813 referenced) |
 | `S5-rea-ghidra.md` | the Ghidra 12.1.4 / REA session: **138,124 procedures** and 14,064 strings created from the artifact, plus per-function dossiers (see the file for what completed and what did not) |
-| `X-hits.tsv`, `X-family-census.txt`, `X-vtable-refs.tsv` | raw outputs of the new scans (string refs, family census, vtable refs) |
-| **`graph/`** | **the relationship map**: `architecture.html` (interactive), `architecture-heatmap.png`, `architecture-backbone.png`, GraphML/DOT exports and the scripts' JSON; see `graph/README.md` |
-| `scripts/`, `tools/` | every script used, so each number can be re-derived |
+| **`graph/`** | **the relationship map**: `architecture.html` (interactive), `architecture-heatmap.png`, `architecture-backbone.png`, GraphML/DOT exports and the backing JSON; see `graph/README.md` |
 
 ## Headline findings
 
@@ -175,32 +173,22 @@ the project had already solved before this analysis started.
 
 ## How to re-derive every number
 
-All scripts are in `scripts/` and read only `../module_offline.bin`
-(file offset == RVA throughout).
+The one-off scripts and raw outputs that produced these documents were removed
+in the 2026-11-30 dev cleanup. The numbers are recorded in the documents
+above, and every measurement re-derives from the kept artifacts —
+`../module_offline.bin` and `../Overwatch_clean.exe` — through the project's
+own tools: `dev/rd.py` (disassembly), `dev/fn_extent.py` (function extents),
+`dev/rip_refs.py` and `dev/callers.py` (references), `dev/strscan.py`
+(obfuscated strings) and `dev/patch_clean_pe.py` (the Ghidra import). The
+standing decompile corpus and the decoded string tables of the
+`overwatch-research` repository (`chunks/`, `strpool.tsv`,
+`strings_index.tsv`) cover every function this study read.
 
-```sh
-cd dev/data/offline_recover/analysis
-python scripts/xref_strings.py       # string -> function map   (~2 min)  -> X-hits.tsv, X-func-to-strings.json
-python scripts/family_census.py      # subsystem families, build paths      -> stdout (also X-family-census.txt)
-python scripts/xref_vtables.py       # which .rdata pointer runs code uses   -> X-vtable-refs.tsv
-```
+The relationship map (`graph/`) is kept as rendered; its inputs are the call
+census in `D-code-census.md`, which re-derives from the same bytes.
 
-Delegate D's census (`D-code-census.md`) and delegate C's RTTI pass
-(`C-rtti-vtables.md`) ship their own `d_*.py` / `s*.py` scripts; delegate A's PE
-pass ships `tools/pe*.py`.
-
-The relationship map is four short steps (all read-only, ~50 s total):
-
-```sh
-python scripts/callgraph.py    # 648k call sites -> analysis/graph_call_edges.csv (23 s)
-python scripts/build_viz.py    # slices + labels      -> analysis/graph/*.json     (2 s)
-python scripts/make_viz.py     # interactive page     -> analysis/graph/architecture.html (3 s)
-python scripts/make_png.py     # static renders       -> analysis/graph/*.png      (20 s)
-```
-
-The Ghidra/REA route is `S2` + `S5`: `rea/run_analyze.bat` (~30 min, against
-`Overwatch_clean.exe`) then `rea/run_function.bat <address> <label>` for one
-dossier at a time.
+The Ghidra/REA route is `S2` + `S5`: import `Overwatch_clean.exe`, then read
+one function at a time.
 
 For a quick structural sanity check without any of the above:
 
