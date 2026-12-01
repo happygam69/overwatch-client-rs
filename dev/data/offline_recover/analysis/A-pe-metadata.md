@@ -727,7 +727,7 @@ The `SecurityCookie` slot has **no** fixup (it is a value, not a pointer).
 
 For all 347,879 DIR64 targets the 8 bytes at the target were read and decoded as a
 64-bit value: **347,879 / 347,879 lie inside the image VA range
-`0x140000000..0x144838000`; 0 are zero; 0 are out of range.** The relocation table
+`0x140000000..0x144837fff`; 0 are zero; 0 are out of range.** The relocation table
 describes this exact image content — the strongest consistency result in this
 report.
 

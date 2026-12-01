@@ -1,9 +1,0 @@
-{
- "dir64_targets": 347879,
- "pages": 1547,
- "pages_full_512": 380,
- "value_in_image": 347879,
- "value_zero": 0,
- "value_out_of_range": 0,
- "fixups_in_iat_region": 0
-}

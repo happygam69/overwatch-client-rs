@@ -349,13 +349,12 @@ complete list; the rules at the bottom keep it honest. The reading commands are:
   never a name-table row).
 
 The rest, one line each: `field_index.py` (struct-aware field-access index,
-separating the mover component, character body and `dmBody`), `pdata_lookup.py`
-(`.pdata` bounds for an RVA), `audit_image.py` (the ground-truth audit, and
-`--registry` for the full function-registry sweep), `frame_check.py` (the
-address-frame gate), `gh.py` (the MCP bridge client), `gh_apply_names.py` and
-`gh_apply_types.py` (apply the CSVs to the Ghidra program; `--addr <address>`
-for one row, `--check` to only read), `imm_scan.py` and `xref_rva.py` (immediate
-and reference searches), `crate_coverage.py` (counts an address in the `0x14...`
+separating the mover component, character body and `dmBody`), `audit_image.py`
+(the ground-truth audit, and `--registry` for the full function-registry sweep),
+`frame_check.py` (the address-frame gate), `gh.py` (the MCP bridge client),
+`gh_apply_names.py` and `gh_apply_types.py` (apply the CSVs to the Ghidra
+program; `--addr <address>` for one row, `--check` to only read), `imm_scan.py`
+(immediate searches), `crate_coverage.py` (counts an address in the `0x14...`
 or the `FUN_...` form; the second was hidden before and hid 16 of `ow-tank`'s
 citations and 13 of `ow-casc`'s).
 
@@ -406,7 +405,6 @@ citations and 13 of `ow-casc`'s).
 | `dev/model_registry.py` | Enumerate the client's registered class descriptors by their call sites. |
 | `dev/offline_page_recover.py` | Recover Overwatch.exe `.text` / `.pdata` offline with the known page cipher. |
 | `dev/patch_clean_pe.py` | Build a clean analysis PE: the install's headers plus the recovered .text. |
-| `dev/pdata_lookup.py` | Lookup .pdata function ranges containing given rvas. |
 | `dev/pe_layout.py` | Classify an address in the install's PE: raw-backed, zero-fill (BSS), or unmapped. |
 | `dev/pool_lea_args.py` | Which function collects a given object offset and hands it to a helper. |
 | `dev/pool_scan.py` | Verified store/load census for the Domino world's pool-table fields. |
@@ -423,7 +421,6 @@ citations and 13 of `ow-casc`'s).
 | `dev/tex_oracle.py` | Cross-check our texture decoders against an independent implementation. |
 | `dev/throughput.py` | How much verified behaviour one unit buys, and what it costs per function. |
 | `dev/vtable_census.py` | The vtable census: every run of code pointers in `.rdata`/`.data`, as a table. |
-| `dev/xref_rva.py` | Scan a session image for code references to given rvas. |
 <!-- dev-tools:end -->
 
 ## Data probes: `crates/ow-tank`

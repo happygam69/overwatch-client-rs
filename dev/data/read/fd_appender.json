@@ -1,1 +1,0 @@
-{"program":"Overwatch.exe","status":"success","address":"0x142cca460","name":"ColliderFaceAppend","decompiled":"\r\n/* Appends one collider face from up to four indexed vertices */\r\n\r\nvoid ColliderFaceAppend(void)\r\n\r\n{\r\n                    /* WARNING: Subroutine does not return */\r\n  __chkstk();\r\n}\r\n\r\n"}

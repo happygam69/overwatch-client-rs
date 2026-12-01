@@ -30,7 +30,7 @@ Every number was produced by the scripts in `analysis/scripts/` (`s1_*` ... `s14
 | demangling | `demangle.py` | recursive descent; **the parse must consume the whole mangled string**, otherwise the mangled form is kept |
 | FuncInfo | `s5_funcinfo.py`, section 8.2 | dword `0x19930520` / `0x19930521` / `0x19930522` |
 | unwind handlers | `s10_unwind.py` | `UNWIND_INFO` flag bits 0/1, handler RVA after the unwind codes |
-| `.data` survey | `s9_data.py` | per 4 KiB page: nonzero qwords, qwords inside `0x140000000..0x148380000`, and their target section |
+| `.data` survey | `s9_data.py` | per 4 KiB page: nonzero qwords, qwords inside `0x140000000..0x144837fff`, and their target section |
 
 Labels: **observed** = read from bytes by the rule above; **inferred** = a conclusion drawn from a pattern.
 
