@@ -618,8 +618,7 @@ Canonical scripts are tracked in [`ghidra/`](ghidra/) and deployed to
 | `ConfigureQualityAnalysis.java` | reference/data/string analysis without function-start or body-repair heuristics |
 
 The `.pdata`/`.text` repair pipeline of
-[`ghidra-image-audit.md`](ghidra-image-audit.md) and
-[`ghidra-migration.md`](ghidra-migration.md) is one script per repair:
+[`ghidra-image-audit.md`](ghidra-image-audit.md) is one script per repair:
 `BodySnapshot`, `ChainConflicts`, `FixFragmentedPdataFunctions`,
 `FixOuterBodies`, `FixOverlapNeighbours`, `MergeChainBodies`,
 `RecoverPdataFunctions`, `RecoverPointerFunctions`, `RecoverRealPdataFunctions`,
@@ -631,7 +630,7 @@ The `.pdata`/`.text` repair pipeline of
 ```text
 analyzeHeadless.bat E:/overwatch-client-rs/dev/ghidra_run/owmod_clean Overwatch.exe \
   -noanalysis -scriptPath C:/Users/Happy/ghidra_scripts \
-  -postScript McpDecompile.java E:/overwatch-client-rs/dev/data/corpus/args.txt E:/overwatch-client-rs/dev/data/corpus/out.c
+  -postScript McpDecompile.java <args-file> <out-file>
 ```
 
 ## Housekeeping rules

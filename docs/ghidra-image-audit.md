@@ -57,7 +57,8 @@ Ten memory blocks, all verified byte for byte against the ground-truth file:
 
 The recovery chain is: shard-0 ciphertext from the agent download, decrypted
 offline page by page and checked against the warm build before the install's
-plaintext `.pdata` and PE headers were grafted back (`docs/ghidra-migration.md`,
+plaintext `.pdata` and PE headers were grafted back (the migration runbook,
+now `archive/ghidra-migration-2026-10-31.md`,
 `dev/offline_page_recover.py`).
 
 How the keystream was ruled out before the loader pad was found: the page
@@ -411,10 +412,11 @@ the place.
 
 ### 8.7 Keep the numbers pinned
 
-The census table in `docs/ghidra-project.md` drifted (120,028 functions, 1,550
-names, 6,676,292 instructions) because nothing re-measured it: keep
-`ImageAudit.java` output as the pinned block in this page and run it after every
-repair; a drift of more than a few units is a regression. `cargo xtask
+Keep `ImageAudit.java` output as the pinned block in this page and
+`docs/ghidra-project.md`, and run it after every repair; a drift of more than a
+few units is a regression (the census table in `ghidra-project.md` once carried
+120,028 / 1,550 / 6,676,292 against the live 120,490 / 1,679 / 10,736,759).
+`cargo xtask
 frame-check` already rejects names that are not at a `.pdata` start — the same
 idea should cover chained-start functions.
 

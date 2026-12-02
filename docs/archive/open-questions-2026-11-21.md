@@ -13,7 +13,7 @@ what is already read and shipped - with its addresses, units and measured values
 lives in `docs/formats/<system>.md` and `systems-coverage.md`, which are the live
 pages; where a cut narrative said something that appears nowhere else, its
 conclusion survives here as one line. The round-by-round character-collision log
-stays in [`open-questions-2026-11-19.md`](open-questions-2026-11-19.md).
+stays in the removed `open-questions-2026-11-19.md` (git history).
 
 Sections: the tier-B pool measurement, the gate's wall time, then sections 0-19
 (engine object, the fan's refinement, the mover's control law, the live walk's
@@ -215,7 +215,7 @@ and `MoverUpdateCommand` (`0x140cb5760`) is the second path (velocity at
 `0x140cb58b4`). Both publish `state_transform(wish) + ramp_vector(body)`
 (`0x140cbbdc2..0x140cbbe0b`, `0x140cb5890..0x140cb58b4` gated on `input+0x4c != 0`)
 with `body + 0x10d0` as the ramp's third argument - `ow-sim::frame`. Full pipeline and
-addresses: [`movement-plan-2026-11-21.md`](movement-plan-2026-11-21.md).
+addresses: the removed `movement-plan-2026-11-21.md` (git history).
 
 **The wish producer is read to its last stage (2026-11-02).** `0x1420328c0` is a
 collision query (wrapper at `0x14203292b` over `0x14203dae0`); the handle dispatcher
@@ -346,7 +346,7 @@ substituted:
      is *not* a gravity integrator.** Phases 1-4 scale by properties `0x22` and `0x23`,
      apply `0x24` to the y lane alone, then divide y by `body+0x60c` and let `0x25` act
      before multiplying back; phase 5 runs the 0x40-byte record passes (mode 1 then 0,
-     both behind `(*body->vtable)[0xa8](body) != 2`), and the tail calls `MoverOnLanding`
+     both behind `(*body->vtable)0xa8 != 2`), and the tail calls `MoverOnLanding`
      when the world lane rose by more than `0.004`. **No gravity term anywhere.**
      `RSQRTSS` is `f32(1.0 / f32_sqrt(x))` in this image's oracle (220/220 sampled; the
      double-precision forms miss 44/220), so phases 1-4 are implemented
@@ -456,7 +456,7 @@ behind the type index is not. **Next anchor.** `formats/weapons.md`,
 **Read and implemented.** The sweep, the capsule values, the pair walk and the
 resolve loop are read and implemented, and the walk in `ow-client` runs on the map's
 level collider. The round-by-round log is
-[`open-questions-2026-11-19.md`](open-questions-2026-11-19.md); the findings are in
+the removed `open-questions-2026-11-19.md` (git history); the findings are in
 `formats/character-controller.md`. **The narrowphase** `0x142cfc090` is read
 instruction for instruction (2026-11-19) and shipped (2026-11-12) as
 `ow_sim::collide::capsule_narrowphase`, unit `fn/CapsuleNarrowphase` (whole `0x40`-byte

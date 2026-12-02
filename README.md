@@ -39,35 +39,16 @@ ladder, done is `verified`; **B — translation**, exact over the install's own
 data, done is `proved`; **C — structure**, a recorded run compared to the first
 divergence, done is `linked`.
 
-| system | state |
-|---|---|
-| practice-range resolution: header → variation → scene map → chunk set | read and install-tested: 34/34 chunks, 229 models; 872 draws measured with the retired viewer |
-| hero selection: the mode's own roster and movement rows | read and install-tested with `OW_OWLIB`: all 137 mode assets, per-team `m_availableHeroes`, the controller graph's hero rule (87 modes read runtime variable 940, 1 names Winston, 49 set none) |
-| walking on the map's level collider | verified arithmetic in `ow-sim::walk`, swept by the verified type-3 mesh leaf with the client's capsule (`radius 0.5`, height `1.5`); no live viewer |
-| movement arithmetic: ramp, command, state transform, per-frame velocity law | verified, differential units against the client's bytes |
-| jump and the airborne arc | verified: `ow-sim::jump`, `ow-sim::air` |
-| CASC, STU, entities, weapon graphs, models, textures, maps | read and exercised on the install (tier B) |
-| the model vertex-element decode and mesh assembly | open: the viewer's own reading, not client behaviour |
-| the D3D11 renderer D1–D5 | partial: device, swap chain, frame order, the 64-opcode replay and the D1–D5 handlers; the pass list, draw list and pipeline selection are open |
-| combat, streaming, the character step/ledge/slope path | open |
-
-The per-system ledger is [`docs/systems-coverage.md`](docs/systems-coverage.md);
-the gaps are [`docs/not-1-to-1.md`](docs/not-1-to-1.md); the queue is
+The per-system ledger — the one owner of what is read, verified and open — is
+[`docs/systems-coverage.md`](docs/systems-coverage.md); the gaps are
+[`docs/not-1-to-1.md`](docs/not-1-to-1.md); the queue is
 [`docs/open-questions.md`](docs/open-questions.md) plus
 `python dev/queue.py --next`.
 
 ## Where to go next
 
-| if you want to… | read |
-|---|---|
-| work on the project | [CONTRIBUTING.md](CONTRIBUTING.md) — the contract |
-| see the docs index | [`docs/README.md`](docs/README.md) |
-| know how evidence and proof work | [`docs/provenance.md`](docs/provenance.md) |
-| port a function | [`docs/port-playbook.md`](docs/port-playbook.md) |
-| read the findings for a system | [`docs/formats/`](docs/formats/) |
-| know which tool answers a question | [`docs/tools.md`](docs/tools.md) |
-| work in the decompiler | [`docs/ghidra-project.md`](docs/ghidra-project.md) |
-| see how the project got here | [`docs/archive/`](docs/archive/) |
+[CONTRIBUTING.md](CONTRIBUTING.md) is the working contract; the docs map is
+[`docs/README.md`](docs/README.md) — one table, every page's job.
 
 ## Sources
 
@@ -99,7 +80,7 @@ cargo run -p ow-tank --bin look -- --why 0x0790000000000688  # the practice head
 
 `--chunks` is an explicit chunk diagnostic; it is not the default and a chunk
 list is not a map. Data probes are listed in
-[`docs/tools.md`](docs/tools.md):
+[`docs/tools.md`](docs/tools.md), which also owns the gate's full description:
 
 ```sh
 cargo run -p ow-tank --example blendset_probe -- 3    # FP items, clips, slots, tree

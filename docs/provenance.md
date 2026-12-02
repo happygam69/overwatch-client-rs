@@ -64,11 +64,8 @@ Freshness is a digest question: a verdict is bound to the oracle bytes, the
 candidate artifact, the options, the surfaces, the harness version and the
 declared equivalent mutants. A change to the verifier's *judgement* is
 `HARNESS_VERSION` in `dev/verify_harness/ledger.py`; bumping it makes every
-entry stale visibly.
-
-`cargo xtask verify` is the pre-commit gate (fmt, the four doc checks, clippy,
-the library tests; 5 s warm). It runs neither the ladder nor the install-reading
-suites, which are `cargo test --release --workspace --tests`.
+entry stale visibly. The pre-commit gate is `cargo xtask verify`
+([`tools.md`](tools.md)).
 
 ## Rules for writing findings
 

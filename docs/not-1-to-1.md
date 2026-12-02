@@ -160,3 +160,25 @@ On the practice range: 289 looks, 594 material entries, 120 decoded textures,
 5. Parser edges: ~~per-level bound~~ done — model the EAC decode paths (sizing now uses each format's own block edge; decoding still refuses those families).
 6. Sampler: read the client's sampler state.
 7. Units for the loader `0x141dacf00`, the chunk accessors `0x142e38730/40/50`, the record builder `0x141e296a0`, the per-level size `0x142e36ec0` and the material consumer `0x141f1ca80`.
+
+## Regular expressions (PCRE): identified, not ported
+
+Middleware the client statically links (**PCRE 1**, the 8-bit non-JIT 8.3x/8.4x
+line), behind a ~2.2 KB game-side binding — same rule as Wwise in
+[`formats/sound.md`](formats/sound.md). No gameplay system owns a pattern; the
+binding is used from input, the camera, the mover and Statescript as a general
+string predicate. This is recorded here because the image's largest function is
+part of it:
+
+| area | client addresses | state | next |
+|---|---|---|---|
+| the PCRE core (`PcreExec`, `PcreMatch`, `PcreCompile2`, `PcreFullinfo`, `PcreValidUtf8`) | `0x1423bc3c0`, `0x1423add80` (58,068 B, the image's largest function), `0x1423aca10`, `0x1423bd1c0`, `0x1423bf290` | identified by five independent reads (magic checks, `PCRE_INFO_*` switch, the compile-error text table at `0x14344c3c0`); the exact release is not pinned (no version string in the image) and the JIT question is open | nothing to port: a Rust crate reproduces only the *binding's* contract |
+| the game-side binding (11 functions) | `RegexCompile` `0x141b39f70` (caseless+UTF-8+UCP by default, no auto capture unless the caller asks), `RegexCaptureSpans` `0x141b39d10`, `RegexTest` `0x141b3a000`, `RegexScanCaptures` `0x141b3a040`, `RegexScanAll` `0x141b3a120`, `RegexTestCaptures` `0x141b3a240` (30-int ovector), `RegexTestCapturesNamed` `0x141b3a2e0`, `RegexAnyTest`/`AnyScanCaptures`/`AnyScanAll`/`AnyCapturesNamed` `0x141b428c0`..`0x141b42a90` | read: the holder layout (pattern `+0x00`, code `+0x20`, study `+0x28`, always null), the caller flag bits → option word, the capture-record shape, the name-table path | the ~14 call sites' patterns are built at runtime; nothing in the install says what they encode |
+| latent overrun | `RegexTestCapturesNamed` `0x141b3a2e0` | loops over `PCRE_INFO_CAPTURECOUNT` groups but reads pairs from a 30-int ovector: >15 groups reads past the buffer | a port must clamp; a 1:1 copy would copy the overrun |
+| unread neighbours | `0x1423bc060` (858 B) and `0x1423bd1c0..0x1423c0000` | presumably `pcre_get_substring`/`pcre_config` | read on demand |
+
+The binding is a **call, not a reimplementation**: the Rust side takes a crate
+and reproduces the binding's contract — the option word, the `{offset, length}`
+capture records, the named-group resolution, and "match any holder in this
+array". The original long-form page is in git history
+(`git log -p -- docs/formats/regex.md`).

@@ -50,8 +50,9 @@ normal ignore list.
 
 The next thing to work on is `python dev/queue.py --next`; the derived progress
 table is `python dev/queue.py`. `docs/open-questions.md` is the record — one line
-per open question with its next anchor — `docs/systems-coverage.md` owns the
-per-system state, and this file is the loop a session runs.
+per open question with its next anchor — and `docs/systems-coverage.md` owns the
+per-system state. This file is the loop a session runs; the port procedure
+itself is [`docs/port-playbook.md`](docs/port-playbook.md).
 
 ## Files every change keeps updated
 

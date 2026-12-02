@@ -361,7 +361,7 @@ spawned character (section 4b). The former `ow-client` viewer applied the read
 roster as a **declared viewer default**: it listed the practice mode's heroes,
 took a name or asset index at launch, and used that hero's forward speed and
 fall clamp. The crate was removed; the details are in
-[`archive/hero-plan-2026-11-21.md`](archive/hero-plan-2026-11-21.md). The
+[`../archive/hero-plan-2026-11-21.md`](../archive/hero-plan-2026-11-21.md). The
 client's own pick, what writes runtime variable 940 and the spawn write remain
 open.
 

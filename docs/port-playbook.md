@@ -10,9 +10,9 @@ operation for operation, a test proves the result identical. The tier decides
 
 One unit at a time: `python dev/verify_harness/cli.py <unit>` proves it and
 records the verdict. There is **no full ladder** (`cli.py all` refuses, exit 2,
-operator decision 2026-11-20) and **no sweep** (`dev/verify_changed.py`, retired
-the same day): a verdict binds its own address, its own sources and the probe
-that calls it. `python dev/queue.py --stale` is the read-only question — which
+operator decision 2026-11-20) and **no sweep**: a verdict binds its own
+address, its own sources and the probe that calls it. `python dev/queue.py
+--stale` is the read-only question — which
 verdicts' own bindings moved, and why.
 
 Where state lives: [`systems-coverage.md`](systems-coverage.md) (per system),
@@ -175,7 +175,8 @@ the byte size `crate_coverage.py --queue` prints:
 python dev/corpus.py build <start> <end> --asm-only --tag <name>
 ```
 
-**The wall, measured** (2026-11-20). Of 3,875 scope functions, 470 (12%) are
+**The wall, measured** (2026-11-20). Of the scope (3,875 = 3,864 triage
+functions plus 11 heads reached through slots), 470 (12%) are
 individually runnable; of 2,814 heads, 135 are portable (4.8%). Per cluster: a
 call target with no index entry 2,276 (the hot-patch guard `mov r10,[rip+g];
 test; jmp r10`, or no `.pdata` at all — 9.9% of `.text`), virtual call 1,769,
@@ -760,9 +761,8 @@ covered by another function's proof, or is declared unverifiable with the reason
 **"No harness unit" is not a gap when the tier is B or C.** On top of that: the
 shipped crate path uses the declarations (not a parallel copy); `cargo xtask
 verify` passes; [`systems-coverage.md`](systems-coverage.md) states what is read,
-verified and open with the next anchor, [`open-questions.md`](open-questions.md)
-no longer lists the closed question, and `docs/archive/modlog-YYYY-MM.md` has the
-entry.
+verified and open with the next anchor, and [`open-questions.md`](open-questions.md)
+no longer lists the closed question.
 
 Progress is reported **per tier and per function** — the number
 `python dev/queue.py` prints — with the mutant kill rate of the tier-A units
@@ -778,7 +778,7 @@ The full list is [`tools.md`](tools.md); these are the ones a port needs.
 | prepare a read (fields, classified globals, tables, caller setup) | `python dev/read.py <addr>` → `dev/reads/<addr>_<name>.md` |
 | what a function does | `python dev/corpus.py show <addr> [--asm]`, then `McpDecompile.java` from `C:/Temp/owread` |
 | is the body complete / why is the decompile short | `DecompScope.java <addr>`, `ProbeFlow.java <addr>`, `ClearFalseNoReturn.java`, `MergeChainBodies.java` |
-| who calls / what it calls | `CallersOf.java`, `McpCallers.java`, `dev/callers.py` |
+| who calls / what it calls | `McpCallers.java`, `dev/callers.py` |
 | is an address readable | `python dev/pe_layout.py --addr <addr>` |
 | names ↔ addresses | [`function-names.csv`](function-names.csv), `python dev/gh_apply_names.py [--pending] [--addr 0x…] [--check]` |
 | which functions a data crate covers | `python dev/crate_coverage.py <crate> [--queue]` |
@@ -799,7 +799,7 @@ JSON (§6); `cli.py fn/<Name>` until `verified` (§7); add the
 [`function-names.csv`](function-names.csv) row and
 `python dev/gh_apply_names.py --addr <addr>`; update
 `docs/formats/<system>.md`, [`systems-coverage.md`](systems-coverage.md) and the
-milestone log; `python dev/make_index.py` if a `dev/**/*.py` file was added;
+`python dev/make_index.py` if a `dev/**/*.py` file was added;
 `cargo xtask verify`, then `cli.py casc` (or the crate's suite).
 
 **Closing a cluster**: leaves verified first, the head's gaps shrink as callees
@@ -810,8 +810,7 @@ head and every sibling that shares the callee.
 verdict whose bindings moved, `open: <status>` is queue work, `never verified` is
 a fresh ledger) then name the units that matter — there is no run-all; each
 tier-B `*_real.rs` against the install; `cargo xtask verify`; the top item of
-[`open-questions.md`](open-questions.md) is the only one being worked; rotate the
-milestone log past a few hundred lines.
+[`open-questions.md`](open-questions.md) is the only one being worked.
 
 ### 13. Where the state lives
 
