@@ -508,3 +508,37 @@ Search sites and instruction addresses whose prose was cut; grouped by the quest
 - **rejected search routes:** `imul reg, reg, 0xc0` (24 hits, none in the collision module; `0x142c90be0`/`0x142c93190` multiply by `0xc0` for an unrelated `0x20`-stride matcher); a raw disp32 scan for `0x2b8`/`0x2d0`/`0x2e8`/`0x300`/`0x318`/`0x330` (~1,700 functions — a pool reference needs its instruction context); the strings `COLLISION`, `Collision`, `collision`, `ADDITIVE`, `Additive` are **absent from the image**, so the chunk-kind names come from the install's data only. An image-wide search for the two strides together (`0x58` and `0x38` immediates) leaves 10 functions outside the fixup, and none of the two examined reads a count at `+0x08`/`+0x0C` with a pointer at `+0x20`/`+0x28`.
 - **collision-chunk build sites:** `0x14213a965`, `0x1421388dd`, `0x14213d559`, `0x142136010` (`0x60` appender, one caller `0x14213c924`), `0x1421360a0` (`0x100` appender, callers `0x14213aadc`, `0x14213acf0`), `0x14213b00c`, `0x14213bbc0`, `0x14213bd61`, `0x14213bc8f`, `0x141b53c40`, `0x14213d0b0`, `0x1421384e0`, `0x142cc3d90`, `0x142cbff20`, `0x142cc3bb0`, `0x142cc3bd1`, `0x142cc3c80`, `0x142cc3be0`.
 - **geometry class registration:** `0x142135c10`, `0x142135e30`, `0x14213a310`, `0x14202c660`, `0x14209a8f0`, `0x143367678`, `0x14209ae30`, `0x142cc4af0`, `0x143aa0238`, `0x143367670`, `0x142028270`, `0x14209d850`, `0x14209d900`, `0x14209d9b0`, `0x14209da60`, `0x14209db10`, `0x14209bf50`, `0x1420271d0`, `0x143367630`, `0x1420266d0`, `0x141c4b270`, `0x1404f6e10`, `0x142029f00`, `0x1433654a0`, `0x141c4b050`, `0x1407803f0`, `0x141c5f420`, `0x141c5ef30`, `0x143394ed0`, `0x1433950b8`.
+
+## Lighting
+
+A map's asset surface includes a lighting manifest: a flat table that lists the map's lighting chunks by GUID. It is the only thing the install ships that names a map's lighting chunks. Evidence class: **install**; no client function was read for it.
+
+### Layout (install)
+
+```text
+0x00  u32 magic "EEDC"   (= 0x43444545 little-endian)
+0x04  u32 data_size      asset length - 8
+0x08  u32 unknown1       constant 45 on every manifest inspected
+0x0C  u32 unknown2       0 on 26 of 27 manifests, 1 on the other
+0x10  u32 unknown3       0 on every manifest inspected
+0x14  u32 unknown4       equal to unknown5, or exactly 32 greater
+0x18  u32 unknown5       a multiple of 32
+0x1C  u32 chunk_count    40 + 8 * count == asset length
+0x20  u32 unknown6       0
+0x24  u32 unknown7       0
+0x28  u64 chunk GUID x chunk_count, every one type 0x0BE
+```
+
+Sweep: **27 of 323** registry manifests openable (296 are the streamed-content wall), **0 parse failures**; 9,998 chunk GUIDs named, all 9,998 type `0x0BE`; both length invariants held 27/27.
+
+`unknown4`/`unknown5` look like a pair of byte offsets or sizes into the chunk (the observed pairs include `800/800`, `992/992`, `1056/1024`), but their consumer is not read.
+
+### In the code
+
+`ow-tank::lighting` (`crates/ow-tank/src/lighting.rs`): `TYPE` `0x0BD`, `CHUNK_TYPE` `0x0BE`, `MAGIC`, `parse(data) -> LightingManifest` with the header fields and `Vec<Chunk>`. Synthetic tests pin every header field against hand-written bytes; `crates/ow-tank/tests/lighting_real.rs` is the install pass.
+
+### Open
+
+- What a lighting chunk (`0x0BE`) holds — only the manifest is parsed.
+- The meaning of `unknown1..7`.
+- Whether the reference's 32-byte shape is an older layout or a different asset.

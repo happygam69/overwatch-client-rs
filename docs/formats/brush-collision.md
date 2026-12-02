@@ -176,9 +176,9 @@ So on this route the brush belongs to an **asset of GUID type `0x00A`**, and tha
    `crates/ow-tank/src/bin/tank_probe.rs`. Until then the differential runs
    from `dev/brush_vertex_oracle.py` and its exact outputs are pinned in the unit
    tests. To make it a unit: a probe entry `brush_vertex_decode` taking
-   `(out ptr 16, vertex ptr 32)` and answering nothing, plus a
-   `dev/verify_harness/brush_vertex_fixture.py` building `0x20`-byte vertex
-   records.
+   `(out ptr 16, vertex ptr 32)` and answering nothing, plus a fixture like
+   `dev/verify_harness/brush_vertex_fixture.py` that would build `0x20`-byte
+   vertex records.
 
 ## Checks
 

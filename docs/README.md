@@ -17,8 +17,8 @@ claim is established and proved is [`provenance.md`](provenance.md).
 | port a client function | [`port-playbook.md`](port-playbook.md) |
 | know the crates and the data flow | [`architecture.md`](architecture.md) |
 | look up a term | [`glossary.md`](glossary.md) |
-| know which tool answers a question | [`tools.md`](tools.md) |
-| work in the decompiler | [`ghidra-project.md`](ghidra-project.md), [`ghidra-migration.md`](ghidra-migration.md), [`ghidra-image-audit.md`](ghidra-image-audit.md) |
+| know which tool answers a question, and the gate | [`tools.md`](tools.md) |
+| work in the decompiler | [`ghidra-project.md`](ghidra-project.md), [`ghidra-image-audit.md`](ghidra-image-audit.md) |
 | read the findings for a system | [`formats/`](formats/) |
 | read the verified small leaves (node records, trees, arenas) | [`formats/leaves.md`](formats/leaves.md) |
 | find a function's current address | [`function-names.csv`](function-names.csv) |
@@ -26,54 +26,21 @@ claim is established and proved is [`provenance.md`](provenance.md).
 | know which legacy code is not 1 to 1 | [`deviations.md`](deviations.md) |
 | read a rotated ledger or a retired page | [`archive/`](archive/) |
 
-## Reading orders
-
-- **Movement:** `formats/character-controller.md` → `formats/character-collision.md`
-  → `formats/domino.md` → `formats/static-collision.md` → `open-questions.md`.
-- **Combat:** `formats/weapons.md` → `formats/statescript-vars.md` →
-  `open-questions.md` (the fire loop is open).
-- **Camera:** `formats/camera.md` → `formats/animation.md` (first person) →
-  `crates/ow-sim/src/camera.rs`.
-- **Map/client:** `formats/maps.md` → `formats/chunk-kinds.md` →
-  `formats/model.md` → `formats/materials.md` → `formats/texture.md` →
-  `crates/ow-scene/src/lib.rs`.
-- **View model:** `formats/animation.md` → `crates/ow-tank/src/blendtree.rs`.
-- **Front end / hero select:** `formats/frontend-pipeline.md` →
-  `formats/statescript-vars.md` → `crates/ow-tank/src/hero_select.rs`.
-- **Data:** `formats/casc.md` → `formats/stu.md` → `formats/asset-types.md` →
-  `formats/materials.md`.
-
-## Conventions
-
-- **Evidence classes** — *read* (a decompiled path or a data value with an
-  address in `Overwatch.exe`), *install* (a value read from the shipped files),
-  *verified* (a Rust implementation proven identical), *open* (not read). There
-  are no others.
-- **Addresses** are current-image addresses: `0x140000000 + RVA`, or a name from
-  `function-names.csv`. There is one address frame, and `cargo xtask
-  frame-check` enforces it.
-- **A deviation** is legacy code that is not yet 1 to 1. It is listed in
-  `deviations.md`, carries a `FIT-*` marker, and is removed when replaced. No
-  new one may be added.
-- **State has one owner** (`systems-coverage.md`). Other pages link to it
-  instead of keeping a copy of the numbers.
-- **Not tested** is written down where it is true.
+Reading order through a system is the cross-links inside the owning
+`formats/<system>.md` page. Conventions (evidence classes, address frame,
+deviations) are defined once, in [`provenance.md`](provenance.md),
+[`architecture.md`](architecture.md) and [`deviations.md`](deviations.md).
 
 ## The gate
 
-```sh
-cargo xtask verify                         # fmt, the four doc checks, clippy, lib tests
-cargo test --release --workspace --tests   # the install-reading suites, on their own
-python dev/queue.py                        # progress per tier, and what to do next
-python dev/queue.py --stale                # which recorded verdicts are out of date
-```
-
-A change is done when the gate passes and the docs that describe it are updated
-in the same commit. A suite the gate did not run has not been run.
+A change is done when `cargo xtask verify` passes and the docs that describe it
+are updated in the same commit. The gate and its commands are
+[`tools.md`](tools.md).
 
 ## The archive
 
-[`archive/`](archive/) holds rotated ledgers and retired pages: the milestone
-logs, the older status and open-question records, the movement and hero plans,
-the dated audits, the 2026-11 port plan and the Renderer's abandoned D3D12 plan.
-Read them as history — their numbers are frozen at the date in the header.
+[`archive/`](archive/) holds the rotated ledgers and retired pages that live
+docs still cite: the long-form open-question record, the hero and port plans,
+and the Renderer's abandoned D3D12 plan. Read them as history — their numbers
+are frozen at the date in the header; their pre-condensation text is in git
+history.

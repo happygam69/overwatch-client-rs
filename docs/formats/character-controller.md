@@ -204,7 +204,9 @@ back-transform snap is one snap of the accepted direction's `y` lane:
 
 `ow_sim::fan` is the shipped port (both seed terms, the `+0.1` bias, the speed,
 the radius, the 72°/`2π/N` rotations, both acceptance rules, the gate and the
-three exits).
+three exits). MoverWishWriter's exact stage map — the extent, the entry contract
+and every stage in execution order — is in
+[`../../dev/data/notes/fan_stage_map.md`](../../dev/data/notes/fan_stage_map.md).
 
 ## The configuration path
 

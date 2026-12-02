@@ -13,13 +13,12 @@ imports from here; tests read only the fixtures named below.
 | `verify_harness/` | the proof layer: tier-A units, fixtures, the Unicorn oracle and the shipped probe (`queue.py` and `CREDITS.md` are the entry points) | yes |
 | `reads/` | `read.py`'s evidence packs, one markdown file per reading session | yes |
 | `data/offline_recover/` | the ground truth: `module_offline.bin` (the flat decrypted image, the input of ~20 tools), `Overwatch_clean.exe` (the Ghidra import, `patch_clean_pe.py`'s output), `REPORT.md` + the run records, and `analysis/` — the A–F/S forensic documents and the `graph/` map; the raw outputs and one-off scripts behind them were removed (2026-11-30) | yes |
-| `data/corpus/` | the standing per-function corpus (`asm/`, `c/`) that `corpus.py` builds and `fn.py` queries; `corpus.db` stays untracked | yes |
+| `data/corpus/` | the standing per-function corpus (`asm/`, `c/`) that `corpus.py` builds and `fn.py` queries — untracked like `corpus.db`: the complete corpus is the research repo's `chunks/` | no |
 | `data/pagepak/` | the current-build keystream oracle (`keystream_current.npy`), the held-out test of `offline_page_recover.py` | yes |
 | `data/loader_disk_rva.bin` | the on-disk loader section, the pad input of `offline_page_recover.py` | yes |
 | `data/notes/` | curated reading notes (`narrowphase_types_2_4.md` is cited from `docs/formats/shape-narrowphase.md`) | yes |
-| `data/rea/` | the REA session state: `session/`, `ow_clean.snapshot`, `imm940.json` (the last is cited from `docs/formats/statescript-vars.md`) | yes |
+| `data/rea/` | the REA session state: `ow_clean.snapshot`, `imm940.json` (the last is cited from `docs/formats/statescript-vars.md`); `rea_session.py`'s `session/` output stays untracked | snapshot + `imm940.json` |
 | `data/read/` | `case0_{block,element,xform}.bin` — the fixtures the `ow-sim` collide test reads — plus the two curated notes | yes |
-| `data/clipobj.exe` | an unidentified stripped helper executable; kept because nothing can rebuild it | yes |
 
 ## The rule
 

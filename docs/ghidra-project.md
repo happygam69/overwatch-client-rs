@@ -99,8 +99,12 @@ export/import/exception markup: the recovered flat image's data directories are
 not valid (`Large number of functions`, invalid RVAs, `Function entryPoint may not
 be created on defined data`). The working route: copy the install's
 `Overwatch.exe`, overwrite only its encrypted `.text` section with the recovered
-image's decrypted bytes, and import that patched PE with `-noanalysis`. The full
-runbook is [`ghidra-migration.md`](ghidra-migration.md).
+image's decrypted bytes, and import that patched PE with `-noanalysis`. That is
+what `dev/patch_clean_pe.py` does, and the project was built that way as
+`owmod_clean` with the program named `Overwatch.exe` — no rename needed; the
+pre-clean backup `owmod` is kept for comparison only. The full step-by-step
+runbook (import, structs, annotations, quality analysis, census expectations) is
+[`archive/ghidra-migration-2026-10-31.md`](archive/ghidra-migration-2026-10-31.md).
 
 **The image's identity.** One copy is the ground truth: the repo-local
 `dev/data/offline_recover/module_offline.bin` (git-ignored), 75,726,848 bytes,

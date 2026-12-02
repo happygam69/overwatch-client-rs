@@ -436,7 +436,7 @@ model); and a **selector animation cannot be finished before the
 reference-skeleton stage is read** (`anim.EnableFinalRetarget`, `FUN_140d41750`'s
 retarget case, and the bone-set asset `0xC76044CD` that names the reference rig).
 Playing an animation clip into a selector today would be a stand-in, and
-the project rules forbid adding one ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
+the project rules forbid adding one ([`CONTRIBUTING.md`](../../CONTRIBUTING.md)).
 
 ## Open
 

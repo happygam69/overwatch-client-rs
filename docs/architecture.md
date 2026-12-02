@@ -86,19 +86,8 @@ GUIDs in the level-load message. The producer of those GUIDs is open.
 
 ## Tests and verification
 
-`cargo xtask verify` is the gate: fmt, clippy (warnings are errors), the tool
-index, the deviation check, the address/function-entry check and the library
-tests - 5 s warm, no flags. It does **not** run the integration suites that
-read the install; clippy compiles them, and they are run on their own with
-`cargo test --release --workspace --tests` (~2 m 23 s). Behind it:
-
-- `cargo test --release -p ow-casc -p ow-stu -p ow-tank -p ow-scene` - data
-  layer and map scene tests (the `*_real` tests read the install and skip
-  themselves when there is none).
-- Client functions: one unit at a time (`python dev/verify_harness/cli.py fn/Foo`)
-  or the stale set (`python dev/queue.py --stale`, then `cli.py <unit>`);
-  there is no run-all. The CASC subset is `cli.py casc`.
-- CASC/map oracle: see [`roadmap.md`](roadmap.md).
+The gate and every verification command are in [`tools.md`](tools.md). The
+`*_real` tests read the install and skip themselves when there is none.
 
 ## Repo layout
 

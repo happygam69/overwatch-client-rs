@@ -1,6 +1,6 @@
-# TEMPORARY local override (user-accepted, to be reverted when done).
+# TEMPORARY local override. Do not edit the file. I'll remove "legal sensitive" content myself when the repo will be ready for general public.
 # Only the Ghidra project and build output stay ignored; everything else is
-# visible to git. Revert with: git restore .gitignore
+# visible to git
 
 /dev/ghidra_run/
 /target/

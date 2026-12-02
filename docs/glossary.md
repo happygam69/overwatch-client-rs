@@ -1,7 +1,9 @@
 # Glossary
 
 Plain-language definitions for terms used in the docs and code. When a term
-has a precise meaning here, that meaning is given once.
+has a precise meaning here, that meaning is given once. The evidence classes
+(*read*, *install*, *verified*, *open*) are defined once in
+[`provenance.md`](provenance.md).
 
 ## Project
 
@@ -19,15 +21,6 @@ has a precise meaning here, that meaning is given once.
 - **Deviation** — legacy code that is not yet 1 to 1. It carries a `FIT-*`
   marker and a row in `docs/deviations.md`; it is not a target.
 - **Open** — not read. An open gameplay stage has no implementation.
-
-## Evidence
-
-- **Read** — a decompiled path or a data value with an address in
-  `Overwatch.exe`.
-- **Install** — a value or layout read from the shipped files.
-- **Verified** — a Rust reconstruction proven identical to the client's bytes
-  by the differential harness.
-- **Not tested** — written exactly as that, where it is true.
 
 ## Game data
 
@@ -87,17 +80,10 @@ has a precise meaning here, that meaning is given once.
 ## Camera
 
 - **FP camera / FP pass** — the separate first-person projection used for the
-  view model and weapons: client near/far `0.01`/`1638.4`, depth clear, world
-  FOV 103° horizontal.
+  view model and weapons; its constants are in [`formats/camera.md`](formats/camera.md).
 - **View-model transform** — the transform of the FP model relative to the
   camera; driven by `STUFirstPersonComponent` data (per-hero floats and an
   offset).
 - **Bob clip** — `0x0a...c15a`, a two-track 170-frame first-person camera bob
   (position + rotation tracks).
 
-## Harness and verification
-
-- **`dev/verify_harness/`** — differential verification of client functions:
-  the oracle is the client's bytes emulated offline; the candidate is a Rust
-  probe or Ghidra C. Five stages (load, determinism, differential, coverage,
-  mutation), a digest-bound ledger and a selftest.

@@ -35,38 +35,18 @@ Identity is **state-trajectory identity**, not identical machine code:
 
 ## Stages
 
-| stage | gate | state |
-|---|---|---|
-| 1. CASC primitives | `cli.py casc` — the client's bytes against the Rust, function by function | done: 35 units, all five stages |
-| 2. The build-154504 manifest | the installed manifest decrypts to its 1,301,598 records | key/IV read and differential-verified; the coverage stage cannot measure the body ([`not-1-to-1.md`](not-1-to-1.md)) |
-| 3. The map resolver | the resolved practice range's chunk set, placeables and bounds, bit-exact | done: 34/34 chunks, 1,358 placeables, 229 models |
-| 4. Materials and textures | the model → look → material → data → texture chain opens on the install | read and install-tested; the runtime application and sampler are open ([`formats/materials.md`](formats/materials.md)) |
-| 5. The one executable | a viewer opened the range by header name and drew only the resolver's chunk set | retired: the `ow-client` crate was removed; the resolver's claims stay in `ow-tank`/`ow-scene` tests |
-| 6. Gameplay | the emulator ladder, per function | in progress — see below |
+| stage | gate |
+|---|---|
+| 1. CASC primitives | `cli.py casc` — the client's bytes against the Rust, function by function |
+| 2. The build-154504 manifest | the installed manifest decrypts to its 1,301,598 records |
+| 3. The map resolver | the resolved practice range's chunk set, placeables and bounds, bit-exact |
+| 4. Materials and textures | the model → look → material → data → texture chain opens on the install |
+| 5. The one executable | a viewer opened the range by header name and drew only the resolver's chunk set (retired: the `ow-client` crate was removed) |
+| 6. Gameplay | the emulator ladder, per function, tier A first |
 
-### Stage 6 — gameplay
-
-Ordered by what blocks the next read. Every row is a tier-A system; the state
-column is the *instrument*, not the effort.
-
-1. **Movement** — ramp, command, wish spring, state transform, the per-frame
-   velocity law, jump and air are `verified` (`ow-sim`). Open: the wish source's
-   state record, the airborne consumer, and the four stages the verified walk
-   does not cover.
-2. **Collision** — the sweep driver, sweep bounds, narrowphase wrapper, layer
-   filter, shape transform and the analytic sphere/capsule paths are `verified`.
-   Open: the two narrowphase primitives (type 2 and type 4+), the sink push, and
-   the shape-ingest producer for the kind-`0x11` chunk.
-3. **Camera** — the config surface and projection are read; the per-frame
-   look/interpolation consumer and the first-person node's clip are open.
-4. **Animation** — the clip container, rig data and blend tree are read; the
-   reference retarget and the Pose2d VM are open.
-5. **Combat** — weapon and volley data are read; the fire loop, projectile and
-   damage application are open.
-
-The per-system state and each open item live with their system
-([`systems-coverage.md`](systems-coverage.md),
-[`open-questions.md`](open-questions.md)), which is the record this list points to.
+Which stage a system is in, and each open item, live with their system:
+[`systems-coverage.md`](systems-coverage.md) is the state owner,
+[`open-questions.md`](open-questions.md) is the queue.
 
 ## What is not allowed
 
@@ -79,8 +59,4 @@ The per-system state and each open item live with their system
 
 ## Verification
 
-```sh
-cargo xtask verify                         # the gate: fmt, doc checks, clippy, lib tests (~5 s warm)
-cargo test --release --workspace --tests   # the install-reading suites, on their own
-python dev/verify_harness/cli.py casc      # the CASC oracle
-```
+The gate and every verification command are in [`tools.md`](tools.md).

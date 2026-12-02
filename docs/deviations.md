@@ -8,10 +8,10 @@ No new row may be added. `cargo xtask deviation-check` fails if a `FIT-*` id in
 the code is not in this table, or if a new id appears at all.
 
 The simulation deviations are gone with the deleted movement/combat code, and
-the viewer deviations went with the removed `ow-client` crate. What remains is
-one `ow-tank` deviation (`FIT-ANI-07`) and the presentation and view-model
-framing in `ow-scene`. The wider list of code that is not 1 to 1, with or
-without a marker, is [`not-1-to-1.md`](not-1-to-1.md).
+the removed `ow-client` viewer's deviations live on as the `ow-scene`
+presentation framing below. What remains is one `ow-tank` deviation
+(`FIT-ANI-07`) and that framing. The wider list of code that is not 1 to 1,
+with or without a marker, is [`not-1-to-1.md`](not-1-to-1.md).
 
 ## Camera and view model
 
