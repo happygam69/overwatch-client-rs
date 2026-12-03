@@ -577,120 +577,6 @@ pub fn find_bone_tables(body: &[u8]) -> Vec<BoneTable> {
     tables
 }
 
-/// A float data region: a maximal run of plausible f32 values, not a bone index
-/// table. "Plausible" means finite, non-zero and within `[1e-7, 16]` in
-/// magnitude — the range unit quaternions live in. Byte patterns such as
-/// integer tables decode to f32s with absurd exponents and do not form runs.
-/// An f32 component that is exactly `0.0` terminates a run (a rare case in
-/// quaternion data; the region then splits, and pairing still reads the
-/// correct phase from either side).
-///
-/// The run is *extended in 4-byte steps* from its start, so a region is
-/// 4-float aligned by construction, and shifted-phase windows (which decode to
-/// implausible magnitudes) cannot extend a region across real data.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FloatRegion {
-    pub offset: usize,
-    pub byte_count: usize,
-}
-
-/// Minimum floats in a region: three floats is one bone's quaternion.
-const MIN_REGION_BYTES: usize = 12;
-
-/// Find all float data regions in the clip body.
-pub fn find_float_regions(body: &[u8]) -> Vec<FloatRegion> {
-    let bone_tables = find_bone_tables(body);
-    let plausible = |b: &[u8]| -> bool {
-        let v = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-        v.is_finite() && v != 0.0 && v.abs() >= 1.0e-7 && v.abs() <= 16.0
-    };
-    let mut regions: Vec<FloatRegion> = Vec::new();
-    let mut i = 0;
-    while i + 4 <= body.len() {
-        if plausible(&body[i..i + 4]) {
-            let start = i;
-            let mut j = i + 4;
-            while j + 4 <= body.len() && plausible(&body[j..j + 4]) {
-                j += 4;
-            }
-            let len = j - start;
-            if len >= MIN_REGION_BYTES
-                && !bone_tables.iter().any(|t| {
-                    let t_end = t.offset + t.bone_count as usize;
-                    start < t_end && j > t.offset
-                })
-            {
-                regions.push(FloatRegion {
-                    offset: start,
-                    byte_count: len,
-                });
-            }
-            i = j;
-        } else {
-            i += 1;
-        }
-    }
-    // drop regions that start inside another (shifted-phase duplicates)
-    let mut kept = Vec::with_capacity(regions.len());
-    for (idx, r) in regions.iter().enumerate() {
-        let contained = regions.iter().enumerate().any(|(j, other)| {
-            idx != j && other.offset <= r.offset && r.offset < other.offset + other.byte_count
-        });
-        if !contained {
-            kept.push(r.clone());
-        }
-    }
-    regions = kept;
-    regions
-}
-
-/// Pair bone tables with their corresponding float data regions. Each bone
-/// table is paired with the next float region that follows it.
-// FIT-ANI-07: animation-to-skin join: id join measured, surplus ids dropped
-pub fn pair_bone_tables_with_floats(
-    body: &[u8],
-    bone_tables: &[BoneTable],
-    float_regions: &[FloatRegion],
-) -> Vec<(usize, u8, usize, Vec<BoneRotation>)> {
-    let mut poses = Vec::new();
-    for bt in bone_tables {
-        for fr in float_regions {
-            if fr.offset > bt.offset {
-                let float_count = fr.byte_count / 4;
-                let bone_count = (bt.bone_count as usize).min(float_count / 3);
-                let mut rotations = Vec::with_capacity(bone_count);
-                for b in 0..bone_count {
-                    let off = fr.offset + b * 12;
-                    if off + 12 <= body.len() {
-                        let x = f32::from_le_bytes([
-                            body[off],
-                            body[off + 1],
-                            body[off + 2],
-                            body[off + 3],
-                        ]);
-                        let y = f32::from_le_bytes([
-                            body[off + 4],
-                            body[off + 5],
-                            body[off + 6],
-                            body[off + 7],
-                        ]);
-                        let z = f32::from_le_bytes([
-                            body[off + 8],
-                            body[off + 9],
-                            body[off + 10],
-                            body[off + 11],
-                        ]);
-                        rotations.push(BoneRotation { x, y, z });
-                    }
-                }
-                poses.push((bt.offset, bt.bone_count, fr.offset, rotations));
-                break;
-            }
-        }
-    }
-    poses
-}
-
 /// One animated channel: which bones it drives, which frames it keys, and the
 /// rotation at each keyed frame.
 ///
@@ -1042,24 +928,6 @@ mod tests {
     }
 
     #[test]
-    fn float_regions_are_found() {
-        let mut body = vec![0u8; 64];
-        body[0] = 1;
-        body[1] = 2;
-        body[2] = 3;
-        for i in 0..3 {
-            let off = 3 + i * 4;
-            if off + 4 <= body.len() {
-                body[off..off + 4].copy_from_slice(&(0.5f32).to_le_bytes());
-            }
-        }
-        let regions = find_float_regions(&body);
-        assert_eq!(regions.len(), 1);
-        assert_eq!(regions[0].offset, 3);
-        assert_eq!(regions[0].byte_count, 12);
-    }
-
-    #[test]
     fn bone_rotations_are_unit_quaternions() {
         let rot = BoneRotation {
             x: 0.225464,
@@ -1069,26 +937,6 @@ mod tests {
         let (x, y, z, w) = rot.quat();
         let mag = (x * x + y * y + z * z + w * w).sqrt();
         assert!((mag - 1.0).abs() < 1e-5);
-    }
-
-    #[test]
-    fn pair_bone_tables_with_floats_works() {
-        let mut body = vec![0u8; 128];
-        body[0] = 1;
-        body[1] = 2;
-        body[2] = 3;
-        for i in 0..9 {
-            let off = 3 + i * 4;
-            if off + 4 <= body.len() {
-                body[off..off + 4].copy_from_slice(&(0.5f32).to_le_bytes());
-            }
-        }
-        let tables = find_bone_tables(&body);
-        let regions = find_float_regions(&body);
-        let poses = pair_bone_tables_with_floats(&body, &tables, &regions);
-        assert_eq!(poses.len(), 1);
-        assert_eq!(poses[0].1, 3);
-        assert_eq!(poses[0].3.len(), 3);
     }
 
     /// A synthetic channel record: 3 bones, pad, a keyed-frame list, then a

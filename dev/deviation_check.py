@@ -23,8 +23,7 @@ CODE_SUFFIXES = (".rs", ".wgsl")
 # The only deviations allowed to exist. This set is frozen: removing a row is
 # progress; adding one is a violation of the 1-to-1 rule.
 KNOWN = {
-    "FIT-ANI-04", "FIT-ANI-07",
-    "FIT-CAM-05", "FIT-CAM-06", "FIT-PRE-01",
+    "FIT-PRE-01",
 }
 
 

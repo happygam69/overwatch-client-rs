@@ -436,7 +436,7 @@ Read-only probes over the operator's installation. Each row is a cargo binary:
 | `model` | a model asset: meshes, extents, texcoords, vertex attributes |
 | `skel` | which chunk of a model carries the skeleton |
 | `modelanim` | model → animation linkage, read from OWLib's own class table |
-| `anim` | the clip hunt: `--census` installed assets per type, `--scan` assets naming a target instance type, `--walk` asset references from a GUID, `--bones` a clip body's bone tables and float regions |
+| `anim` | the clip hunt: `--census` installed assets per type, `--scan` assets naming a target instance type, `--walk` asset references from a GUID, `--bones` a clip's records decoded by the verified row readers, with each record's bone id |
 | `combo` | asset associations at **component** granularity |
 | `assoc` | asset-level associations OWLib-style, optional JSON export |
 | `look` | follow a map placement's `look` reference and see whether it reaches a texture |

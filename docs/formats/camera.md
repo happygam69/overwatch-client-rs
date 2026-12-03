@@ -151,16 +151,20 @@ owner[0x40] = 0                                  ; the descriptor offset
 ValidateAndNormalizeCameraDescriptor(owner + 0x10)
 ```
 
-So the three things `docs/deviations.md` called unread are read, and two of
-them were the wrong shape:
+So the three things `docs/deviations.md` once called unread are read, and two
+of them were the wrong shape:
 
 - There is **no eye-height constant**. The camera's height is the node's own
-  `+0x1350` Y, i.e. whatever the FP animation put there (`FIT-CAM-05`).
+  `+0x1350` Y, i.e. whatever the FP animation put there (the deviation row is
+  closed; `Scene::EYE_HEIGHT` is the viewer's own spawn height, on no client
+  path).
 - There is **no per-bone pitch distribution in the camera**. The camera copies
   the node's basis verbatim and the descriptor offset is 0, so any pitch split
-  is inside the FP clip (`FIT-CAM-06`).
+  is inside the FP clip, which is unread (the deviation row is closed;
+  `Scene::view_model_matrix` carries the character's yaw only).
 - The FP camera is a **separate camera** from the world one, not the world
-  camera with a fitted nudge (`FIT-ANI-02`).
+  camera with a fitted nudge (that row left with the deleted `ow-client`
+  viewer).
 
 `ApplyFirstPersonCamera` (`0x14096c5b0`) applies it per frame. Its body is
 mostly VM-obfuscated, but the tail is clean and complete, and it agrees:
@@ -243,9 +247,12 @@ component class.
 
 The viewer no longer carries a fitted FP camera offset: `--fp-cam-drop`,
 `--fp-cam-back` and `--fp-fov` never existed as flags, and the dead fields
-behind them are gone. What the viewer still does instead of the client is the
-one thing `FIT-ANI-02` now says - the FP pass reuses the world camera because
-the FP clip is unread.
+behind them are gone. The view model itself is placed at the character's own
+transform — same origin, same yaw, no pitch — because every `firstPerson.*`
+offset defaults to `0.0`; the rig's pitch split lives in the FP clip, which
+is unread, so `Scene::view_model_matrix` does not invent one. The view
+model's weapons are not placed at all while the attachment path is unread
+(see [`animation.md`](animation.md) § "FP retarget and attachments").
 
 ## Verified leaves
 
