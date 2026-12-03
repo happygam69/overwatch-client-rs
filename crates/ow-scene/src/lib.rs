@@ -59,12 +59,17 @@ use glam::{Mat4, Quat, Vec3};
 use ow_tank::mapchunk::{MapChunk, Placeable};
 use ow_tank::{guid, mapresolve, GameData, ManifestSelector};
 
-/// The viewer's eye height above a floor.
+/// The viewer's spawn height above a floor: where `build` puts the eye when
+/// the command line and the map do not say otherwise.
 ///
-/// It is the *viewer's* constant, not a client reading — the traced node is the
-/// feet, so the client's own eye height is not measured here. Both the harness
-/// and a view model's anchor use this one number so they cannot drift.
-// FIT-CAM-05: eye height: assumed (the client's own was not measured)
+/// It is the **viewer's own framing constant and nothing else** — the client
+/// has no eye-height constant to match. Its camera height is whatever the
+/// first-person animation node's own `+0x1350` Y carries that frame
+/// (`UpdateFirstPersonCameraPose`, `0x140997b90`, copies it verbatim), and
+/// that writer is the FP clip, still unread. The one measured rig constant
+/// this must stay consistent with is the neck at `y = 1.7104 m` (both rigs'
+/// bind pose, `ow-tank-skel --guid 0x0d00000000000137`), which the spawn
+/// clears by 4 cm.
 pub const EYE_HEIGHT: f32 = 1.75;
 
 /// A model's slice of the shared vertex and index buffers.
@@ -314,25 +319,10 @@ pub struct Scene {
     /// The instance index a hero model was placed at, so a viewer can move it
     /// (the player's own body, once animation drives it) without rebuilding.
     pub hero_instance: Option<usize>,
-    /// The instance a **view model** was placed at, when one was: a first-person
-    /// pass moves this every frame (see [`Scene::view_model_matrix`]).
+    /// The instance a **view model** was placed at, when one was: a
+    /// first-person pass moves this every frame (see
+    /// [`Scene::view_model_matrix`]).
     pub view_model_instance: Option<usize>,
-    /// The instances the view model's **weapons** were placed at, with the
-    /// view-model bone each hangs off and the hardpoint's local frame. Tracer
-    /// carries one in each hand: the FP entity's child array names the weapon
-    /// twice (two adjacent hardpoints) and the FP model's MSTU carries a
-    /// hardpoint on each hand bone (ids 14 and 55).
-    pub weapon_attachments: Vec<(usize, usize, Mat4)>,
-    /// The FP skeleton's bone ids, so a weapon attachment's bone index can be
-    /// mapped to the character rig by id.
-    pub view_model_ids: Vec<u32>,
-    /// The character rig and the c71 idle pose, used for the two weapon
-    /// instances: the guns are authored on the character rig and their FP
-    /// parent chain differs at 44/74.
-    pub character_skin: Option<ow_tank::skin::Skin>,
-    pub character_ids: Vec<u32>,
-    // FIT-ANI-04: weapon attachment: read structure, chosen frame (c71 idle)
-    pub character_weapon_pose: Option<ow_tank::clip::BlendPose>,
     /// The hero model and base-colour texture the placement resolved, for a
     /// caller's report.
     pub hero_model: u64,
@@ -477,11 +467,6 @@ impl Scene {
             pitch: -0.1,
             hero_instance: None,
             view_model_instance: None,
-            weapon_attachments: Vec::new(),
-            view_model_ids: Vec::new(),
-            character_skin: None,
-            character_ids: Vec::new(),
-            character_weapon_pose: None,
             hero_model: 0,
             hero_texture_guid: 0,
             clip: None,
@@ -503,8 +488,8 @@ impl Scene {
     /// configuration is what says so: all twelve `firstPerson.*` offsets default
     /// to `0.0` (a packed defaults array at v2b `0x7ff7c89d1ae0`, one float per
     /// var — read by `dev/fp_table.py`), so the view model is drawn where the
-    /// character is drawn, with nothing added. Two details follow from the same
-    /// read of the model rather than from a guess:
+    /// character is drawn, with nothing added. Three details follow from the
+    /// read of the model and the camera path rather than from a guess:
     ///
     /// * **Origin at the feet.** The rig's own bind pose puts the feet at y = 0
     ///   and the neck at **1.7104 m** (`ow-tank-skel --guid 0x0d00000000000137`)
@@ -515,21 +500,18 @@ impl Scene {
     ///   model's: its weapon bone is at `(0, 1.7104, +0.40)` in the model's own
     ///   space. An earlier version of this function added π (from a note that the
     ///   *mesh* extends to −z), which is what pointed the arms backwards.
-    ///
-    /// The first-person view model is **camera-relative**, not a world prop:
-    /// it is the camera's own transform moved down to the rig's feet, so the
-    /// camera's position, yaw **and pitch** carry the arms and weapon with it.
-    /// The client's FP camera takes the rig attitude **verbatim** from the
-    /// first-person animation node and applies no offset
-    /// (`UpdateFirstPersonCameraPose`, `0x140997b90`, zeroes the descriptor
-    /// offset; `ApplyFirstPersonCamera`, `0x14096c5b0`, copies the node's own
-    /// 4x4). The arms model here has no FP clip, so the camera's own attitude
-    /// stands in for the pose and no pose translation ever reaches the camera.
-    // FIT-CAM-06: first-person rig attitude: the FP clip is unread, so the camera's attitude stands in
-    pub fn view_model_matrix(eye: Vec3, yaw: f32, pitch: f32) -> Mat4 {
-        let rotation = Quat::from_rotation_y(yaw) * Quat::from_rotation_x(-pitch);
-        let camera = Mat4::from_rotation_translation(rotation, eye);
-        camera * Mat4::from_translation(Vec3::new(0.0, -EYE_HEIGHT, 0.0))
+    /// * **No pitch.** The rig carries the character's own heading only — the
+    ///   yaw. The camera path reads it straight: the client's FP camera takes
+    ///   the first-person animation node's basis **verbatim** and applies no
+    ///   offset (`UpdateFirstPersonCameraPose`, `0x140997b90`, zeroes the
+    ///   descriptor offset; `ApplyFirstPersonCamera`, `0x14096c5b0`, copies the
+    ///   node's own 4x4), so **any pitch split lives inside the FP clip, which
+    ///   is unread** — the rig is never pitched by the camera's look. A
+    ///   per-frame pitch would be a stand-in the project rules forbid.
+    pub fn view_model_matrix(eye: Vec3, yaw: f32) -> Mat4 {
+        let rotation = Quat::from_rotation_y(yaw);
+        let facing = Mat4::from_rotation_translation(rotation, eye);
+        facing * Mat4::from_translation(Vec3::new(0.0, -EYE_HEIGHT, 0.0))
     }
 
     /// The texture slot for a GUID, adding it to the table if it is new.
@@ -2469,10 +2451,11 @@ fn place_hero(
         // at it with `--look-at`.
         (at, Mat4::from_rotation_translation(Quat::IDENTITY, at))
     } else if view_model && first_person {
-        // The player's own body: the character's transform, because the client
-        // adds nothing to it (see `view_model_matrix`).
+        // The player's own body: the character's transform — same origin, same
+        // heading, no pitch — because the client adds nothing to it (see
+        // `view_model_matrix`).
         let feet = Vec3::new(eye.x, eye.y - EYE_HEIGHT, eye.z);
-        (feet, Scene::view_model_matrix(eye, scene.yaw, scene.pitch))
+        (feet, Scene::view_model_matrix(eye, scene.yaw))
     } else if view_model {
         // Inspection framing. A view model's own placement is *inside* the
         // camera — its neck bone is 4 cm below the eye — so a static shot of it
@@ -2660,66 +2643,19 @@ fn place_hero(
             Err(e) => report.push(format!("anim: {e}")),
         }
     }
-    if view_model {
-        if let Ok(bytes) = data.open_asset(parts.model) {
-            if let Ok(cskel) = ow_tank::skeleton::parse_model(&bytes) {
-                scene.character_ids = cskel.ids.clone();
-                scene.character_skin = model_skin(&bytes);
-            }
-        }
-        if let Ok(bytes) = data.open_asset(0x0a00_0000_0000_0071u64) {
-            scene.character_weapon_pose = ow_tank::clip::BlendPose::decode(&bytes);
-        }
-    }
-    let mut weapons: Vec<(usize, usize, Mat4)> = Vec::new();
-    if view_model && parts.view_model_weapon != 0 {
-        // Tracer carries one pistol in each hand. The FP entity's child array
-        // names the weapon child twice, with hardpoints `0x0dc…0a` and
-        // `0x0dc…0b` (the typed child-definition read). Those hang off the FP
-        // skeleton's two weapon bones (ids 44 and 74) — not the hand bones,
-        // and not the centre weapon bone (126), which were the two wrong
-        // first cuts.
-        if let Ok(bytes) = data.open_asset(model_guid) {
-            if let Ok(fp_skel) = ow_tank::skeleton::parse_model(&bytes) {
-                scene.view_model_ids = fp_skel.ids.clone();
-                let hardpoints = ow_tank::hardpoint::mstu_hardpoints_of_model(data, model_guid);
-                for hp_guid in &parts.view_model_weapon_hardpoints {
-                    let Some(hp) = hardpoints.iter().find(|h| h.id == *hp_guid) else {
-                        eprintln!("weapon hardpoint 0x{hp_guid:016x}: not on the model");
-                        continue;
-                    };
-                    let Some(bone) = ow_tank::hardpoint::bone_index_of(&fp_skel.ids, hp.bone_guid)
-                    else {
-                        eprintln!("weapon hardpoint 0x{hp_guid:016x}: no bone");
-                        continue;
-                    };
-                    let local = ow_tank::hardpoint::local_matrix(hp.rotation, hp.position);
-                    let world = match &scene.skin {
-                        Some(s) => s.bind_world()[bone] * local,
-                        None => local,
-                    };
-                    match add_model(
-                        scene,
-                        data,
-                        parts.view_model_weapon,
-                        matrix * world,
-                        parts.view_model_weapon_look,
-                        true,
-                        None,
-                        0,
-                        true,
-                        report,
-                    ) {
-                        Ok(i) => weapons.push((i, bone, local)),
-                        Err(e) => eprintln!(
-                            "weapon 0x{:016x} (hardpoint 0x{hp_guid:016x}): {e}",
-                            parts.view_model_weapon
-                        ),
-                    }
-                }
-            }
-        }
-    }
+    // The view model's own weapons are **not** placed. The client's attachment
+    // path is unread end to end — the type-`0x35` first-person component
+    // (`FUN_140d2f060`/`FUN_140d2faa0`) stores the view-model and weapon refs
+    // but reads neither `m_position` nor the four scalars, the image has **no
+    // hardpoint consumer** (every occurrence of the five field hashes in
+    // `.text` is a registration or a shared accessor), and the retarget stage
+    // that would name the rig the clip speaks is open. Drawing the guns here
+    // would mean inventing an attachment pose, which the project rules forbid;
+    // the measured material (the FP entity's child array names the weapon
+    // twice; the FP model's MSTU carries a hardpoint on each of skeleton bones
+    // 44 and 74, bind `(+/-0.4396, 0.9283, -0.0160)`) is in
+    // `docs/formats/animation.md` and `ow-tank::hardpoint` for the reader that
+    // opens it next.
     // In hero-only mode the camera is aimed at the model's chest, so a shot of
     // this scene frames the hero rather than the empty world — unless the
     // command line already said where to look, which it must win over a guess.
@@ -2733,7 +2669,6 @@ fn place_hero(
     }
     if view_model {
         scene.view_model_instance = Some(instance);
-        scene.weapon_attachments = weapons;
     } else {
         scene.hero_instance = Some(instance);
     }

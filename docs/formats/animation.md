@@ -390,7 +390,15 @@ weights = (t - (int)t, 1 - (t - (int)t))
 - Drag spring `m_F486DCF2` (`STU_6AE5A305`): 64 / 16 / -1. The client's per-frame
   spring is on animation `+0x1350` toward `+0x1370`; its target writer is open.
   The 64/16/-1 form is not applied as client behaviour.
-- The view model is camera-relative; camera yaw and pitch carry the arms and guns.
+- The view model is placed at the character's own transform — same origin,
+  same yaw — because every `firstPerson.*` offset defaults to `0.0`; the
+  camera path applies no pitch of its own (see [`camera.md`](camera.md)), and
+  the rig's pitch split is inside the FP clip, which is unread, so none is
+  invented. The view model's **weapons are not placed** while the attachment
+  path is unread: the type-`0x35` component stores the refs and reads
+  nothing, the image has no hardpoint consumer, and the retarget stage that
+  would name the rig the clip speaks is open (§ "FP retarget and attachments"
+  above).
 - The hero's two `0x00020400` clips are `c15a` (installed) and `c2ef` (not
   installed). `c15a` is a 170-frame camera bob: table 0 has 169 position keys, 13
   rotation keys; table 1 is static. It is not a body animation.

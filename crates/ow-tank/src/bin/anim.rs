@@ -12,7 +12,7 @@
 //! ow-tank-anim --census                       # installed assets per type
 //! ow-tank-anim --scan 0x003 --limit 2000      # assets of that type that name a target instance
 //! ow-tank-anim --walk 0x0400000000000022 --depth 3
-//! ow-tank-anim --bones 0x0a0000000000005e     # clip body: bone tables, quaternion data
+//! ow-tank-anim --bones 0x0a0000000000005e     # clip records: bone ids and track counts
 //! ow-tank-anim --bones all --limit 200        # the same over every installed clip, summarised
 //! ```
 //!
@@ -21,10 +21,12 @@
 //! (GUID fields resolved to their target type, so an asset reference is visible
 //! even when its field has no name). `--walk` follows asset references from one
 //! GUID and reports the instance types it reaches, which is how a component gets
-//! attributed to an owner. `--bones` runs the clip-body finders
-//! (`clip::find_bone_tables`, `clip::find_float_regions`) over a clip and
-//! prints the bone-table/float-data pairing — the forensic check for the
-//! quaternion pose decode.
+//! attributed to an owner. `--bones` decodes the clip through the verified row
+//! readers (`clip::decode_blend_registers` / `decode_general_records` /
+//! `decode_reference_tables`, gated by family) and prints each record's bone id
+//! and track counts — the id join is the measured animation-to-skin pairing
+//! (`Skeleton::ids`), with the record ids the clip names and the surplus ids
+//! reported, never dropped.
 //!
 //! Read-only: opens the install the same way the rest of the tree does.
 
@@ -584,15 +586,41 @@ fn main() -> std::process::ExitCode {
                     continue;
                 }
             };
-            let tables = clip::find_bone_tables(&clip.body);
-            let regions = clip::find_float_regions(&clip.body);
-            let pairs = clip::pair_bone_tables_with_floats(&clip.body, &tables, &regions);
+            // The verified row readers, gated by family exactly as
+            // `BlendPose::decode` gates them: the card family rides the
+            // card-stream reader, the reference family its track tables, and
+            // every other family the general row reader. The ids the clip
+            // names are printed from the first-section words — the measured
+            // animation-to-skin join is by bone id, and a record whose id is
+            // not on the target rig is reported, never dropped.
+            let (lanes, ids): (Vec<Vec<clip::KeyedTrack>>, Vec<u32>) =
+                if clip::is_blend_card_family(clip.header.family) {
+                    match clip::decode_blend_registers(&bytes) {
+                        Some(regs) => (regs, first_section_ids(&bytes, 0x80)),
+                        None => (Vec::new(), Vec::new()),
+                    }
+                } else if clip.header.family == clip::REFERENCE_TABLE_FAMILY {
+                    match clip::decode_reference_tables(&bytes) {
+                        Some(tables) => (tables, first_section_ids(&bytes, 0x80)),
+                        None => (Vec::new(), Vec::new()),
+                    }
+                } else {
+                    match clip::decode_general_records(&bytes) {
+                        Some(lanes) => {
+                            let regs: Vec<Vec<clip::KeyedTrack>> =
+                                lanes.iter().map(|l| l.tracks.clone()).collect();
+                            let ids = first_section_ids(&bytes, 0x80);
+                            (regs, ids)
+                        }
+                        None => (Vec::new(), Vec::new()),
+                    }
+                };
             stats.parsed += 1;
-            stats.with_bones += usize::from(!pairs.is_empty());
-            for (n, count) in table_histogram(&tables) {
-                *stats.bone_counts.entry(n).or_default() += count;
+            stats.with_bones += usize::from(!lanes.is_empty());
+            for (_, count) in record_histogram(&lanes) {
+                *stats.bone_counts.entry(count).or_default() += 1;
             }
-            if pairs.is_empty() || bones.eq_ignore_ascii_case("all") {
+            if lanes.is_empty() || bones.eq_ignore_ascii_case("all") {
                 continue;
             }
             if shown < 5 {
@@ -603,33 +631,27 @@ fn main() -> std::process::ExitCode {
                     clip.header.fps,
                     clip.body.len()
                 );
-                for (off, count, floats_off, rotations) in &pairs {
+                for (record, tracks) in lanes.iter().enumerate() {
+                    let id = ids.get(record).copied();
+                    let (s, p, r) = track_counts(tracks);
                     println!(
-                        "  bone table @+0x{:x} ({} bones) -> floats @+0x{:x}, first bone q = {:?} (|q| {:.6})",
-                        off,
-                        count,
-                        floats_off,
-                        rotations
-                            .first()
-                            .map(clip::BoneRotation::quat)
-                            .unwrap_or_default(),
-                        rotations
-                            .first()
-                            .map(|r| (r.x * r.x + r.y * r.y + r.z * r.z + r.w() * r.w()).sqrt())
-                            .unwrap_or(0.0)
+                        "  record {record}: bone id {} (0x{:08x}), {} track(s) — {s} scale, {p} position, {r} rotation keys",
+                        id.map(|v| v.to_string()).unwrap_or_else(|| "none".into()),
+                        id.unwrap_or(0),
+                        tracks.len()
                     );
                 }
                 shown += 1;
             }
         }
         println!(
-            "clips: {} unreadable, {} bad header, {} parsed, {} with a bone table + quaternion pair",
+            "clips: {} unreadable, {} bad header, {} parsed, {} with decoded records",
             stats.unread, stats.bad_header, stats.parsed, stats.with_bones
         );
         if !stats.bone_counts.is_empty() {
-            println!("bone-count histogram (over every table, every clip):");
+            println!("record-count histogram (over every decoded clip):");
             for (n, count) in stats.bone_counts.iter().take(20) {
-                println!("  {count:4} x {n} bones");
+                println!("  {count:4} x {n} record(s)");
             }
         }
         return std::process::ExitCode::SUCCESS;
@@ -659,13 +681,38 @@ struct BoneStats {
     bone_counts: BTreeMap<usize, usize>,
 }
 
-/// Histogram each table's bone count over the whole sweep.
-fn table_histogram(tables: &[clip::BoneTable]) -> Vec<(usize, usize)> {
+/// The first-section words read as bone ids, one per record, from `at` (the
+/// body start on the measured families). Fewer words than records means the
+/// clip does not name every record's bone.
+fn first_section_ids(bytes: &[u8], at: usize) -> Vec<u32> {
+    let Some(rest) = bytes.get(at..) else {
+        return Vec::new();
+    };
+    rest.chunks_exact(4)
+        .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]))
+        .collect()
+}
+
+/// Histogram each clip's record count over the whole sweep.
+fn record_histogram(lanes: &[Vec<clip::KeyedTrack>]) -> Vec<(usize, usize)> {
     let mut by_count: BTreeMap<usize, usize> = BTreeMap::new();
-    for t in tables {
-        *by_count.entry(t.bone_count as usize).or_default() += 1;
-    }
+    *by_count.entry(lanes.len()).or_default() += 1;
     by_count.into_iter().collect()
+}
+
+/// One record's scale/position/rotation key counts.
+fn track_counts(tracks: &[clip::KeyedTrack]) -> (usize, usize, usize) {
+    let mut s = 0usize;
+    let mut p = 0usize;
+    let mut r = 0usize;
+    for t in tracks {
+        match t.track {
+            clip::TrackKind::Scale => s += t.keys.len(),
+            clip::TrackKind::Position => p += t.keys.len(),
+            clip::TrackKind::Rotation => r += t.keys.len(),
+        }
+    }
+    (s, p, r)
 }
 
 /// Print one instance's fields, resolving GUID fields to their target type.

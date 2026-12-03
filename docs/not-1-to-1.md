@@ -70,7 +70,6 @@ differential-only (coverage gap).
 | Clip record layout and kind dispatch | file walk and 31-kind table derived from captures | captures are not the current image; kinds 1,4,5,7,8,15,19,31 cold-unverified | `src/clip.rs` |
 | Skin evaluation | weights, bind pose, palette implemented | evaluator known only from a capture; install check is a tolerance | `src/skin.rs` |
 | Bone-index join | `mskl` Lookup parsed; vertex index remapped | the *consumer* is unread: whether the client adds `BoneIdOffset`, how it bounds the index, whether `0xFFFF` means unbound | `src/skeleton.rs` |
-| Animation-to-skin join | `FIT-ANI-07` drops ids not on the skin | legacy deviation, still in `src/clip.rs` | `deviations.md` |
 | STU class/field layouts | typed readers work against an OWLib/TankLib checkout | layouts come from a reference library at runtime, not from the client | `src/classreg.rs` |
 | Hero health pools | read from the install, compared to a published source | no client read; no test pins the values | `src/entity.rs` |
 | Weapon/graph/volley semantics | records, slots, graph links parse | no address for slot behaviour, per-node dispatch, fire loop or damage | `src/weapons.rs`, `src/graph.rs` |
