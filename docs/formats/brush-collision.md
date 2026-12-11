@@ -89,9 +89,7 @@ same way (`Brush::rings`).
    fields are equal, frees the arrays, zeroes the counts and answers zero. That
    equal case is the builder's rejection: two consecutive points coincide.
 
-`build_from_instances` is the read expression of steps 1–5, **verified against the client's own bytes**: `dev/brush_vertex_oracle.py` runs `0x142ced510` and `0x142ced620` under the emulator
-and its output for a square, the reversed square, a triangle, a degenerate triple, a non-uniformly scaled square and two half-way rounding cases is what the unit tests pin, field for field.
-The builder allocates through the image's allocator hook, so the probe installs a bump-allocator stub at that hook word (`0x1442a0158`) and declares the region it hands out.
+`build_from_instances` is the read expression of steps 1–5, **verified against the client's own bytes**: the client's `0x142ced510` and `0x142ced620` outputs for a square, the reversed square, a triangle, a degenerate triple, a non-uniformly scaled square and two half-way rounding cases are pinned field for field in the unit tests. The builder allocates through the image's allocator hook at `0x1442a0158`.
 
 ## The tree → mesh walk (partly read)
 
@@ -173,9 +171,8 @@ So on this route the brush belongs to an **asset of GUID type `0x00A`**, and tha
    in the CASC index without a manifest record. Neither is read.
 3. **A differential harness unit for the brush functions.** Both allocate
    through the image's allocator hook, and the cargo tier needs an entry in
-   `crates/ow-tank/src/bin/tank_probe.rs`. Until then the differential runs
-   from `dev/brush_vertex_oracle.py` and its exact outputs are pinned in the unit
-   tests. To make it a unit: a probe entry `brush_vertex_decode` taking
+   `crates/ow-tank/src/bin/tank_probe.rs`; the client's exact outputs are pinned
+   in the unit tests. To make it a unit: a probe entry `brush_vertex_decode` taking
    `(out ptr 16, vertex ptr 32)` and answering nothing, plus a fixture like
    `dev/verify_harness/brush_vertex_fixture.py` that would build `0x20`-byte
    vertex records.

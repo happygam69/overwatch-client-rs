@@ -495,9 +495,9 @@ mod tests {
 
     /// The vertex decoder, pinned against the client's own bytes.
     ///
-    /// Every expected bit pattern below is what `0x142ced510` produced when run
-    /// under the oracle in `dev/brush_vertex_oracle.py` for the same record, so
-    /// these are the client's answers and not this implementation's.
+    /// Every expected bit pattern below is what the client's `0x142ced510`
+    /// produced under the emulator for the same record, so these are the
+    /// client's answers and not this implementation's.
     #[test]
     fn the_vertex_decoder_matches_the_client() {
         let cases: &[(i64, i64, i64, [u32; 4])] = &[

@@ -364,8 +364,6 @@ citations and 13 of `ow-casc`'s).
 | tool | what it answers |
 |---|---|
 | `dev/audit_image.py` | Audit the ground-truth image's function bookkeeping: `.pdata` facts, bridge counts and the name table. |
-| `dev/brush_mesh_oracle.py` | Oracle for stage 1 of the brush tree -> mesh conversion. |
-| `dev/brush_vertex_oracle.py` | Oracle for the brush's vertex decode, and a probe of the brush builder. |
 | `dev/call_slot_scan.py` | Find every `call qword ptr [reg + disp]` site for a set of slot offsets. |
 | `dev/callers.py` | Find every static reference to a set of addresses, and name the function it sits in. |
 | `dev/chain_placement.py` | Where do `UNW_FLAG_CHAININFO` fragments live, and how far from their parent? |
@@ -397,10 +395,8 @@ citations and 13 of `ow-casc`'s).
 | `dev/gh_apply_names.py` | Name the client's functions in the Ghidra project, and carry the written findings with them. |
 | `dev/gh_apply_types.py` | Apply the understood struct layouts and function prototypes to the Ghidra program. |
 | `dev/gh_decompile.py` | Decompile one client function by address and write it under dev/decompiles. |
-| `dev/gjk_simplex_diff.py` | Differential probe: the closest-point sub-simplex bodies, client vs `ow-sim`. |
 | `dev/imm_scan.py` | Scan warm .text pages for 4/8-byte little-endian immediate constants. |
 | `dev/make_index.py` | Build the tool tables in docs/tools.md from the tools' own headers. |
-| `dev/mesh_support_diff.py` | Differential probe: the type-3 support-point walk, client vs `ow-sim`. |
 | `dev/model_class_search.py` | Search the reference STU class definitions for a class whose declared field |
 | `dev/model_registry.py` | Enumerate the client's registered class descriptors by their call sites. |
 | `dev/offline_page_recover.py` | Recover Overwatch.exe `.text` / `.pdata` offline with the known page cipher. |
@@ -408,17 +404,14 @@ citations and 13 of `ow-casc`'s).
 | `dev/pe_layout.py` | Classify an address in the install's PE: raw-backed, zero-fill (BSS), or unmapped. |
 | `dev/pool_lea_args.py` | Which function collects a given object offset and hands it to a helper. |
 | `dev/pool_scan.py` | Verified store/load census for the Domino world's pool-table fields. |
-| `dev/probe_candidate_evaluator.py` | Run the fan's candidate evaluator `0x1420328c0` offline with a built world. |
 | `dev/probe_cellbytes.py` | Diagnostic: settle MapChunkCellBytesFixup's array/record indirection. |
 | `dev/probe_node_types.py` | Recover the node-type registry table from the image. |
 | `dev/queue.py` | The work queue and the progress number, by tier (`docs/provenance.md`). |
 | `dev/rd.py` | Disassemble or hex-dump a virtual-address range of the local image. |
 | `dev/rea_session.py` | A persistent REA session, so a 65 MB image is analysed once, not per question. |
 | `dev/reach.py` | Which client functions a unit's differential actually executes. |
-| `dev/read.py` | One command that prepares a reading session: the evidence pack for a function. |
 | `dev/rip_refs.py` | Find RIP-relative references (lea/mov/cmp, any opcode) to a set of addresses. |
 | `dev/strscan.py` | Decode the image's XOR-obfuscated strings, and search them by regex. |
-| `dev/tex_oracle.py` | Cross-check our texture decoders against an independent implementation. |
 | `dev/throughput.py` | How much verified behaviour one unit buys, and what it costs per function. |
 | `dev/vtable_census.py` | The vtable census: every run of code pointers in `.rdata`/`.data`, as a table. |
 <!-- dev-tools:end -->
@@ -469,7 +462,7 @@ Read-only probes over the operator's installation. Each row is a cargo binary:
 | `collision_chunk_scan` | what the practice range's `MAP_CHUNK_COLLISION` payload holds |
 | `holder_census` | what the practice range's models carry for collision, by shape mode |
 | `map_entity_probe` | the practice range's entity placeables and their component ids |
-| `mesh_world_dump` | the range's assembled mesh world, for `dev/probe_candidate_evaluator.py` |
+| `mesh_world_dump` | the range's assembled mesh world, with shape addresses and placements |
 
 | other crate | answers |
 |---|---|
@@ -612,7 +605,7 @@ Canonical scripts are tracked in [`ghidra/`](ghidra/) and deployed to
 | `McpCallers.java <args-file> <out-file>` | callers of each target, with call-site context |
 | `FunctionCensus.java` | read-only `.pdata`/function census, for checking a clean import against the live project |
 | `DisassemblePdataFunctions.java` | fill the real `.pdata` bodies after a `-noanalysis` clean import |
-| `ExportAnnotations.java`, `ApplyAnnotations.java` | move annotations from the pre-clean project to the clean one |
+| `ExportAnnotations.java`, `ApplyAnnotations.java` | export annotations to a TSV and apply them from it (backup/restore) |
 | `CreateMissingNames.java`, `CheckNames.java` | create the no-`.pdata` leaf names, then verify the CSV landed |
 | `ImportStructs.java` | apply [`struct-layouts.csv`](struct-layouts.csv) to the program |
 | `ConfigureQualityAnalysis.java` | reference/data/string analysis without function-start or body-repair heuristics |

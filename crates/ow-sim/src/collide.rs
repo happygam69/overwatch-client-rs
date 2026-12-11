@@ -3782,9 +3782,7 @@ pub struct GjkOutput {
 /// **The four-vertex reduction is [`simplex4`]**, and both it and this body are
 /// verified against the client's bytes as `fn/ClosestPointGjk`: 264 cases, the
 /// whole `0x40`-byte output and the `AL` return, 74.5% of the swept branch
-/// sites, 12/12 mutants. The sub-simplex bodies also have their own dev
-/// differentials (`dev/gjk_simplex_diff.py`, 400 seeded quadruples); see
-/// `docs/formats/static-collision.md`.
+/// sites, 12/12 mutants. See `docs/formats/static-collision.md`.
 pub fn closest_point(input: &GjkInput<'_>, out: &mut GjkOutput) -> bool {
     debug_assert!(!input.a.is_empty() && !input.b.is_empty());
     let rows_a = gjk_rotation_rows(input.shape_a.rotation);
@@ -5407,9 +5405,7 @@ mod tests {
      *
      * The expected values are a golden vector: they come from a second,
      * independent float32 transcription of the branch's operation sequence made
-     * during the read, not from this code. The walk-level proof that the client
-     * builds the same hull is `dev/mesh_support_diff.py`, which compares these
-     * counters against the real `0x142caed30`.
+     * during the read, not from this code.
      */
 
     /// The affine map's rows and translation for a rotated block quaternion and a
@@ -5487,9 +5483,7 @@ mod tests {
     }
 
     /// A capsule-shaped query reaches the client's walk: the hull's centre and
-    /// step decide which leaves the walk expands, and the counters are the ones
-    /// the client's `0x142caed30` publishes for this query
-    /// (`dev/mesh_support_diff.py`, case "capsule over quad A").
+    /// step decide which leaves the walk expands.
     ///
     /// The contact the client's closest-point solver produces on the same
     /// query, pinned bit for bit: the second quad's triangle, its two record
@@ -5577,8 +5571,7 @@ mod tests {
 
     /// The leaf reach sits exactly on `centre + step`: at that boundary the leaf
     /// is expanded and one ULP further out it is not. The two runs differ, which
-    /// is what makes the step an observable; the client agrees on both
-    /// (`dev/mesh_support_diff.py`, the step ladder).
+    /// is what makes the step an observable.
     #[test]
     fn the_support_point_step_decides_the_leaf_reach() {
         let points = [[0.4, 0.0, 0.0], [-0.4, 0.0, 0.0]];

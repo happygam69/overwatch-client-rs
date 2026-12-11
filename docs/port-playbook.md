@@ -245,58 +245,31 @@ this step. The procedure is ordered by what actually costs the hours — joining
 four tools by hand, guessing which argument owns a member, trusting a global
 whose bytes are not there.
 
-### 2a. The pack: one command before you look at anything
+### 2a. Read the C against the image, not alone
 
-```sh
-python dev/read.py 0x142cd4bc0                    # writes dev/reads/<addr>_<name>.md
-python dev/gh_decompile.py 0x142cd4bc0            # only if the pack says "not cached"
-```
-
-| section | what it saves you |
-|---|---|
-| identity | extent, chain pieces, `opaque` (linear listing desyncs), the unit and its verdict, the docs lines that already cite it, where the client's C is |
-| field map | every memory access **folded to its argument**: `arg0+0x024 read 4B @0x142cd4c4f`, with `write`/`read`/`addr`, and `+idx` when the base is indexed — the member layout of every record the body touches, derived from the body, not from the C |
-| globals | each riprel target classified **`raw`/`zero-fill`/`unmapped`** from the image's own section table, with read/write counts and a `u32`/`f32`/ascii preview; a `zero-fill` line is the BSS trap, flagged loudly |
-| switch tables / immediates | the tables inside the body with their entry counts, and the constants that act as bounds or kind tags |
-| argument setup | the instructions before each call site, which is where the argument *types* come from |
-| evidence skeleton | the six lines to fill in `docs/formats/<system>.md` |
-
-Two checks that the map is trustworthy: `MoveCharacterController` (`0x142cd4bc0`)
-maps to `arg0+0x000/+0x010/+0x024`, `arg1+0x190/+0x1b0/+0x2b8`,
-`arg2+0x000/+0x010`, exactly the layout the client's C shows (`param_1[0..3]`,
-`param_1[4..7]`, `param_1[9]`, `*(param_2+0x2b8)`, `*(param_2+400)`,
-`param_3[0..7]`); and the known BSS trap `0x143c3c620` is flagged `zero-fill` in
-the pack of `0x140f84590`, with 14 more globals there. The map is a
-**conservative** dataflow: it follows `mov`/`lea`/`add` and stops at a call and at
-an unconditional `jmp`; an entry it cannot resolve is reported under the
-register's own name (`rbx+0x088`), never guessed. When the C and the map disagree,
-the map or the extent is wrong (`opaque: True`).
-
-### 2b. Read the C against the map, not alone
-
-1. **Every `param_N[k]` must appear in the map.** `param_2[38]` is `arg1+0x98`;
-   a missing row means the dataflow hit a call or a jump, or the body is clipped
-   — re-check the extent (2c).
+1. **Account for every `param_N[k]`.** `param_2[38]` is `arg1+0x98`; an access
+   that has no counterpart in the disassembly means the body may be clipped —
+   re-check the extent (2b).
 2. **A `zero-fill` global is never a constant.** Its bytes are the loader's
-   zeros; read the writer (`dev/disp_scan.py`, `dev/callers.py`). The pack says
-   whether *this* body writes it, so a `0 write` line means look elsewhere.
-3. **`addr` means the pointer is handed on.** `lea rcx,[rsi+0x1b0]` is a
-   sub-object passed to a callee; follow the callee's map next.
-4. **`+idx` means base + i*size.** The member offset is real; the element stride
-   is what you must find (`0xc0` in `MoveCharacterController`'s shape loop).
-5. **A byte preview can be a mask.** The 16 bytes at `0x143083290` preview as
+   zeros; find the writer (`dev/disp_scan.py`, `dev/callers.py`) instead of
+   reading a value from the file.
+3. **A pointer handed on is not a value read.** `lea rcx,[rsi+0x1b0]` passes a
+   sub-object to a callee; follow the callee next.
+4. **An indexed access is base + i*size.** The element stride is what you must
+   find (`0xc0` in `MoveCharacterController`'s shape loop).
+5. **A byte dump can be a mask.** The 16 bytes at `0x143083290` read as
    `inf, inf, inf, inf`; the client uses them as the `andps` mask *and* the
    `cmpeqps` constant, so the test is `(v & 0x7f800000) == 0x7f800000` — which
    catches every NaN, where a compare to `inf` would not. Read the consuming
-   instruction before believing the preview.
+   instruction before believing the bytes.
 6. **Keep the client's arithmetic association.** The decompiler prints an
    expression tree, not an evaluation order: `1.0 / SQRT(a*a+b*b+c*c+d*d)`
    grouped left-to-right is not `(a*a+b*b)+(c*c+d*d)` in f32 — 1–2 ULP, invisible
    to a single-call differential and visible to a chained one
-   (`fn/ApplyCharacterControllerMove-steps` pins this order). If the field sizes
-   say `4B` but the C looks like `double`, the disassembly decides.
+   (`fn/ApplyCharacterControllerMove-steps` pins this order). If the operand size
+   is `4B` but the C looks like `double`, the disassembly decides.
 
-### 2b.1 Zero bytes: which of the three is this?
+### 2a.1 Zero bytes: which of the three is this?
 
 Classify with `python dev/pe_layout.py --addr <address>` before reading anything
 into the value (measured home of the numbers:
@@ -318,7 +291,7 @@ needs the same evidence as "read"**: a thunk whose slot holds an unrelocated RVA
 is blocked by the *oracle*; if the name string is zeros it is blocked by the
 *image* — only the second is a reason to stop.
 
-### 2c. When the decompile stops early, say why before trusting it
+### 2b. When the decompile stops early, say why before trusting it
 
 The corpus holds a disassembly for the whole game and, where built, a decompile.
 A read's decompilation comes from the **merged** project (`C:/Temp/owread`),
@@ -350,12 +323,13 @@ of 25,638 chain roots own their full contiguous code; 41 have no seam (0 named)
 and 9 are blocked by objects with no `.pdata` extent
 ([`ghidra-image-audit.md`](ghidra-image-audit.md) 5.2, 8.3).
 
-### 2d. Record what you learned
+### 2c. Record what you learned
 
 Address + conclusion go into `docs/formats/<system>.md` immediately: "function
 at `0x...` does X because of the `comiss`/`jae` at `0x...`". Never disassembly or
-decompiled text in the repo. The pack's skeleton is the shape; the evidence class
-is [`provenance.md`](provenance.md).
+decompiled text in the repo. Keep each note to a function, a reason and the
+instruction address that proves it; the evidence class is
+[`provenance.md`](provenance.md).
 
 ## 3. Transcribe it
 
@@ -671,7 +645,7 @@ and needs none.
 1. **Read the client's rule** (§2): for a format, the chunk reader and its
    dispatch; for a table, the writer plus the reader that consumes it; for asset
    dispatch, the loader job `python dev/fn.py find type:0x0b3` names. Address and
-   conclusion go into `docs/formats/<system>.md` (§2d).
+   conclusion go into `docs/formats/<system>.md` (§2c).
 2. **Implement it** in the crate that owns the format or registry, under §3's
    rules.
 3. **Write `crates/<crate>/tests/<name>_real.rs`.** It opens the install, walks
@@ -775,7 +749,6 @@ The full list is [`tools.md`](tools.md); these are the ones a port needs.
 
 | need | tool |
 |---|---|
-| prepare a read (fields, classified globals, tables, caller setup) | `python dev/read.py <addr>` → `dev/reads/<addr>_<name>.md` |
 | what a function does | `python dev/corpus.py show <addr> [--asm]`, then `McpDecompile.java` from `C:/Temp/owread` |
 | is the body complete / why is the decompile short | `DecompScope.java <addr>`, `ProbeFlow.java <addr>`, `ClearFalseNoReturn.java`, `MergeChainBodies.java` |
 | who calls / what it calls | `McpCallers.java`, `dev/callers.py` |

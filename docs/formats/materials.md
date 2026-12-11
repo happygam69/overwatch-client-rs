@@ -27,14 +27,13 @@ model          MDLC: an array of 64-bit material values
   tables can name are reported as unsupported, not mis-decoded. The in-tree
   BC6H and BC7 tests are derived from the published specifications (Microsoft's
   BC6H/BC7 pages and the Khronos `EXT_texture_compression_bptc` extension);
-  this document has no separate BC6H or BC7 section. `dev/tex_oracle.py` is a
-  cross-check against an external `texture2ddecoder` wheel that is not in the
-  repository, and it refuses BC6H by default. The half-float arbiter its
-  docstring describes — the decoded half words compared pixel for pixel against
-  `bcdec` (iOrange's reference implementation of the specification's
-  arithmetic), with the mode, field and partition tables re-derived from the
-  published sources — has no script in this tree, so there is no reproducible
-  `bcdec`/`bc7decomp` cross-check here.
+   this document has no separate BC6H or BC7 section; the in-tree tests are
+   derived from the published specifications. The half-float arbiter — the
+   decoded half words compared pixel for pixel against `bcdec` (iOrange's
+   reference implementation of the specification's arithmetic), with the mode,
+   field and partition tables re-derived from the published sources — has no
+   script in this tree, so there is no reproducible `bcdec`/`bc7decomp`
+   cross-check here.
 - **Bundle-aware reads:** models, looks, materials, material data and textures
   open through `GameData::open_asset`, so bundle-hosted assets are included.
 - **Practice-range result (re-measured after the record parser):** the

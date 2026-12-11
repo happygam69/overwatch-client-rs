@@ -42,9 +42,8 @@
 //! ring-predecessor's, split further by the sign of a 64-bit cross product of
 //! the two nodes' endpoint pairs. The exact expressions are in [`classify`].
 //!
-//! All addresses are current-image addresses. The differential oracle is
-//! `dev/brush_mesh_oracle.py`, which runs `0x142cf0360` under the emulator; the
-//! unit tests below pin its output field for field.
+//! All addresses are current-image addresses. The client's `0x142cf0360` was
+//! run under the emulator; the unit tests below pin its output field for field.
 
 use crate::brush::Brush;
 
@@ -397,10 +396,10 @@ mod tests {
         }
     }
 
-    /// The layout the oracle printed for a square, field for field.
+    /// The layout the client printed for a square, field for field.
     ///
-    /// `dev/brush_mesh_oracle.py` produced these values by running
-    /// `0x142cf0360` on the node records `0x142ced620` writes for
+    /// These values come from running `0x142cf0360` on the node records
+    /// `0x142ced620` writes for
     /// `[(0,0), (1,0), (1,1), (0,1)]`; the node records are the ones
     /// `brush::tests::the_square_ring_matches_the_client` pins.
     #[test]

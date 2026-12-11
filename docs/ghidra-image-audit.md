@@ -295,7 +295,7 @@ ID matches; the rest from the project's own reading.
 | `... .Repair Flow Damage` | **on** | the repair path that rewrote real bodies once before; it is still armed |
 | `Function ID` | on | 24 library names, and it can attach a library prototype (`strlen` is flagged non-returning) |
 | `PDB Universal` | on | no symbol file ships with the install; wasted time |
-| `Function Start Search` | off | correct — it is what produced the 12,901 junk starts in the pre-clean map |
+| `Function Start Search` | off | correct — it invents function starts that split real bodies |
 | `Call-Fixup Installer`, `Shared Return Calls`, `Decompiler Parameter ID` | off | correct |
 
 ## 8. What is worth doing, in order

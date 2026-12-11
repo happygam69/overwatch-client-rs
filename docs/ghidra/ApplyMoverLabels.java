@@ -6,7 +6,7 @@
 // claim more than the docs do.
 //
 // Run headless against the project (Ghidra must be closed):
-//   analyzeHeadless.bat E:\overwatch-client-rs\dev\ghidra_run owmod \
+//   analyzeHeadless.bat E:\overwatch-client-rs\dev\ghidra_run owmod_clean \
 //     -process Overwatch.exe -noanalysis \
 //     -scriptPath docs\ghidra -postScript ApplyMoverLabels.java
 //
