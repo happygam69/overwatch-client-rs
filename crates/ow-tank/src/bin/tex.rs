@@ -330,8 +330,8 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::SUCCESS;
     }
 
-    // Dump a spread sample for the cross-decoder check (`dev/tex_oracle.py`):
-    // the exact level-0 bytes and our decode of them, per texture file.
+    // Dump a spread sample for an external cross-decoder check: the exact
+    // level-0 bytes and our decode of them, per texture file.
     if let Some(n) = flag("--dump-spread").and_then(|v| v.parse::<usize>().ok()) {
         let dir = flag("--dir").unwrap_or_else(|| ".".to_string());
         let mut guids = data.guids_of_type(guid::types::TEXTURE);
@@ -583,9 +583,9 @@ fn main() -> std::process::ExitCode {
                 t.format_byte,
                 t.rgba.len()
             );
-            // A dump for the cross-decoder check (`dev/tex_oracle.py`): the
-            // exact level-0 bytes the decode used, next to our own decode, so
-            // an independent decoder can be pointed at the same input.
+            // A dump for an external cross-decoder check: the exact level-0
+            // bytes the decode used, next to our own decode, so an independent
+            // decoder can be pointed at the same input.
             if let Some(path) = flag("--dump") {
                 let mut out = Vec::new();
                 out.extend_from_slice(b"OWTX");

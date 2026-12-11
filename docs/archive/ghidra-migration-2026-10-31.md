@@ -2,8 +2,7 @@
 
 Frozen 2026-10-31; rotated here 2026-12-02. **Done.** `owmod_clean` is the
 working project ([`../ghidra-project.md`](../ghidra-project.md)); this is the
-runbook that built it, kept as the reproducible path for a lost project. `owmod`
-is the pre-cleanup backup.
+runbook that built it, kept as the reproducible path for a lost project.
 
 The clean map is the executable's own `.pdata` function set, not Ghidra's
 byte-pattern function search: **119,805 functions** at import (119,802 real
@@ -56,18 +55,7 @@ analyzeHeadless.bat ... -process Overwatch.exe -noanalysis ^
 
 Expect `IMPORT /MoverBody len=7168` and `IMPORT /MoverComponent len=304`.
 
-## 4. Export the live annotations
-
-Run on the pre-clean `owmod` backup, not on `owmod_clean`:
-
-```text
-run_ghidra_script ExportAnnotations.java C:/Temp/opencode/ow_annotations.tsv
-```
-
-The TSV carries user names, plate comments, tags, no-return flags, user prototypes
-and named parameters. It stays outside the repository.
-
-## 5. Apply the annotations and the leaf names
+## 4. Apply the annotations and the leaf names
 
 ```text
 analyzeHeadless.bat ... -process Overwatch.exe -noanalysis ^
@@ -84,7 +72,7 @@ The clean map does not contain every no-`.pdata` leaf; `CreateMissingNames`
 creates the ones in a gap and labels the ones inside a real function. Expect
 `present=326 labels=5 missing=0 wrong=0` for the 331-row table.
 
-## 6. Analysis without function-start heuristics
+## 5. Analysis without function-start heuristics
 
 ```text
 analyzeHeadless.bat ... -process Overwatch.exe ^
@@ -102,7 +90,7 @@ invalid pointer outside the image. The reference/data/string/demangler/Function
 ID/stack/type-archive analyzers stay on, and the analysis bookmarks are off so the
 bookmark list stays useful. The completed pass took 1,653 s.
 
-## 7. Verify
+## 6. Verify
 
 ```text
 analyzeHeadless.bat ... -process Overwatch.exe -noanalysis ^
@@ -135,13 +123,12 @@ are unchanged.
 | quality analysis time | 1,653 s |
 
 `MoverAdvance` decompiles with its full `0x9cd`-byte body and the `MoverBody *`
-parameter; the pre-clean map decompiled 233 lines, the clean map about 440,
-because the pre-clean map had split the body into inner fragments.
+parameter, about 440 lines.
 
-## 8. Swap
+## 7. Swap
 
 The clean import is created directly as project `owmod_clean` with program
 `Overwatch.exe` (import the copied file under that name, so no rename is needed).
-Keep `owmod` as the pre-clean backup for comparison; `owmod_clean` is the working
-ground truth — open it in the GUI and save. `docs/ghidra-project.md` and
-`docs/tools.md` point at `dev/ghidra_run/owmod_clean`.
+`owmod_clean` is the working ground truth — open it in the GUI and save.
+`docs/ghidra-project.md` and `docs/tools.md` point at
+`dev/ghidra_run/owmod_clean`.

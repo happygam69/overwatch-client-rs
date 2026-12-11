@@ -1,4 +1,4 @@
-// Export the live project's function annotations as a TSV for migration.
+// Export the current program's function annotations as a TSV for backup/transfer.
 //
 // Columns:
 //   address  name  name_source  plate_b64  tags  no_return  prototype_b64  params_b64

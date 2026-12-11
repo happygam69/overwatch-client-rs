@@ -1,9 +1,9 @@
-//! Dump the range's assembled mesh world for the offline evaluator probe.
+//! Dump the range's assembled mesh world.
 //!
 //! `ow_tank::mesh_world` assembles the mesh shapes the range's models carry
-//! into one guest-address buffer. `dev/probe_candidate_evaluator.py` needs that
-//! buffer, each shape's array addresses, and **where each shape is placed**, so
-//! it can build the Domino record the client's collision query walks.
+//! into one guest-address buffer, with each shape's array addresses and
+//! **where each shape is placed**, so an offline evaluator can build the
+//! Domino record the client's collision query walks.
 //!
 //! ## Why the placement is here
 //!

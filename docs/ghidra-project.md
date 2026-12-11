@@ -71,8 +71,7 @@ call sites in 6,355 functions. `Non-Returning Functions - Known` is on (the
 `- Discovered` analyzer is off), the only analyzer that could have applied them.
 
 `MoverAdvance` (`0x140ca7f30`, `.pdata` extent `0x140ca7f30..0x140ca88fd`)
-decompiles with its full body: the pre-clean map showed 233 lines, the clean map
-about 440, because the pre-clean map had split the body into inner fragments.
+decompiles with its full `0x9cd`-byte body and the `MoverBody *` parameter.
 
 The quality analysis pass ran with `ConfigureQualityAnalysis.java` and finished in
 1,653 s. It keeps `Function Start Search`, `Aggressive Instruction Finder`,
@@ -83,11 +82,6 @@ Constant Reference Analyzer` off — the first attempt was stopped when
 real bodies, and the x86 constant analyzer after it chased an invalid pointer
 outside the image. The reference/data/string/demangler/Function ID/stack/type-archive
 analyzers completed, and no chained or inside-real function was created.
-
-The pre-clean backup is `dev/ghidra_run/owmod`: 236,519 symbols, 12,901 at
-chained-fragment starts, 12,034 inside another real function and 91,782 with no
-`.pdata` range. Those are `Function Start Search` artifacts, not evidence; the
-backup is kept for comparison only.
 
 `cargo xtask frame-check` rejects a `function-names.csv` row whose address is
 inside a `.pdata` range but not at its start. A no-`.pdata` leaf function is
@@ -101,9 +95,9 @@ be created on defined data`). The working route: copy the install's
 `Overwatch.exe`, overwrite only its encrypted `.text` section with the recovered
 image's decrypted bytes, and import that patched PE with `-noanalysis`. That is
 what `dev/patch_clean_pe.py` does, and the project was built that way as
-`owmod_clean` with the program named `Overwatch.exe` — no rename needed; the
-pre-clean backup `owmod` is kept for comparison only. The full step-by-step
-runbook (import, structs, annotations, quality analysis, census expectations) is
+`owmod_clean` with the program named `Overwatch.exe` — no rename needed. The full
+step-by-step runbook (import, structs, annotations, quality analysis, census
+expectations) is
 [`archive/ghidra-migration-2026-10-31.md`](archive/ghidra-migration-2026-10-31.md).
 
 **The image's identity.** One copy is the ground truth: the repo-local

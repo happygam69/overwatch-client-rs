@@ -1287,8 +1287,8 @@ mod tests {
         f.to_bits()
     }
 
-    /// The square, pinned against `dev/brush_mesh_oracle.py`'s run of
-    /// `0x142cf23c0` on the same brush. Every vertex bit pattern and every
+    /// The square, pinned against the client's `0x142cf23c0` run on the same
+    /// brush. Every vertex bit pattern and every
     /// triangle record, including the half-edge marks.
     #[test]
     fn the_square_mesh_matches_the_client() {

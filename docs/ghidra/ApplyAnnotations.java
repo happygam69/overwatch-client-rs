@@ -1,4 +1,4 @@
-// Apply the live project's function annotations to a clean project.
+// Apply saved function annotations from a TSV to the working program.
 //
 // Input is the TSV written by the export pass:
 //   address  name  name_source  plate_b64  tags  no_return  prototype_b64  params_b64
@@ -13,8 +13,8 @@
 //   analyzeHeadless ... -process <program> -noanalysis
 //     -postScript ApplyAnnotations.java C:/Temp/opencode/ow_annotations.tsv
 //
-// This is a migration tool, not evidence: the names/plates come from the live
-// project, and the clean map is the target.
+// This is a restore tool, not evidence: verify the names/plates against the
+// program before citing them.
 import ghidra.app.cmd.disassemble.DisassembleCommand;
 import ghidra.app.cmd.function.ApplyFunctionSignatureCmd;
 import ghidra.app.script.GhidraScript;
