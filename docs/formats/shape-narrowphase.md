@@ -106,8 +106,22 @@ instead of returning early.
 ## Types 2 and 4+, read (2026-11-07)
 
 Both primitives are read from the instruction stream; neither is implemented and
-neither has a differential unit. Every constant of the read is in
-`dev/data/notes/narrowphase_types_2_4.md`.
+neither has a differential unit. The constants and the lane-by-lane DDA
+re-derivation live in the cross-read evidence
+`download/evidence/02-narrowphase-types-2-4.md` of the research repo's
+decompiled bodies (2026-12-27); ten corrections that read makes to this page:
+the after-every-plane reject is all-lanes (`movmskps(tmin<tmax)==0xF`), not
+any-lane; the entering/exiting `tmax`/`tmin` updates are comparison-guarded
+(`dist < B*current` both arms) and `best` is recorded only when the guard
+passes; type 4's `+0.02` expansion bump is conditional on all four lanes
+being positive; the cell block's `+0x40` is `(1,1,1,1)`, not `(0,0,0,1)`; the
+owner's hit rotation is forward for **both** point and normal (type 2's point
+rotation is the conjugate, its normal forward); the index floor is
+`v * (1/cell)` with the trunc-plus-conditional-`-1` idiom; axis 1's DDA span
+is `|hi - S|`, not `|hi - lo|`; the grid is row-major with `count1` the width;
+tags `2` and `3` share one fixed diagonal (0 = parity, 1 = the anti-diagonal,
+2/3 = the other fixed); and the leaf writes a fraction of `1.0` into its
+frame on a miss — the record-level "untouched on miss" claim holds.
 
 **Extent caveat.** `dev/fn_extent.py` reports only the `.pdata` entry covering
 the entry address, and for these three functions that entry is much shorter than

@@ -16,7 +16,8 @@
 //! Three read-but-unconsumed tiers also live here because they are pure
 //! arithmetic: `bitstream`/`entitybits` are the state-protocol bit reader and
 //! the entity records it decodes; `hashfam` is the client's recurring hash
-//! ladders; `easing` is the marker tier's curve sampler.
+//! ladders; `easing` is the marker tier's curve sampler; `keyword` is the
+//! message-format keyword matcher the string tier predicates on.
 
 pub mod aabb;
 pub mod air;
@@ -40,6 +41,7 @@ pub mod hashfam;
 pub mod hierarchy;
 pub mod jump;
 pub mod keytable;
+pub mod keyword;
 pub mod linkage;
 pub mod mem;
 pub mod modifiers;
