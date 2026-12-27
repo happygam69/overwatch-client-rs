@@ -110,16 +110,45 @@ the three bits was set and the first two failed, which leaves `0x40`, so the uni
 declares that edge dead); (3) otherwise all three components are read, each with
 `has_delta = 1`.
 
-## Callers, and what is still open
+## The two record heads
 
-`0x140ca28c0` is the one caller that matters so far: it sets the selector word
-before the call (`or r9d,4`, a byte from its own state) and passes a 16-byte
-stack slot as the out vector, so a vec4 record field is filled three floats at a
-time. `0x140cadd80` calls the float reader three times; `0x140cade80` calls it up
-to three times. Two heads sit above them and are the next reads:
-`0x140c9b8b0` (301 bytes) and `0x140c9bdd0` (518 bytes).
+`0x140ca28c0` is the one caller that matters: it sets the selector word before
+the call (`or r9d,4`, a byte from its own state) and passes a 16-byte stack
+slot as the out vector, so a vec4 record field is filled three floats at a
+time. `0x140cadd80` calls the float reader three times; `0x140cade80` calls it
+up to three times. Above them sit the two record heads, both read (2026-12-27)
+and ported in `ow_sim::bitstream` (`read_head_8b0`, `read_head_bdd0`).
 
-Open, and declared in each unit's `acknowledgedGaps`: which record member each
-field of the stream is, and which caller chooses `flags` bit 0 and the 7/8-bit
-table (the vector reader passes its word through, so the choice is upstream);
-and what the group bit means in the stream's own terms.
+### `0x140c9b8b0` — the `+0x90` sub-record (0x18 bytes)
+
+The caller's `*out & 0x10` gate calls it with `out + 0x24` and the prior
+record's `+0x24` sub-record (or NULL when the prior flag is clear). Fields:
+the quantized vec3 at `+0x00` (base = the prior record's three floats, or the
+**all-zero row `0x14328cd40..cd4c`** when there is no prior record — the
+research corpus's constant audit shows no initialiser writes that row; the
+white row is `0x14328cd70..cd7c`), a zero-widened `u16` at `+0x10`, and a
+zero-widened `u8` at `+0x14`. Stream order: the `u8` flag bit and payload
+**first**, then the vec3 (`FUN_140cadd80` with `flags = 1`, so the fine
+1/1024 scale and the wide `{8, 10, 24}` bank), then the `u16` flag bit and
+payload. A spent stream keeps the default field values and consumes nothing.
+
+### `0x140c9bdd0` — the `+0xc0` sub-record (≥0x34 bytes)
+
+The caller's `*out & 0x10000000` gate calls it with `out + 0x30` and the
+prior record's `+0x30` sub-record (or NULL). Fields: a widened `u8` at
+`+0x00`, three plain quantized floats at `+0x04`/`+0x08`/`+0x10` (bases from
+the prior record, zero without one), a widened `u16` at `+0x0c`, the
+quantized vec3 at `+0x20` (same null-base rule), and one **unguarded** raw
+bit whose value lands in the `+0x30` byte - a spent stream still writes that
+byte, as 0, because the client's own gate stores on the not-taken side. The
+three floats go through `0x140cad350`, a 15-byte thunk: `movzx eax,[rsp+0x28]`
++ `movzx r9d,r9b` (the flags and `has_delta` bytes, zero-extended) and a
+tail-jump to **`0x140cadba0`**, the verified float reader - which is why the
+port passes the same `(flags = 1, has_delta = 1)` call every time. Stream
+order: `u8` flag/payload, the three floats, the `u16` flag/payload, the vec3,
+the raw bit.
+
+Still open, and declared in the units' `acknowledgedGaps`: which record member
+each field of the stream is, and which caller chooses `flags` bit 0 and the
+7/8-bit table (the vector reader passes its word through, so the choice is
+upstream); and what the group bit means in the stream's own terms.

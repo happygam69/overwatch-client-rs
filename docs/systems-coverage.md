@@ -15,8 +15,8 @@ ledger is [`not-1-to-1.md`](not-1-to-1.md).
 | # | system | state | where |
 |---|---|---|---|
 | 1 | Character mover (data) | read: per-hero slots, the jump struct, the take-off lane `EC289987` and the component schema, typed as `ow_tank::entity::MoverRow` (forward `19452F15`, side `CFD3E635`, back `61D6B4E9`, crouch `0DDD18C3`, terminal fall `B74245E8`) | `formats/character-controller.md` |
-| 2 | Mover update | read, mostly **verified**: ramp, command words, wish spring and its transforms, state lookup/vector, settings defaults, the 37-kind modifier evaluator, gate, the four position accessors, the controller move and shape dispatch, the bit-stream readers. Open: the state record's parent/pose, the config path's asset producer | `formats/character-controller.md` |
-| 3 | Domino physics | world schema read (config-sized pools, `DmWorldConstruct`, `ShapePoolAlloc`, `ShapeEntryFromDescriptor`, `ShapeAddToBody`/`ToOwner`); `fn/NodeTypeMarkVisited` verified. Open: the integrator, the descriptor producer, the tick parameters | `formats/domino.md` |
+| 2 | Mover update | read, mostly **verified**: ramp, command words, wish spring and its transforms, state lookup/vector, settings defaults, the 37-kind modifier evaluator, gate, the four position accessors, the controller move and shape dispatch, the bit-stream readers **and the two record heads above them** (`0x140c9b8b0`/`0x140c9bdd0`, ported with the null-base rule; the `0x140cad350` thunk shown to be a zero-extending tail-jump into the verified float reader). Open: the state record's parent/pose, the config path's asset producer | `formats/character-controller.md` |
+| 3 | Domino physics | world schema read (config-sized pools, `DmWorldConstruct`, `ShapePoolAlloc`, `ShapeEntryFromDescriptor`, `ShapeAddToBody`/`ToOwner`); `fn/NodeTypeMarkVisited` verified; the sleep-residual query `0x142cdf710` read and ported (either-velocity-gate reset, `dt` accumulation below both thresholds, the shared minimum slot across the child walk); the record-link family identified as the Delaunay edge tree's red-black insert-rebalance. Open: the integrator, the descriptor producer, the tick parameters | `formats/domino.md` |
 | 4 | Weapons (data) | loadout chain, weapon graphs, volley literals and projectile fields read from the install; no client fire loop | `formats/weapons.md` |
 | 5 | Statescript | graph data, node records, executor drive and dispatch read; the node implementation behind the type index is **open** | `formats/weapons.md` |
 | 6 | Damage and health | health/armour/shield pools read; damage application, armour mitigation and shield regeneration are **open** | `formats/weapons.md` |
@@ -34,7 +34,7 @@ ledger is [`not-1-to-1.md`](not-1-to-1.md).
 
 | # | system | tier | state | where |
 |---|---|---|---|---|
-| 14 | CASC container | B | 35 verified units (build info through the CDN index, MD5, Salsa20); the rest read and install-tested; the open and unverifiable rows are in `not-1-to-1.md` | `formats/casc.md` |
+| 14 | CASC container | B | 35 verified units (build info through the CDN index, MD5, Salsa20); the rest read and install-tested; the multi-ekey resolve walk `0x142498b50` read and ported (`ow_casc::encoding::resolve_ekey` — last-to-first with the `+8` object's acceptance callback, 7 only on an exhausted walk, correcting the old "last ekey" reading); the open and unverifiable rows are in `not-1-to-1.md` | `formats/casc.md` |
 | 15 | STU | B | v1/v2 layouts, fields, strings, asset refs and the typed layer read | `formats/stu.md` |
 | 16 | Entities and health | B | hero → gameplay entity → schema entries read; pool values are install-read, not client-verified | `formats/stu.md` |
 | 17 | Models, skeletons, chunks | B | `MDLC`'s material list, `MRNM`'s whole descriptor layer and its three dispatcher handlers, and `MSTU`'s header **read**; the fixup, runtime size and handler are verified units. `MESD`/`CLTH`/`MOCL`/`mskl` are unparsed | `formats/model.md` |

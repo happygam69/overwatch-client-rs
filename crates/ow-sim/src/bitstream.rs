@@ -262,6 +262,199 @@ pub fn read_component_vec3(
     ]
 }
 
+/// `0x14328cd40..cd4c`: the null-case vec3 base both record heads pass when
+/// the caller has no prior record. The row reads as all zeros in the file
+/// image, and no static initialiser writes it - the research corpus's
+/// constant-row dump (ledger 86) corrected an earlier "white" reading: the
+/// white row is `0x14328cd70..cd7c`; this one is `{0.0, 0.0, 0.0}`.
+pub const NULL_BASE: [f32; 3] = [0.0, 0.0, 0.0];
+
+/// The 0x18-byte sub-record `0x140c9b8b0` fills, at the caller's `+0x90`.
+///
+/// | offset | field |
+/// |---|---|
+/// | `+0x00` | `[f32; 3]` the quantized vec3 |
+/// | `+0x10` | `u32` - a zero-widened `u16` |
+/// | `+0x14` | `u32` - a zero-widened `u8`, masked `& 0xff` |
+///
+/// (`+0x0c` is padding the client never writes on this path.)
+pub mod head_8b0 {
+    /// The vec3, `FUN_140cadd80(reader, base, out, 1, 1)` with the fine
+    /// scale (flags bit 0) and the wide width bank (`flags & 0xe == 0`).
+    pub const VEC3: usize = 0x00;
+    /// The widened `u16`, from a 16-bit read guarded by its own flag bit.
+    pub const WIDE: usize = 0x10;
+    /// The widened `u8`, from an 8-bit read guarded by its own flag bit.
+    pub const BYTE: usize = 0x14;
+    /// The sub-record's length.
+    pub const LEN: usize = 0x18;
+}
+
+/// The sub-record `0x140c9bdd0` fills, at the caller's `+0xc0`.
+///
+/// | offset | field |
+/// |---|---|
+/// | `+0x00` | `u32` - a zero-widened `u8`, masked `& 0xff` |
+/// | `+0x04`/`+0x08`/`+0x10` | three plain quantized floats |
+/// | `+0x0c` | `u32` - a zero-widened `u16` |
+/// | `+0x20` | `[f32; 3]` the quantized vec3 |
+/// | `+0x30` | `u32` whose low byte is one raw stream bit |
+pub mod head_bdd0 {
+    /// The widened `u8`.
+    pub const BYTE: usize = 0x00;
+    /// The first plain quantized float.
+    pub const FLOAT0: usize = 0x04;
+    /// The second plain quantized float.
+    pub const FLOAT1: usize = 0x08;
+    /// The widened `u16`.
+    pub const WIDE: usize = 0x0c;
+    /// The third plain quantized float.
+    pub const FLOAT2: usize = 0x10;
+    /// The vec3, same reader call as the 0x18-byte head's.
+    pub const VEC3: usize = 0x20;
+    /// The raw-bit byte.
+    pub const RAW_BIT: usize = 0x30;
+    /// The sub-record's length.
+    pub const LEN: usize = 0x34;
+}
+
+/// One bit of the stream, the inlined `pos < total` gate included: a spent
+/// stream reads as 0 and still advances nothing. This is the exact idiom
+/// every field reader in the two heads embeds around `FUN_1406232f0`.
+fn flag_bit(block: &mut [u8]) -> u64 {
+    let total = u32_at(block, TOTAL);
+    if u32_at(block, POS) >= total {
+        return 0;
+    }
+    read_bits(block, 1)
+}
+
+/// `0x140c9b8b0`: the first of the two record heads above the quantized
+/// readers, `(out, reader, _, default)` in the client's registers.
+///
+/// The stream order is the write order of the fields' *payloads*, not the
+/// out offsets: the `u8` flag bit and payload come **first**, then the vec3
+/// (its own group bit plus three components), then the `u16` flag bit and
+/// payload. A `None` default is the client's null case: the `u8` and `u16`
+/// read from 0 when their flag bits are set, and the vec3's base is the
+/// all-zero row [`NULL_BASE`].
+pub fn read_head_8b0(
+    block: &mut [u8],
+    default: Option<&[u8; head_8b0::LEN]>,
+) -> [u8; head_8b0::LEN] {
+    let mut out = [0u8; head_8b0::LEN];
+    // The u8: the prior record's `+0x14` byte, zero without a prior record.
+    let mut byte = default.map(|d| d[head_8b0::BYTE]).unwrap_or(0);
+    if flag_bit(block) != 0 {
+        byte = read_bits(block, 8) as u8;
+    }
+    // The vec3: the prior record's three floats, the null row without one.
+    let base = match default {
+        Some(d) => [
+            f32::from_le_bytes(d[head_8b0::VEC3..head_8b0::VEC3 + 4].try_into().unwrap()),
+            f32::from_le_bytes(
+                d[head_8b0::VEC3 + 4..head_8b0::VEC3 + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
+            f32::from_le_bytes(
+                d[head_8b0::VEC3 + 8..head_8b0::VEC3 + 12]
+                    .try_into()
+                    .unwrap(),
+            ),
+        ],
+        None => NULL_BASE,
+    };
+    let vec = read_quantized_vec3(block, base, 1, 1);
+    // The u16: the prior record's `+0x10`, zero-widened, 16 bits when flagged.
+    let mut wide = default
+        .map(|d| u16::from_le_bytes(d[head_8b0::WIDE..head_8b0::WIDE + 2].try_into().unwrap()))
+        .unwrap_or(0);
+    if flag_bit(block) != 0 {
+        wide = read_bits(block, 0x10) as u16;
+    }
+    out[head_8b0::VEC3..head_8b0::VEC3 + 4].copy_from_slice(&vec[0].to_le_bytes());
+    out[head_8b0::VEC3 + 4..head_8b0::VEC3 + 8].copy_from_slice(&vec[1].to_le_bytes());
+    out[head_8b0::VEC3 + 8..head_8b0::VEC3 + 12].copy_from_slice(&vec[2].to_le_bytes());
+    out[head_8b0::WIDE..head_8b0::WIDE + 4].copy_from_slice(&(wide as u32).to_le_bytes());
+    out[head_8b0::BYTE..head_8b0::BYTE + 4].copy_from_slice(&(byte as u32).to_le_bytes());
+    out
+}
+
+/// `0x140c9bdd0`: the second record head, `(out, reader, _, default)`.
+///
+/// The stream order: the `u8` (flag bit then payload), three plain quantized
+/// floats each with `has_delta = 1`, the `u16` (flag bit then payload), the
+/// vec3 (group bit plus components), and one **unguarded** raw bit last -
+/// a spent stream still writes the `+0x30` byte, as 0, because the client's
+/// own gate stores 0 on the not-taken side instead of skipping the store.
+/// The three floats go through the `0x140cad350` thunk, which zero-extends
+/// the flags and `has_delta` bytes and tail-jumps to `0x140cadba0` - the
+/// same verified leaf this crate already ports - so the port passes the
+/// same `(flags = 1, has_delta = 1)` call every time.
+pub fn read_head_bdd0(
+    block: &mut [u8],
+    default: Option<&[u8; head_bdd0::LEN]>,
+) -> [u8; head_bdd0::LEN] {
+    let mut out = [0u8; head_bdd0::LEN];
+    let d = default.copied();
+    // The u8: the prior record's first byte.
+    let mut byte = d.map(|d| d[head_bdd0::BYTE]).unwrap_or(0);
+    if flag_bit(block) != 0 {
+        byte = read_bits(block, 8) as u8;
+    }
+    // Three plain quantized floats, bases at +0x04/+0x08/+0x10.
+    let f = |k: usize| {
+        d.map(|d| f32::from_le_bytes(d[k..k + 4].try_into().unwrap()))
+            .unwrap_or(0.0)
+    };
+    let f0 = read_quantized_float(block, f(head_bdd0::FLOAT0), 1, 1);
+    let f1 = read_quantized_float(block, f(head_bdd0::FLOAT1), 1, 1);
+    // The u16 sits between the second and third float in the out record
+    // but is read after all three in the stream.
+    let mut wide = d
+        .map(|d| u16::from_le_bytes(d[head_bdd0::WIDE..head_bdd0::WIDE + 2].try_into().unwrap()))
+        .unwrap_or(0);
+    let f2 = read_quantized_float(block, f(head_bdd0::FLOAT2), 1, 1);
+    if flag_bit(block) != 0 {
+        wide = read_bits(block, 0x10) as u16;
+    }
+    // The vec3 at +0x20, the null row without a prior record.
+    let base = match d {
+        Some(d) => [
+            f32::from_le_bytes(d[head_bdd0::VEC3..head_bdd0::VEC3 + 4].try_into().unwrap()),
+            f32::from_le_bytes(
+                d[head_bdd0::VEC3 + 4..head_bdd0::VEC3 + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
+            f32::from_le_bytes(
+                d[head_bdd0::VEC3 + 8..head_bdd0::VEC3 + 12]
+                    .try_into()
+                    .unwrap(),
+            ),
+        ],
+        None => NULL_BASE,
+    };
+    let vec = read_quantized_vec3(block, base, 1, 1);
+    // One raw bit, unguarded: the spent-stream path stores 0.
+    let raw = if u32_at(block, POS) < u32_at(block, TOTAL) {
+        read_bits(block, 1) as u8
+    } else {
+        0
+    };
+    out[head_bdd0::BYTE..head_bdd0::BYTE + 4].copy_from_slice(&(byte as u32).to_le_bytes());
+    out[head_bdd0::FLOAT0..head_bdd0::FLOAT0 + 4].copy_from_slice(&f0.to_le_bytes());
+    out[head_bdd0::FLOAT1..head_bdd0::FLOAT1 + 4].copy_from_slice(&f1.to_le_bytes());
+    out[head_bdd0::WIDE..head_bdd0::WIDE + 4].copy_from_slice(&(wide as u32).to_le_bytes());
+    out[head_bdd0::FLOAT2..head_bdd0::FLOAT2 + 4].copy_from_slice(&f2.to_le_bytes());
+    out[head_bdd0::VEC3..head_bdd0::VEC3 + 4].copy_from_slice(&vec[0].to_le_bytes());
+    out[head_bdd0::VEC3 + 4..head_bdd0::VEC3 + 8].copy_from_slice(&vec[1].to_le_bytes());
+    out[head_bdd0::VEC3 + 8..head_bdd0::VEC3 + 12].copy_from_slice(&vec[2].to_le_bytes());
+    out[head_bdd0::RAW_BIT..head_bdd0::RAW_BIT + 4].copy_from_slice(&(raw as u32).to_le_bytes());
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
@@ -531,5 +724,189 @@ mod tests {
         let want = 0x007f_ffffu32 as f32 * SCALE_COARSE;
         assert_eq!(read_quantized_float(&mut b, 0.0, 0, 1), want);
         assert_eq!(pos_of(&b), 86);
+    }
+
+    #[test]
+    fn the_8b0_head_reads_u8_vec3_u16_in_stream_order() {
+        use super::{head_8b0, read_head_8b0, NULL_BASE};
+        // Stream: u8 flag=1, payload 0x5a; vec3 group=1, three components
+        // each flag=1 + bucket 0 (8-bit, fine scale); u16 flag=1, payload
+        // 0x1234. Fine scale is 1/1024 because the head passes flags = 1.
+        let mut pattern = bits_of(&[1]);
+        pattern.extend(value_bits(0x5a, 8));
+        pattern.extend(bits_of(&[1])); // the vec3's group bit
+        pattern.extend(bits_of(&[1])); // component 0 has a delta
+        pattern.extend(bits_of(&[1])); // bucket scan: first bit set = width 8
+        pattern.extend(value_bits(0x80, 8)); // -128
+        pattern.extend(bits_of(&[1])); // component 1 has a delta
+        pattern.extend(bits_of(&[1]));
+        pattern.extend(value_bits(0x01, 8)); // +1
+        pattern.extend(bits_of(&[1])); // component 2 has a delta
+        pattern.extend(bits_of(&[1]));
+        pattern.extend(value_bits(0x7f, 8)); // +127
+        pattern.extend(bits_of(&[1])); // the u16's flag bit
+        pattern.extend(value_bits(0x1234, 16));
+        let mut b = quant_reader(&pattern);
+        let out = read_head_8b0(&mut b, None);
+        // The u8 is widened and masked; the vec3 rides the null base.
+        assert_eq!(
+            u32::from_le_bytes(out[head_8b0::BYTE..head_8b0::BYTE + 4].try_into().unwrap()),
+            0x5a
+        );
+        let vec = [
+            f32::from_le_bytes(out[head_8b0::VEC3..head_8b0::VEC3 + 4].try_into().unwrap()),
+            f32::from_le_bytes(
+                out[head_8b0::VEC3 + 4..head_8b0::VEC3 + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
+            f32::from_le_bytes(
+                out[head_8b0::VEC3 + 8..head_8b0::VEC3 + 12]
+                    .try_into()
+                    .unwrap(),
+            ),
+        ];
+        assert_eq!(vec[0], NULL_BASE[0] - 128.0 * SCALE_FINE);
+        assert_eq!(vec[1], NULL_BASE[1] + 1.0 * SCALE_FINE);
+        assert_eq!(vec[2], NULL_BASE[2] + 127.0 * SCALE_FINE);
+        assert_eq!(
+            u32::from_le_bytes(out[head_8b0::WIDE..head_8b0::WIDE + 4].try_into().unwrap()),
+            0x1234
+        );
+        assert_eq!(pos_of(&b), pattern.len() as u32);
+    }
+
+    #[test]
+    fn the_8b0_head_copies_the_default_when_every_flag_is_clear() {
+        use super::{head_8b0, read_head_8b0};
+        // Three clear flag bits: the group bit of the vec3 is clear too, so
+        // the whole stream is three zero bits and every field is a copy.
+        let mut b = quant_reader(&bits_of(&[0, 0, 0]));
+        let mut default = [0u8; head_8b0::LEN];
+        default[head_8b0::BYTE] = 0x2a;
+        default[head_8b0::BYTE + 1] = 0; // widened u32
+        default[head_8b0::WIDE..head_8b0::WIDE + 2].copy_from_slice(&0xbeefu16.to_le_bytes());
+        default[head_8b0::VEC3..head_8b0::VEC3 + 4].copy_from_slice(&3.5f32.to_le_bytes());
+        default[head_8b0::VEC3 + 4..head_8b0::VEC3 + 8].copy_from_slice(&(-1.0f32).to_le_bytes());
+        default[head_8b0::VEC3 + 8..head_8b0::VEC3 + 12].copy_from_slice(&2.0f32.to_le_bytes());
+        let out = read_head_8b0(&mut b, Some(&default));
+        assert_eq!(out[..head_8b0::LEN], default[..head_8b0::LEN]);
+        assert_eq!(pos_of(&b), 3);
+    }
+
+    #[test]
+    fn the_bdd0_head_reads_u8_three_floats_u16_vec3_and_a_raw_bit() {
+        use super::{head_bdd0, read_head_bdd0, NULL_BASE};
+        // Stream: u8 flag=1 payload 0x11; three floats each flag=1 + bucket 0
+        // (8 bits, fine scale); u16 flag=1 payload 0x00ff; vec3 group=1 with
+        // three components each flag=1 + bucket bit; one raw bit = 1.
+        let mut pattern = bits_of(&[1]);
+        pattern.extend(value_bits(0x11, 8));
+        for value in [0x02u32, 0x03, 0x04] {
+            pattern.extend(bits_of(&[1])); // the float's flag bit
+            pattern.extend(bits_of(&[1])); // bucket scan: first bit = width 8
+            pattern.extend(value_bits(value, 8));
+        }
+        pattern.extend(bits_of(&[1])); // the u16's flag bit
+        pattern.extend(value_bits(0x00ff, 16));
+        pattern.extend(bits_of(&[1])); // the vec3's group bit
+        pattern.extend(bits_of(&[1])); // component 0 flag
+        pattern.extend(bits_of(&[1])); // component 0 bucket: width 8
+        pattern.extend(value_bits(0x05, 8));
+        pattern.extend(bits_of(&[1])); // component 1 flag
+        pattern.extend(bits_of(&[1]));
+        pattern.extend(value_bits(0x06, 8));
+        pattern.extend(bits_of(&[1])); // component 2 flag
+        pattern.extend(bits_of(&[1]));
+        pattern.extend(value_bits(0x07, 8));
+        pattern.extend(bits_of(&[1])); // the raw bit
+        let mut b = quant_reader(&pattern);
+        let out = read_head_bdd0(&mut b, None);
+        assert_eq!(
+            u32::from_le_bytes(
+                out[head_bdd0::BYTE..head_bdd0::BYTE + 4]
+                    .try_into()
+                    .unwrap()
+            ),
+            0x11
+        );
+        for (at, want) in [
+            (head_bdd0::FLOAT0, 2.0 * SCALE_FINE),
+            (head_bdd0::FLOAT1, 3.0 * SCALE_FINE),
+            (head_bdd0::FLOAT2, 4.0 * SCALE_FINE),
+        ] {
+            let got = f32::from_le_bytes(out[at..at + 4].try_into().unwrap());
+            assert_eq!(got, want);
+        }
+        assert_eq!(
+            u32::from_le_bytes(
+                out[head_bdd0::WIDE..head_bdd0::WIDE + 4]
+                    .try_into()
+                    .unwrap()
+            ),
+            0x00ff
+        );
+        let vec = [
+            f32::from_le_bytes(
+                out[head_bdd0::VEC3..head_bdd0::VEC3 + 4]
+                    .try_into()
+                    .unwrap(),
+            ),
+            f32::from_le_bytes(
+                out[head_bdd0::VEC3 + 4..head_bdd0::VEC3 + 8]
+                    .try_into()
+                    .unwrap(),
+            ),
+            f32::from_le_bytes(
+                out[head_bdd0::VEC3 + 8..head_bdd0::VEC3 + 12]
+                    .try_into()
+                    .unwrap(),
+            ),
+        ];
+        assert_eq!(
+            vec,
+            [
+                NULL_BASE[0] + 5.0 * SCALE_FINE,
+                NULL_BASE[1] + 6.0 * SCALE_FINE,
+                NULL_BASE[2] + 7.0 * SCALE_FINE,
+            ]
+        );
+        assert_eq!(
+            u32::from_le_bytes(
+                out[head_bdd0::RAW_BIT..head_bdd0::RAW_BIT + 4]
+                    .try_into()
+                    .unwrap()
+            ),
+            1
+        );
+        assert_eq!(pos_of(&b), pattern.len() as u32);
+    }
+
+    #[test]
+    fn the_bdd0_heads_spent_stream_still_writes_the_raw_bit_byte() {
+        use super::{head_bdd0, read_head_bdd0};
+        // A fully spent stream: every flag reads 0, every field copies its
+        // default, and the raw-bit byte is still written - as 0 - because
+        // the client stores on the not-taken side of its own gate.
+        let mut b = quant_reader(&bits_of(&[]));
+        let mut default = [0u8; head_bdd0::LEN];
+        default[head_bdd0::BYTE] = 9;
+        default[head_bdd0::FLOAT0..head_bdd0::FLOAT0 + 4].copy_from_slice(&1.25f32.to_le_bytes());
+        default[head_bdd0::FLOAT1..head_bdd0::FLOAT1 + 4].copy_from_slice(&2.5f32.to_le_bytes());
+        default[head_bdd0::WIDE..head_bdd0::WIDE + 2].copy_from_slice(&7u16.to_le_bytes());
+        default[head_bdd0::FLOAT2..head_bdd0::FLOAT2 + 4].copy_from_slice(&(-3.0f32).to_le_bytes());
+        default[head_bdd0::VEC3..head_bdd0::VEC3 + 4].copy_from_slice(&4.0f32.to_le_bytes());
+        let out = read_head_bdd0(&mut b, Some(&default));
+        // The three floats copy through the quantized reader's own no-delta
+        // path (has_delta = 1, flag bit reads 0), the vec3 copies whole, and
+        // the raw bit is 0.
+        assert_eq!(out[..head_bdd0::VEC3 + 4], default[..head_bdd0::VEC3 + 4]);
+        assert_eq!(pos_of(&b), 0, "nothing was consumed");
+        let raw = u32::from_le_bytes(
+            out[head_bdd0::RAW_BIT..head_bdd0::RAW_BIT + 4]
+                .try_into()
+                .unwrap(),
+        );
+        assert_eq!(raw, 0);
     }
 }

@@ -441,12 +441,16 @@ zero low byte ends the page, a nonzero high byte is ignored. A hit writes the re
 `fn/EncodingFindCKey`, `fn/EncodingFindEKey`.
 
 `EncodingResolve` (`0x142498700`) is the caller-level resolve: returns 1 when the info struct's `+0x10` ready byte is zero, copies the ckey, gets the ckey record's `u32` decoded size for
-`+0x10`, copies the first ekey to `+0x14` (or the last ekey and 7 when the info struct's `+8` selects the multi-ekey path, which is not reached on this install), writes the ekey width at
+`+0x10`, copies the first ekey to `+0x14` when the info struct's `+8` is zero, or - when `+8` selects the multi-ekey path - runs `0x142498b50`'s **last-to-first walk**: it starts at one past the
+record's last ekey (`count*ekey_width + ckey_width + 6`), steps back one width at a time, memcpys each candidate into `+0x14` and asks the `+8` object (vtable slot `+0x28`) to accept it;
+the first accepted candidate ends with status 0, and only a walk that retreats past the first ekey ends with status 7 - the slot then holds the *first* ekey's bytes (the walk's next-to-last
+memcpy), so "the last ekey and 7" was the wrong reading; a zero-count record returns 7 before any memcpy. The multi path is not reached on this install, whose two double-ekey records never
+see a non-null `+8`. The resolve writes the ekey width at
 `+0x30`, looks the ekey up, reads the **low four bytes** of the ekey's `u40` into `+0x24` (the fifth byte at `+4` is never read), and resolves the espec index to a string pointer through the
 table at `info+0x58`. The first sampled install record proves both sizes: the ckey's `u32` is 524,304 and equals `Store::open_ekey`'s decoded length, while the ekey's tail is 3,530. The
 resolve's ekey is the MD5 of the stored bytes (`0x14248e250` hashes the read buffer of `+0x24` bytes and compares with the ekey at `+0x14`), which is why the two sizes differ. No standalone
-unit: it composes the two finds and the espec table. Next anchor for the full proof `crates/ow-casc/tests/encoding_real.rs` (cross-check every ckey's resolved ekey decoded size against the
-CDN index entry's encoded size).
+unit: it composes the two finds and the espec table; the walk itself is `ow_casc::encoding::resolve_ekey`. Next anchor for the full proof `crates/ow-casc/tests/encoding_real.rs`
+(cross-check every ckey's resolved ekey decoded size against the CDN index entry's encoded size).
 
 **The read-path lookup never checks the page hash.** `EncodingPageIndexSearch` uses the 16 hash bytes only as part of the `width + 0x10` stride; `EncodingFindCKey`, `EncodingFindEKey` and
 `EncodingResolve` never read them and contain no MD5 call. The measured relation (page hash == MD5(page body) on all 26,544 pages) is a format fact, not a read-path check; whether a repair

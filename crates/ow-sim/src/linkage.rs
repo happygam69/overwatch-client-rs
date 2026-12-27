@@ -6,8 +6,34 @@
 //! place only: which of `+0x0c` / `+0x08` they start from.
 //!
 //! A record is 24 bytes. Three of its six words are links: an `i32` at `+0x04`,
-//! `+0x08` and `+0x0c`, with `-1` as the null. `+0x00`, `+0x10` and `+0x14` are
-//! never touched by either leaf.
+//! `+0x08` and `+0x0c`, with `-1` as the null. `+0x00` is the payload key (an
+//! edge id the caller stamps and the comparator reads), `+0x10` the one-byte
+//! colour, and `+0x14` the row pool's free-list link; the leaves never touch
+//! `+0x00`, `+0x10` or `+0x14`.
+//!
+//! **What the structure is** (read from the image: `0x142d17ee0` stamps every
+//! new node's `+0x10` with `1`, the entry case of the fixup below forces a
+//! parentless node's colour to `0`, and the delete side `0x142d18c50` carries
+//! the same `+0x10` flag through a four-case child ladder): the records are
+//! the nodes of an **index-encoded red-black tree** - one of two, inside the
+//! Domino engine's constrained-Delaunay edge solver. The fields are:
+//!
+//! | offset | meaning |
+//! |---|---|
+//! | `+0x04` | parent (`F4` - the link both leaves "carry") |
+//! | `+0x08` | **left** child (`F8`, the comparator's "not-greater" side) |
+//! | `+0x0c` | **right** child (`FC`, the "greater" side) |
+//! | `+0x10` | colour: `1` = **red**, `0` = **black** |
+//!
+//! `relink_f8` is a **rotate-left** (it lifts `rec[i].f8` over `i`) and
+//! `relink_fc` is a **rotate-right** (it lifts `rec[i].fc`). The fixup loop
+//! below (`0x142d19690`) is the CLRS insert-rebalance: red parent + red uncle
+//! recolours and iterates at the grandparent, a black uncle takes one or two
+//! rotations and ends black-rooted. So: not a splay tree (no colour field
+//! exists in one), not a heap repair (a heap has no rotations at all). A twin
+//! tree with 0x20-stride rows (colour at `+0x18`) is keyed on vertex lattice
+//! positions; its fixup pair is `0x142d197d0` (insert) / `0x142d165f0`
+//! (delete).
 //!
 //! ```text
 //! relink_fc(i):                         relink_f8(i):
@@ -44,21 +70,25 @@
 //!    and never `eax`, and every path leaves `rax` as a leftover pointer, so the
 //!    units contract the return as void.
 //!
-//! The intent is not read: what the three links mean, and which caller moves a
-//! record where, is open. `docs/open-questions.md` records it. What is pinned
-//! here is the rewiring itself, byte for byte on the record array.
+//! The rewiring itself is pinned byte for byte on the record array, and the
+//! three `fn/Promote` / `fn/RelinkFc` / `fn/RelinkF8` units prove it; the
+//! structure reading above is what those bytes *are*. Which caller moves a
+//! record where stays with the callers.
 
 /// Bytes per record: the client indexes with `index * 3 * 8`.
 pub const STRIDE: usize = 0x18;
-/// The `i32` at this offset is the "carried" link.
+/// The `i32` at this offset is the parent link - the one both leaves "carry".
 pub const F4: usize = 0x04;
-/// One of the two links the pair differs by.
+/// The **left** child link (`1`-colour side of the comparator): the link
+/// `relink_f8` lifts, so `relink_f8` is a rotate-left.
 pub const F8: usize = 0x08;
-/// The other one.
+/// The **right** child link: the one `relink_fc` lifts, so `relink_fc` is a
+/// rotate-right.
 pub const FC: usize = 0x0c;
 /// The null link.
 pub const NULL: i32 = -1;
-/// The one-byte flag the promote loop reads and writes.
+/// The one-byte colour the promote loop reads and writes: `1` = red,
+/// `0` = black. The insert path `0x142d17ee0` stamps every new node `1`.
 pub const FLAG: usize = 0x10;
 
 /// Byte offset of record `k`. A negative index panics: the client would read
@@ -81,14 +111,19 @@ fn set(array: &mut [u8], k: i32, field: usize, value: i32) {
     array[o..o + 4].copy_from_slice(&value.to_le_bytes());
 }
 
-/// `0x142d19690`: the promote loop that walks parents and rotates.
+/// `0x142d19690`: the promote loop that walks parents and rotates - the
+/// red-black **insert fixup**, CLRS shape.
 ///
 /// The records are the same 24-byte array the two leaves relink: `+0x04` is the
-/// parent, `+0x08` and `+0x0c` the two children, `+0x10` a **byte** flag. The
-/// body climbs from `index` toward the root, demoting a parent whose own flag is
-/// clear, promoting a parent whose grandparent `+0x04` is still set, and calling
-/// the two leaves to rotate when the sibling's flag says the two children do not
-/// agree.
+/// parent, `+0x08` and `+0x0c` the two children, `+0x10` the colour byte
+/// (`1` = red, `0` = black). The body climbs from `index` toward the root:
+/// a **red parent with a red uncle** (`c`) recolours both to black and the
+/// grandparent to red, then iterates at the grandparent (the CLRS case 1);
+/// a black or absent uncle takes one or two rotations and ends with the new
+/// subtree root black (the CLRS cases 2-3). The entry case forces a
+/// parentless node black, which is the root invariant. The body
+/// demoting/promoting through the parents and calling the two leaves to
+/// rotate when the sibling's colour says the two children do not agree.
 ///
 /// ```text
 /// promote(i):
@@ -127,9 +162,10 @@ fn set(array: &mut [u8], k: i32, field: usize, value: i32) {
 ///    block sets `rec[gp].flag = 1`, a `rec[gp].f4 == -1` sends the body to the
 ///    exit that writes `rec[gp].flag = 0`, so a root ends with a clear flag.
 ///
-/// The intent is not read: whether this is a splay tree, a heap repair or a
-/// rebalance is open; the unit pins the walk, the flag transitions and the two
-/// rotations it delegates to the verified leaves.
+/// The intent is read: this is a red-black rebalance, not a splay or a heap
+/// repair (see the module comment for the evidence); the unit pins the walk,
+/// the colour transitions and the two rotations it delegates to the verified
+/// leaves.
 pub fn promote(array: &mut [u8], index: i32) {
     if get(array, index, F4) == NULL {
         set_byte(array, index, FLAG, 0);
@@ -243,8 +279,8 @@ fn set_byte(array: &mut [u8], k: i32, field: usize, value: u8) {
 /// 4. **The last branch swaps sides**: `rec[z].f8 == x` clears `r9` and calls
 ///    `relink_fc(z)`; otherwise it clears `r11` and calls `relink_f8(z)`.
 ///
-/// What the tree is, and which colour `1` means, is not read - the unit pins the
-/// walk, the recolouring and the rotations.
+/// The tree is the red-black tree of the module comment and colour `1` is
+/// **red**; the unit pins the walk, the recolouring and the rotations.
 pub fn insert_fixup(array: &mut [u8], x: i32, p0: i32, z0: i32) {
     let mut x = x;
     let mut p = p0;

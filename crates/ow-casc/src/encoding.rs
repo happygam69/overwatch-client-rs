@@ -974,13 +974,32 @@ impl<'a> EncodingFile<'a> {
         self.es_bodies.get(at..at + self.ekey_size + 9)
     }
 
-    /// Encoding keys that store this content key.
+    /// Encoding keys that store this content key, in record order.
     ///
-    /// The record is the client's; the resolved first ekey is what
-    /// `FUN_142498700` copies out. The list is the full record payload: the
-    /// client's single-key resolve copies only the first ekey (and returns 7
-    /// when the info struct's `+8` field selects the multi-ekey path), while a
-    /// caller of this reader may try every ekey in the record.
+    /// The record is the client's; `FUN_142498700` copies one ekey out of it
+    /// for the resolve struct's `+0x14`. Which one the client copies depends
+    /// on the info struct's `+8`:
+    ///
+    /// * `+8 == 0`: a plain `memcpy` of the **first** ekey (width
+    ///   `info+0x12`) - the single-key path, the one this install takes.
+    /// * `+8 != 0`: `FUN_142498b50` walks the record's ekeys **from the last
+    ///   to the first** (`one_past_last = count*width + ckey_width + 6`,
+    ///   stepping back one width at a time), copies each candidate into
+    ///   `+0x14`, and asks the object at `+8` whether to accept it (vtable
+    ///   slot `+0x28`); the first accepted candidate is kept and the walk
+    ///   ends with status 0. Only when the walk retreats past the first
+    ///   ekey - or the record has no ekeys at all - does it end with status
+    ///   7 and whatever the last memcpy left at `+0x14`. There is no "the
+    ///   last ekey" rule: a callback that accepts nothing leaves the
+    ///   *first* candidate's bytes in the slot when the walk runs off the
+    ///   front one step later, so the slot's content after a 7 is an
+    ///   artefact of the memcpys, not a selection.
+    ///
+    /// This reader returns the full record payload in record order so a
+    /// caller can model either path: the single-key resolve takes element 0
+    /// of a non-empty list, and the multi-ekey resolve is a
+    /// `ekeys.iter().rev().find(|k| accept(k))` that ends in 7 when the
+    /// iterator is empty.
     pub fn ekeys_for_ckey(&self, ckey: &[u8; 16]) -> Vec<[u8; 16]> {
         let Some(record) = self.ckey_record(ckey) else {
             return Vec::new();
@@ -1178,6 +1197,55 @@ pub fn find_ekey_record(index: &[u8], bodies: &[u8], pages: u32, ekey_width: u8,
         p = end;
     }
     None
+}
+
+/// The ekey `FUN_142498700` selects from a ckey record.
+///
+/// `FUN_142498700` itself picks between two paths on the info struct's `+8`:
+///
+/// * `+8 == 0`: a plain `memcpy` of the **first** ekey into the out slot and
+///   status 0 - the single-key resolve, the only path this install takes.
+/// * `+8 != 0`: `FUN_142498b50` walks the record's ekeys **from the last to
+///   the first** - `one_past_last = count*ekey_width + ckey_width + 6`, and
+///   each step subtracts one width, memcpys the candidate into the out slot
+///   and asks the object at `+8` to accept it (vtable slot `+0x28`). The
+///   first accepted candidate ends the walk with status 0; a walk that
+///   retreats past the first ekey - including a zero-count record, whose
+///   exhaustion test runs before the first memcpy - ends with status 7 and
+///   the slot holding the **first** ekey's bytes (the walk's next-to-last
+///   memcpy; the zero-count case memcpys nothing). So the 7 is not "the
+///   last ekey": it is an exhausted walk, and the slot's content after it
+///   is an artefact of the candidate order.
+///
+/// This function is both paths: `multi` selects the walk, `accept` is the
+/// `+8` object's vtable answer, and the returned slot mirrors the resolve
+/// struct's `+0x14` - always the bytes of the candidate the walk last
+/// copied, never a separate "selected" value.
+pub fn resolve_ekey(
+    ekeys: &[[u8; 16]],
+    multi: bool,
+    accept: impl Fn(&[u8; 16]) -> bool,
+) -> (u8, [u8; 16]) {
+    if !multi {
+        // `FUN_142498700`'s memcpy of the first ekey. A record the scan
+        // returned always has at least one ekey (the count's low byte is
+        // non-zero), and the caller's width is the ekey width, so the copy
+        // is exact.
+        return (0, ekeys.first().copied().unwrap_or([0u8; 16]));
+    }
+    // `FUN_142498b50`: the exhaustion test (`uVar2 == uVar3`) runs before
+    // each memcpy, so a zero-count record returns 7 with an untouched slot.
+    if ekeys.is_empty() {
+        return (7, [0u8; 16]);
+    }
+    let mut slot = [0u8; 16];
+    for candidate in ekeys.iter().rev() {
+        slot = *candidate;
+        if accept(&slot) {
+            return (0, slot);
+        }
+    }
+    (7, slot)
 }
 
 #[cfg(test)]
@@ -1934,6 +2002,62 @@ mod tests {
         // The 0x81 record exists in the page bytes but sits after a record
         // whose count's low byte is zero; the client stops at that byte.
         assert!(encoding.ekeys_for_ckey(&key(0x81)).is_empty());
+    }
+
+    #[test]
+    fn the_single_key_resolve_copies_the_first_ekey() {
+        // `FUN_142498700` with `info+8 == 0`: a memcpy of the first ekey and
+        // status 0, whatever the record holds. The acceptance callback is
+        // never consulted on this path - an always-reject `accept` still
+        // returns the first ekey.
+        let ekeys = vec![key(0xA0), key(0xB1), key(0xB2)];
+        let (status, slot) = resolve_ekey(&ekeys, false, |_| false);
+        assert_eq!(status, 0);
+        assert_eq!(slot, key(0xA0));
+        // The empty record cannot come out of a scan (the count's low byte
+        // is non-zero on a hit), so the single path's fall-through slot is
+        // the client's untouched zeroed out-struct.
+        let (status, slot) = resolve_ekey(&[], false, |_| true);
+        assert_eq!(status, 0);
+        assert_eq!(slot, [0u8; 16]);
+    }
+
+    #[test]
+    fn the_multi_ekey_walk_takes_the_last_accepted_candidate() {
+        // `FUN_142498b50` walks last-to-first: with an `accept` that answers
+        // true for the middle candidate, the walk copies the last ekey
+        // first (rejected), then the middle one (accepted) and stops - the
+        // first ekey is never copied.
+        let ekeys = vec![key(0xA0), key(0xB1), key(0xB2)];
+        let (status, slot) = resolve_ekey(&ekeys, true, |k| *k == key(0xB1));
+        assert_eq!(status, 0);
+        assert_eq!(slot, key(0xB1));
+
+        // An `accept` that answers true for the last candidate takes it on
+        // the walk's first step: the first-in-record candidate is never
+        // reached.
+        let (status, slot) = resolve_ekey(&ekeys, true, |k| *k == key(0xB2));
+        assert_eq!(status, 0);
+        assert_eq!(slot, key(0xB2));
+    }
+
+    #[test]
+    fn an_exhausted_multi_ekey_walk_returns_seven_not_the_last_ekey() {
+        // No candidate accepted: status 7, and the slot holds the *first*
+        // ekey's bytes - the walk's next-to-last memcpy - which is why the
+        // old "copies the last ekey and returns 7" reading of the walk is
+        // wrong: the walk started there and backed away.
+        let ekeys = vec![key(0xA0), key(0xB1), key(0xB2)];
+        let (status, slot) = resolve_ekey(&ekeys, true, |_| false);
+        assert_eq!(status, 7);
+        assert_eq!(slot, key(0xA0));
+
+        // A zero-count record: the exhaustion test runs before the first
+        // memcpy, so nothing is copied at all and the slot is the caller's
+        // zeroed field.
+        let (status, slot) = resolve_ekey(&[], true, |_| true);
+        assert_eq!(status, 7);
+        assert_eq!(slot, [0u8; 16]);
     }
 
     #[test]
