@@ -3061,6 +3061,55 @@ fn triangle_degenerate_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), S
     Ok((format!("{:x}", ret), pointees))
 }
 
+/// `0x142cd3c80` type 2 (convex hull), both paths. Same record/output shape
+/// as the sphere and capsule, with a `0x50`-byte element whose two pointers
+/// are absolute arena addresses into the element blob the fixture pins at
+/// arena offset 0, so the probe resolves them back into the blob the way
+/// `ARENA_BASE` fixes it.
+fn collision_hull_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
+    const ARENA: u64 = 0x2_0000_0000;
+    const RECORD_LEN: usize = 0x50;
+    if args.len() != 4 {
+        return Err(format!("expected 4 args, got {}", args.len()));
+    }
+    let mut it = args.into_iter();
+    let blob = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() > RECORD_LEN => b,
+        _ => return Err("arg0 must be the type-2 element plus its world".into()),
+    };
+    let out = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() >= 0x44 => b,
+        _ => return Err("arg1 must be the 0x44-byte output".into()),
+    };
+    let block = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() >= 0x78 => b,
+        _ => return Err("arg2 must be the query block".into()),
+    };
+    let xform = match it.next() {
+        Some(Arg::Ptr(b, r, g)) if r.is_empty() && g.is_none() && b.len() >= 0x20 => b,
+        _ => return Err("arg3 must be the shape transform".into()),
+    };
+    let world = ow_sim::collide::MeshWorld {
+        base: ARENA,
+        bytes: &blob,
+    };
+    let hit = ow_sim::hull::hull_sweep(&blob[..RECORD_LEN], &world, &block, &xform);
+    let mut out_after = out;
+    let mut ret = "0".to_string();
+    if let Some(quads) = hit {
+        out_after[0x00..0x10].copy_from_slice(&quad_bytes(quads[0]));
+        out_after[0x10..0x20].copy_from_slice(&quad_bytes(quads[1]));
+        out_after[0x20..0x30].copy_from_slice(&quad_bytes(quads[2]));
+        // The wrapper tail every hit path writes (`0x142cd4034..0x142cd4042`).
+        out_after[0x30..0x34].copy_from_slice(&(-1i32).to_le_bytes());
+        out_after[0x34..0x38].copy_from_slice(&0i32.to_le_bytes());
+        out_after[0x38..0x3a].copy_from_slice(&0xffffu16.to_le_bytes());
+        out_after[0x3c..0x44].copy_from_slice(&0u64.to_le_bytes());
+        ret = "1".to_string();
+    }
+    Ok((ret, vec![blob, out_after, block, xform]))
+}
+
 /// `0x142ccd7b0` type 1 (capsule), the analytic path plus its two sphere-leaf
 /// recursions. Same record/output shape as the sphere, with a 0x30-byte record.
 fn collision_capsule_entry(args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), String> {
@@ -3662,6 +3711,7 @@ fn handle_call(
         "arena_append_kind_5" => arena_append_entry(args, ow_sim::arena::KIND_5),
         "arena_append_kind_4" => arena_append_entry(args, ow_sim::arena::KIND_4),
         "collision_capsule" => collision_capsule_entry(args),
+        "collision_hull" => collision_hull_entry(args),
         "controller_step_stage" => controller_step_stage_entry(args),
 
         // crates/ow-sim/src/collide.rs, the closest-point GJK

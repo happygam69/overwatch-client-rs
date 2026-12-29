@@ -156,6 +156,7 @@ quality proof are in `dev/verify_harness/PERFORMANCE.md`.
 | `dev/verify_harness/collision_capsule_fixture.py` | Inputs for the `collision_capsule` unit (`0x142ccd7b0`, type 1). |
 | `dev/verify_harness/collision_capsule_narrowphase_fixture.py` | Inputs for the `collision_capsule_narrowphase` unit (`0x142cfc090`). |
 | `dev/verify_harness/collision_filter_fixture.py` | Inputs for the `collision_filter` unit (`0x142cbb350`). |
+| `dev/verify_harness/collision_hull_fixture.py` | Inputs for the `collision_hull` unit (`0x142cd3c80`, type 2). |
 | `dev/verify_harness/collision_mesh_triangle_fixture.py` | Inputs for the `collision_mesh_triangle` unit (`0x142cae760`). |
 | `dev/verify_harness/collision_narrowphase_fixture.py` | Inputs for the `collision_narrowphase` unit (`0x142cc1610`). |
 | `dev/verify_harness/collision_runtime_triangle_fixture.py` | Inputs for the `collision_runtime_triangle` unit (`0x142ccf540`). |
@@ -413,6 +414,7 @@ citations and 13 of `ow-casc`'s).
 | `dev/rip_refs.py` | Find RIP-relative references (lea/mov/cmp, any opcode) to a set of addresses. |
 | `dev/strscan.py` | Decode the image's XOR-obfuscated strings, and search them by regex. |
 | `dev/throughput.py` | How much verified behaviour one unit buys, and what it costs per function. |
+| `dev/viewer_capture.py` | Check viewer captures for blank frames, or grab the desktop. |
 | `dev/vtable_census.py` | The vtable census: every run of code pointers in `.rdata`/`.data`, as a table. |
 <!-- dev-tools:end -->
 

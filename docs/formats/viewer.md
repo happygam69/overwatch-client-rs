@@ -1,0 +1,69 @@
+# The presentation viewer (`ow-viewer`)
+
+`ow-viewer` is a **parallel-built presentation viewer** for the resolved scene,
+not the client's renderer. It makes **no pixel-identity claim** and makes no
+client-behaviour claim: it reads the install's geometry, materials, textures
+and animation and displays them so the data can be inspected. Its shading is
+viewer-only.
+
+## What it reuses and how it draws
+
+- **Device and swap chain:** `ow-render`'s D1/D2 device and swap-chain path,
+  exposed as the `WindowSurface` window surface.
+- **Scene data:** `ow-scene`'s vertices, indices, per-instance draws,
+  textures and animation.
+- **Shaders:** HLSL compiled at run time through `d3dcompiler_47` (`windows`
+  crate `Fxc` / `D3DCompile`) — viewer-side only. The client itself has no
+  `d3dcompiler` import and ships DXBC bytecode.
+- **Skinning:** the bone palette is a `StructuredBuffer` of column-major `glam`
+  matrices; per-instance transforms are column matrices.
+- **Textures and output:** sRGB textures are sampled and gamma-encoded into an
+  `R8G8B8A8_UNORM` back buffer.
+- **Lighting and raster state:** directional plus hemisphere lighting, depth
+  test enabled, culling disabled (`cull none`).
+
+## Command line
+
+Scene arguments are forwarded to the scene loader:
+
+```text
+cargo run --release -p ow-viewer -- [scene args] [viewer flags]
+```
+
+Scene arguments: practice range is the default; `--hero 3`, `--hero-only`,
+`--anim`; camera placement `--at`, `--look-at`, `--overview`, `--uv-check`.
+
+Viewer flags:
+
+| flag | meaning |
+|---|---|
+| `--width W --height H` | window size, default `1280x720` |
+| `--screenshot <path>` | read back a BMP before Present, with the window hidden |
+| `--frames N` | number of frames to render, default `3`, `dt = 1/60` |
+| `--tour` | automatic camera path |
+
+## Interactive controls
+
+- `W` `A` `S` `D` move, `Shift` faster, `Q` / `E` down / up.
+- Hold right mouse button or the arrow keys to look.
+- `F1` starts the tour; `P` pauses animation; `R` resets the camera; `Esc`
+  quits.
+
+## Verification
+
+```text
+python dev/viewer_capture.py check <capture.bmp>
+cargo run --release -p ow-viewer -- --screenshot shot.bmp
+cargo test --release -p ow-viewer --lib
+```
+
+`dev/viewer_capture.py check` rejects blank or tiny frames (fewer than 16
+distinct colours or a side under 64 px) and converts a BMP to a sibling PNG.
+The library tests cover the camera controls.
+
+## Not claimed
+
+`ow-viewer` is not the client's pass catalogue, pipeline or shaders; it does
+not replay the client's command stream and does not prove any client pixel
+stage ([`renderer.md`](renderer.md)). Its camera defaults, lighting model and
+presentation buffers are viewer choices.

@@ -79,11 +79,11 @@ const DIAG_BASE: Quad = [1.0, 1.0, 1.0, 0.0];
 /// The halving constant (`0x1435ecfc0`): `(0.5, 0.5, 0.5, 0.5)`.
 const HALF: Quad = [0.5, 0.5, 0.5, 0.5];
 
-fn f32_at(bytes: &[u8], offset: usize) -> f32 {
+pub(crate) fn f32_at(bytes: &[u8], offset: usize) -> f32 {
     f32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap())
 }
 
-fn quad_at(bytes: &[u8], offset: usize) -> Quad {
+pub(crate) fn quad_at(bytes: &[u8], offset: usize) -> Quad {
     [
         f32_at(bytes, offset),
         f32_at(bytes, offset + 4),
@@ -95,7 +95,7 @@ fn quad_at(bytes: &[u8], offset: usize) -> Quad {
 /// `0x7fffffff` on lanes 0..2 and zero on lane 3 (the constant at
 /// `0x1430a4b40`): the absolute-value mask the diagonal uses.
 #[inline]
-fn abs_lane(value: f32) -> f32 {
+pub(crate) fn abs_lane(value: f32) -> f32 {
     f32::from_bits(value.to_bits() & 0x7fff_ffff)
 }
 
@@ -568,7 +568,7 @@ pub fn triangle_head(triangle: &[u8], out: &mut [u8; 0x20]) {
 
 /// `CVTTSS2SI`: the truncation, with the invalid result - a NaN or a value
 /// out of the range - reading as `0x80000000` the way the hardware does.
-fn client_trunc(value: f32) -> i32 {
+pub(crate) fn client_trunc(value: f32) -> i32 {
     if value.is_nan() || value >= 2147483648.0 || value < -2147483648.0 {
         i32::MIN
     } else {
@@ -581,7 +581,7 @@ fn client_trunc(value: f32) -> i32 {
 ///
 /// The client's own sequence is `CVTTSS2SI`, the `0x80000000` guard, the
 /// round-trip compare and the sign-bit adjustment (`UNPCKLPS`/`MOVMSKPS`).
-fn client_floor(value: f32) -> i32 {
+pub(crate) fn client_floor(value: f32) -> i32 {
     let truncated = client_trunc(value);
     if truncated == i32::MIN {
         return truncated;
@@ -968,7 +968,7 @@ fn max_ps(a: f32, b: f32) -> f32 {
 /// cross-product form: `shuf_c9(v) * q - shuf_c9(q) * v`, the `w * v` term,
 /// then the same cross a second time. The shuffles permute the lanes, so the
 /// port keeps them exactly.
-fn rotate_vector(vector: Quad, quaternion: Quad) -> Quad {
+pub(crate) fn rotate_vector(vector: Quad, quaternion: Quad) -> Quad {
     // `shuf_c9(q)`: `(y, z, x, w)`.
     let spun = shufps(quaternion, quaternion, 0xc9);
     // The first cross product, before the client's `shuf_c9` puts the lanes
@@ -1629,39 +1629,39 @@ pub trait QueryWorld {
 /// The "is this vector non-degenerate" squared-length epsilon
 /// (`0x143110818` and `0x143391030`, the same value splatted).
 #[inline]
-fn eps() -> f32 {
+pub(crate) fn eps() -> f32 {
     f32::from_bits(0x057a_0000)
 }
 
 #[inline]
-fn splat(v: f32) -> Quad {
+pub(crate) fn splat(v: f32) -> Quad {
     [v; 4]
 }
 
 #[inline]
-fn rot3(v: Quad) -> Quad {
+pub(crate) fn rot3(v: Quad) -> Quad {
     // `SHUFPS v, v, 0xc9`: (y, z, x, w).
     [v[1], v[2], v[0], v[3]]
 }
 
 #[inline]
-fn mul_lane(a: Quad, b: Quad) -> Quad {
+pub(crate) fn mul_lane(a: Quad, b: Quad) -> Quad {
     [a[0] * b[0], a[1] * b[1], a[2] * b[2], a[3] * b[3]]
 }
 
 #[inline]
-fn add_lane(a: Quad, b: Quad) -> Quad {
+pub(crate) fn add_lane(a: Quad, b: Quad) -> Quad {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]]
 }
 
 #[inline]
-fn sub_lane(a: Quad, b: Quad) -> Quad {
+pub(crate) fn sub_lane(a: Quad, b: Quad) -> Quad {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]
 }
 
 /// Flip every lane's sign by XOR with the sign mask (`0x142f817a0`).
 #[inline]
-fn negate(v: Quad) -> Quad {
+pub(crate) fn negate(v: Quad) -> Quad {
     [
         f32::from_bits(v[0].to_bits() ^ 0x8000_0000),
         f32::from_bits(v[1].to_bits() ^ 0x8000_0000),
@@ -1677,7 +1677,7 @@ fn negate(v: Quad) -> Quad {
 /// computes the squared length when both arguments are the same quad - the
 /// product is taken before the fold, never the square of the fold.
 #[inline]
-fn dot3(a: Quad, b: Quad) -> Quad {
+pub(crate) fn dot3(a: Quad, b: Quad) -> Quad {
     let products = mul_lane(a, b);
     splat((products[0] + products[1]) + products[2])
 }
@@ -1685,19 +1685,19 @@ fn dot3(a: Quad, b: Quad) -> Quad {
 /// True when the predicate holds on all four lanes (`CMPLTPS` + `MOVMSKPS`
 /// compared with `0xf`): a NaN lane makes the predicate false.
 #[inline]
-fn all_lanes(mut predicate: impl FnMut(usize) -> bool) -> bool {
+pub(crate) fn all_lanes(mut predicate: impl FnMut(usize) -> bool) -> bool {
     (0..4).all(&mut predicate)
 }
 
 /// `SQRTPS`: one square root per lane, so the fourth lane stays independent.
 #[inline]
-fn per_lane_sqrt(v: Quad) -> Quad {
+pub(crate) fn per_lane_sqrt(v: Quad) -> Quad {
     [v[0].sqrt(), v[1].sqrt(), v[2].sqrt(), v[3].sqrt()]
 }
 
 /// `dot3(v, v)`: the squared length, splatted.
 #[inline]
-fn length_sq(v: Quad) -> Quad {
+pub(crate) fn length_sq(v: Quad) -> Quad {
     dot3(v, v)
 }
 
@@ -1707,7 +1707,7 @@ fn length_sq(v: Quad) -> Quad {
 /// `q_rot * v` and folds the quaternion's `w` term in, the second stage runs
 /// the same cross/dot pair again, doubles it and adds `v`.
 #[inline]
-fn rotate_to_local(q: Quad, v: Quad) -> Quad {
+pub(crate) fn rotate_to_local(q: Quad, v: Quad) -> Quad {
     let qr = rot3(q);
     let cross = sub_lane(mul_lane(qr, v), mul_lane(rot3(v), q));
     let spin = mul_lane(splat(q[3]), v);
@@ -1719,7 +1719,7 @@ fn rotate_to_local(q: Quad, v: Quad) -> Quad {
 
 /// Local -> world rotation, contact-point flavour (`0x142cce317..0x142cce35a`).
 #[inline]
-fn rotate_to_world_point(q: Quad, v: Quad) -> Quad {
+pub(crate) fn rotate_to_world_point(q: Quad, v: Quad) -> Quad {
     let qr = rot3(q);
     let cross = sub_lane(mul_lane(rot3(v), q), mul_lane(v, qr));
     let spin = mul_lane(v, splat(q[3]));
@@ -1735,7 +1735,7 @@ fn rotate_to_world_point(q: Quad, v: Quad) -> Quad {
 /// first sum written in the client's other operand order - kept separate so
 /// the NaN payload a signaling value carries survives identically.
 #[inline]
-fn rotate_to_world_normal(q: Quad, v: Quad) -> Quad {
+pub(crate) fn rotate_to_world_normal(q: Quad, v: Quad) -> Quad {
     let qr = rot3(q);
     let cross = sub_lane(mul_lane(rot3(v), q), mul_lane(qr, v));
     let spin = mul_lane(splat(q[3]), v);
@@ -1948,7 +1948,7 @@ pub struct MeshSweep {
 }
 
 #[inline]
-fn quad_min(a: Quad, b: Quad) -> Quad {
+pub(crate) fn quad_min(a: Quad, b: Quad) -> Quad {
     [
         minss(a[0], b[0]),
         minss(a[1], b[1]),
@@ -1958,7 +1958,7 @@ fn quad_min(a: Quad, b: Quad) -> Quad {
 }
 
 #[inline]
-fn quad_max(a: Quad, b: Quad) -> Quad {
+pub(crate) fn quad_max(a: Quad, b: Quad) -> Quad {
     [
         maxss(a[0], b[0]),
         maxss(a[1], b[1]),
@@ -1969,7 +1969,7 @@ fn quad_max(a: Quad, b: Quad) -> Quad {
 
 /// `ANDPS` with the `0x7fffffff` splat.
 #[inline]
-fn quad_abs(v: Quad) -> Quad {
+pub(crate) fn quad_abs(v: Quad) -> Quad {
     [
         f32::from_bits(v[0].to_bits() & 0x7fff_ffff),
         f32::from_bits(v[1].to_bits() & 0x7fff_ffff),
@@ -1980,14 +1980,14 @@ fn quad_abs(v: Quad) -> Quad {
 
 /// One lane's sign bit, as `MOVMSKPS` sees it (`-0.0` counts).
 #[inline]
-fn sign_bit(v: f32) -> bool {
+pub(crate) fn sign_bit(v: f32) -> bool {
     v.to_bits() & 0x8000_0000 != 0
 }
 
 /// `CMPLTPS dst, src` collected by `MOVMSKPS`: one bit per lane, set when the
 /// lane is ordered and less than.
 #[inline]
-fn lt_mask(dst: Quad, src: Quad) -> u32 {
+pub(crate) fn lt_mask(dst: Quad, src: Quad) -> u32 {
     let mut mask = 0u32;
     if dst[0] < src[0] {
         mask |= 1;
@@ -2382,7 +2382,7 @@ mod mesh_gather_test {
 /// above `0.005` - builds the descriptor at `0x142cce6e8` and calls the
 /// closest-point solver `0x142cc9460`, whose output's residual is the hit
 /// fraction and whose point and normal are the contact.
-fn mesh_triangle(
+pub(crate) fn mesh_triangle(
     vertices: [Quad; 3],
     start: Quad,
     end: Quad,
@@ -2477,7 +2477,7 @@ fn mesh_triangle(
 
 /// `cross(a, b)` in the client's operand order.
 #[inline]
-fn cross(a: Quad, b: Quad) -> Quad {
+pub(crate) fn cross(a: Quad, b: Quad) -> Quad {
     let forward = mul_lane(rot3(a), rot3_inverted(b));
     let backward = mul_lane(rot3_inverted(a), rot3(b));
     sub_lane(forward, backward)
@@ -2492,7 +2492,7 @@ fn rot3_inverted(v: Quad) -> Quad {
 /// `SHUFPS dst, src, imm8`: lanes 0 and 1 are picked from `dst`, lanes 2 and 3
 /// from `src`, each by the two-bit field `imm8 >> (2 * lane)`.
 #[inline]
-fn shufps(dst: Quad, src: Quad, imm: u8) -> Quad {
+pub(crate) fn shufps(dst: Quad, src: Quad, imm: u8) -> Quad {
     let pick = |field: u8, from: &Quad| from[(field & 3) as usize];
     [
         pick(imm, &dst),
@@ -2506,7 +2506,7 @@ fn shufps(dst: Quad, src: Quad, imm: u8) -> Quad {
 /// payload through unchanged and swaps `+0.0` with `-0.0`, which arithmetic
 /// negation does not.
 #[inline]
-fn xor_mask(v: Quad, mask: [u32; 4]) -> Quad {
+pub(crate) fn xor_mask(v: Quad, mask: [u32; 4]) -> Quad {
     [
         f32::from_bits(v[0].to_bits() ^ mask[0]),
         f32::from_bits(v[1].to_bits() ^ mask[1]),
@@ -2518,7 +2518,7 @@ fn xor_mask(v: Quad, mask: [u32; 4]) -> Quad {
 /// `ANDPS` against a four-lane bit mask: an identity on the lanes whose mask is
 /// all ones, and a zero on the lanes whose mask is zero.
 #[inline]
-fn and_mask(v: Quad, mask: [u32; 4]) -> Quad {
+pub(crate) fn and_mask(v: Quad, mask: [u32; 4]) -> Quad {
     [
         f32::from_bits(v[0].to_bits() & mask[0]),
         f32::from_bits(v[1].to_bits() & mask[1]),
@@ -2529,7 +2529,7 @@ fn and_mask(v: Quad, mask: [u32; 4]) -> Quad {
 
 /// `(-0, -0, -0, +0)` at `0x143110d50`: the conjugate mask. The conjugation is a
 /// sign flip, not an arithmetic negation.
-const CONJUGATE: [u32; 4] = [0x8000_0000, 0x8000_0000, 0x8000_0000, 0];
+pub(crate) const CONJUGATE: [u32; 4] = [0x8000_0000, 0x8000_0000, 0x8000_0000, 0];
 /// `(0, 0, -0, -0)` at `0x143110d70`, `(-0, 0, 0, -0)` at `0x143110d60` and
 /// `(0, -0, 0, -0)` at `0x142f860e0`: the sign pattern of the composed
 /// quaternion's three shuffle terms.
@@ -2550,7 +2550,7 @@ const KEEP_LOW_THREE: [u32; 4] = [0xffff_ffff, 0xffff_ffff, 0xffff_ffff, 0];
 /// array maps to `((p.x * row0 + t) + p.y * row1) + p.z * row2` - the sums are in
 /// that order in the leaf, which is why a re-associated form would differ in the
 /// last bit.
-fn support_hull_affine(q: Quad, b: Quad, v: Quad) -> ([Quad; 3], Quad) {
+pub(crate) fn support_hull_affine(q: Quad, b: Quad, v: Quad) -> ([Quad; 3], Quad) {
     // `xorps` with the conjugate mask: `c = conj(q)`.
     let c = xor_mask(q, CONJUGATE);
     // The composed quaternion, as four shuffle-and-sign products summed left to
@@ -2626,7 +2626,7 @@ fn support_hull_affine(q: Quad, b: Quad, v: Quad) -> ([Quad; 3], Quad) {
 /// `(max - min) * 0.5 + expansion + 0.02`, which is added to every bounding box
 /// the walk tests. The in-place recentring of the transformed points exists only
 /// for the block copy the triangle test receives and is not needed here.
-fn support_hull(
+pub(crate) fn support_hull(
     points: &[u8],
     count: usize,
     q: Quad,
@@ -2898,15 +2898,15 @@ pub fn mesh_sweep_with_flags(
     sweep
 }
 
-fn read_pointer(record: &[u8], offset: usize) -> u64 {
+pub(crate) fn read_pointer(record: &[u8], offset: usize) -> u64 {
     u64::from_le_bytes(record[offset..offset + 8].try_into().expect("eight bytes"))
 }
 
-fn i32_at(bytes: &[u8], offset: usize) -> i32 {
+pub(crate) fn i32_at(bytes: &[u8], offset: usize) -> i32 {
     i32::from_le_bytes(bytes[offset..offset + 4].try_into().expect("four bytes"))
 }
 
-fn offset(address: u64, delta: i64) -> u64 {
+pub(crate) fn offset(address: u64, delta: i64) -> u64 {
     address.wrapping_add(delta as u64)
 }
 
@@ -2914,11 +2914,11 @@ fn offset(address: u64, delta: i64) -> u64 {
 // The query's layer filter (`0x142cbb350`).
 // ---------------------------------------------------------------------------
 
-fn u16_at(bytes: &[u8], offset: usize) -> u16 {
+pub(crate) fn u16_at(bytes: &[u8], offset: usize) -> u16 {
     u16::from_le_bytes(bytes[offset..offset + 2].try_into().unwrap())
 }
 
-fn i16_at(bytes: &[u8], offset: usize) -> i16 {
+pub(crate) fn i16_at(bytes: &[u8], offset: usize) -> i16 {
     u16_at(bytes, offset) as i16
 }
 

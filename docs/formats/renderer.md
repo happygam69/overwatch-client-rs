@@ -34,18 +34,34 @@ group / code / instance containers ([`shaders.md`](shaders.md)); asset container
   only API calls.
 - **No renderer stage is verified against the client** — no client capture is
   possible, so no pixel stage is provable.
-- **Pass list: open.** There is no named render-graph or pass table; the frame is
-  a byte-stream command list. The replay names the colour clear (`0x07`),
-  depth-stencil clear (`0x08`), render-target bind (`0x0c`), MSAA resolve +
-  unbind (`0x0d`), viewport (`0x29`), scissor (`0x2a`), draw (`0x25`), indexed
-  draw (`0x26`) and compute dispatch (`0x30`). This is the central open item for
-  both backends.
-- **Partly read:** world draw submission (draw arguments exact; draw-list build,
-  visibility, sorting and per-object constants open), pipeline/shader selection
-  (create read; material → shader group → code GUID → tier open), vertex/index
-  layout (the pipeline element and the engine format table are read and the
-  model's element record is written by `0x14210c450`, but the two use
-  **different** format enums and the join is open).
+- **Upper engine layer and pass list: read.** Above `pm_dx11`/`pm_dxgi` sits
+  the engine render layer: `teRenderMgr`, `teCanvas`, `teSceneRenderer`,
+  `teDrawContext_Prism` and `teVidDevice_DX11` (which owns the engine's own
+  swap-chain and present path). The render-pass factory `FUN_141e6ba70`
+  registers the named pass catalogue (`SkyModels`, `Outline`, `Depth Prepass`,
+  `Standard Opaque`, `Transparent Decals`, `Deferred Material Effects`, …
+  through `Toon Outlines`) from XOR-8 name pages `0x143A6C2E8..0x143A6C640`
+  into the `0xf × 0x10` pass-type grid; the render-graph master `FUN_141e5e6e0`
+  orchestrates the frame across phases `1..0x14` (shadow, depth, opaque,
+  translucent, post, text, UI). This supersedes the earlier "no named pass
+  table" negative (flood pass 167,
+  `ranges/0x141e41550-0x141e6ec20.md`).
+- **Draw list, visibility, sorting and constant-buffer banks: read.** The draw
+  list is `0xd0`-byte rows built by `FUN_141e60a00`, sorted by the general
+  introsort `FUN_141e62270` and the dedicated depth sort `FUN_141e63960`;
+  visibility is the material-broadcast pair `FUN_141e6e970`/`FUN_141f6e770`;
+  tiled light culling is `FUN_141e68240`; the instance-cull-data tier
+  (`Building Small/Medium/Large/Backdrop Inst Cull Data`, `FUN_141f44650`) is
+  read. Nine named constant-buffer banks sit on triple-ring allocators (flood
+  pass 164). This supersedes "visibility/sorting open". Still open: per-pass
+  ordering/conditions, material GUID → technique slot mapping, model format
+  byte → engine enum join, per-draw constant-buffer contents and per-pass depth
+  policy.
+- **Still open in detail:** pipeline/shader selection (create read; material →
+  shader group → code GUID → tier open), vertex/index layout (the pipeline
+  element and the engine format table are read and the model's element record
+  is written by `0x14210c450`, but the two use **different** format enums and
+  the join is open), and the per-draw constant-buffer contents.
 
 ## The production path: D3D11
 
@@ -68,7 +84,9 @@ has Init `0x14267b8b0` at 1 and `0x142645380` at 3.
 ### Layer stack
 
 ```text
-engine renderer        0x141d00000 .. 0x141fxxxxx   frame, passes, draw batches
+engine render layer    0x141d00000 .. 0x141fxxxxx   teRenderMgr / teCanvas /
+  teSceneRenderer / teDrawContext_Prism / teVidDevice_DX11
+                                                     frame master, 29-pass catalogue, draw list
   pm_api               0x14263xxxx .. 0x14264xxxx   platform instance, backend choice
   pm_dx11              0x14265xxxx .. 0x14269xxxx   production device, pipeline, replay
   pm_dxgi              0x14262xxxx .. 0x14264xxxx   factory, adapters, swap chain, present
@@ -544,8 +562,8 @@ floats) would resolve to table entry 2, which is `0` (`DXGI_FORMAT_UNKNOWN`). Th
 converter is **open**; no model-format table exists in the image. The pipeline
 also creates `ID3D11BlendState` (`vtable+0xa0`), a rasterizer state (`+0xb0`) and
 a depth-stencil state (`+0xa8`); the fixed 64-entry per-stream cap is read. The
-rasterizer state is where cull mode lives, but no cull/visibility/frustum
-function is identified.
+rasterizer state is where cull mode lives; its field mapping is **open** (the
+light cull `FUN_141e68240` and instance-cull-data tier are read).
 
 **Constant buffers.** `CreateBuffer` aligns a constant buffer's size up to 16
 (`+0xf & ~0xf`) when descriptor `+0x4` bit 2 is set; an aligned size above
@@ -555,11 +573,26 @@ function is identified.
 flag **`0x10000`** (`D3D11_BIND_CONSTANT_BUFFER`). The per-draw contents and the
 update cadence are **open**.
 
-**Draw submission.** `0x25`/`0x26` are the proven D3D11 draw calls; the draw-list
-builder is open. No D3D11 indirect-signature path is named by the read strings
-(the `DrawIndirect`, `DrawIndexedIndirect` and `DispatchIndirect` signatures are
-created by the D3D12 `CreateResources` at `0x142648fb0`); whether D3D11 uses
-indirect draws at all is **open**.
+**Draw submission.** `0x25`/`0x26` are the proven D3D11 draw calls. The draw
+list is a `0xd0`-byte row array: builder `FUN_141e60a00`, general comparator
+introsort `FUN_141e62270`, dedicated depth sort `FUN_141e63960` (float key at
+row `+0x17`), visibility through the material broadcast `FUN_141e6e970` and
+`FUN_141f6e770`, and instance-cull data from `FUN_141f44650` / the BVH packer
+`FUN_141f46020`. Indirect and multi-draw on D3D11 are **vendor extensions**,
+not core D3D11: AMD AGS `agsDriverExtensionsDX11_MultiDraw` (four entries) and
+the Intel INTC `_INTC_D3D11_MultiDrawInstancedIndirect*` family (flood passes
+259–260, `flood/docs/vendor-extension-tier.md`). No core D3D11 indirect
+signature path is named; the `DrawIndirect`/`DispatchIndirect` signatures come
+from the D3D12 `CreateResources` at `0x142648fb0`.
+
+**Constant-buffer banks.** Besides the generic `CreateBuffer`/`UploadConstants`
+path, nine evidence-named banks are created on triple-ring chunk-ring
+allocators at device init (flood pass 164,
+`flood/ranges/0x141de7370-0x141e00e20.md`): Matrix Buffer, DataFlow Buffer,
+World Position Buffer, DDGI Assign Volume Buffer, Irradiance Buffer DDGI,
+Irradiance Buffer, Fake Trans Buffer, Forward Lighting Buffer and Environment
+State Buffer, with a per-bank stride table and `0x11`-element bank rows. The
+per-draw contents and update cadence remain **open**.
 
 ### D3D11 staged plan
 
@@ -574,10 +607,10 @@ capture-compared.
 | **D3** | frame begin/end order | `FUN_141ef0600`, `FUN_141ef9c80`, `FUN_141ef0800`, `FUN_141f0caa0` | unit test pins the order; the runnable logs one line per step | **implemented**; only `Present` has an executed body |
 | D4 | replay dispatch | `FUN_14266c690`, table `0x142671154` | synthetic record streams (recording sink) | **implemented**; 11 opcodes executed, 53 open by opcode |
 | D5 | clears, render-target bind, viewport | opcodes `0x07`, `0x08`, `0x0c`, `0x0d`, `0x29`, `0x2a`, `0x30` | synthetic record streams, argument for argument | **implemented** |
-| D6 | draw submission | opcodes `0x25`, `0x26` and the draw-list writer (**open**) | synthetic draw-argument tests | draw opcodes read and tested; list builder open |
+| D6 | draw submission | opcodes `0x25`, `0x26`, draw-list builder `FUN_141e60a00`, sorts `FUN_141e62270`/`FUN_141e63960` | synthetic draw-argument tests | draw opcodes tested; list/sorts read; per-pass order and per-draw CB contents open |
 | D7 | input layout | `CreateRenderPipeline` `0x142667be0` | install parse + synthetic element test | read; material/model join open |
 | D8 | shader objects and pipeline state | `CreateShader` `0x1426697a0`, `CreateRenderPipeline` | install DXBC + synthetic pipeline test | shader create read; group/tier selection open |
-| D9 | constant buffers | `CreateBuffer` `0x142665750`, `UploadConstants` `0x1426798c0` | synthetic allocation test; contents open | allocation read; contents open |
+| D9 | constant buffers | `CreateBuffer` `0x142665750`, `UploadConstants` `0x1426798c0`, nine named banks (pass 164) | synthetic allocation test; contents open | allocation and banks read; per-draw contents open |
 | D10 | full-frame image | the whole chain | **not provable**: no client capture, no image oracle | blocked; no pixel stage claimed |
 
 Dependency: D1 → D2 → D3 → D4 → D5 → D6/D7/D8/D9 → D10.
@@ -657,16 +690,33 @@ of slots 129–132 is not proven by a read call site.
 
 ### Passes: what exists
 
-**Negative:** no pass-name or render-graph-name string exists — a whole-image
-string scan for 20 pass/graph names (`RenderGraph`, `RenderPass`, `BeginFrame`,
-`EndFrame`, `BeginPass`, `EndPass`, `RenderTarget`, `SceneColor`, `SceneDepth`,
-`ShadowMap`, `PostProcess`, `DepthPrepass`, `BasePass`, `LightingPass`, `TAA`,
-`SSAO`, `Bloom`, `Decal`, `Viewmodel`, `Transparent`, `Composite`) finds none.
-The only
-`GBuffer.*` strings (`0x143356708`..`0x143356860`) are **DLSS parameters** read
-by `FUN_141ee6ea0` (D3D11) and `FUN_141ee73c0` (D3D12), not a pass declaration;
-that path names 16 GBuffer resources, and whether the client's own lighting is
-deferred is not read.
+**The named pass catalogue (supersedes the earlier plaintext negative).** A
+whole-image plaintext scan for 20 pass/graph names found none; the names are
+XOR-8 name pages. The factory `FUN_141e6ba70` (flood pass 167,
+`ranges/0x141e41550-0x141e6ec20.md`) decodes the 29-pass catalogue
+`0x143A6C2E8..0x143A6C640` — `SkyModels`, `Outline`, `OutlineHQ`,
+`Screen Particles`, `WireFrame`, `Opaque Particle`, `Opaque Ribbons`,
+`Fog Density Particles`, `Unsorted Translucency`,
+`After DOF Unsorted Translucency`, `Opaque Hair`, `Opaque Fur`, `Translucency`,
+`Opaque Decals`, `Transparent Decals`, `Depth Prepass`, `Standard Opaque`,
+`Fake Trans Opaque`, `Opaque Forward` (twice), `Water`, `Water Decal`,
+`Background Opaque`, `After DOF Translucency`, `After DOF Transparent Decals`,
+`Deferred Material Effects`, `Lens Flares`, `Toon Outlines` — and
+`FUN_141e6b970` inserts the rows into the `0xf × 0x10` pass-type grid; the two
+`Unknown`-named deferred queues come from `FUN_141e676b0`. The render-graph
+master `FUN_141e5e6e0` (46,791 B) runs the frame chain: item build
+`FUN_141d4f120`, cull/setup, the stereo master `FUN_141d50db0`, then the
+per-pass family dispatches `FUN_141e6b0e0` across phases `1..0x14` (shadow,
+depth, opaque, translucent, …), post, text (`FUN_141e6b200`) and UI
+(`FUN_141e065a0`), with FNV-1a-32 hex-string pass markers. **Open:** which
+passes run when and under what conditions inside those phases.
+
+The only `GBuffer.*` strings (`0x143356708`..`0x143356860`) are **DLSS
+parameters** read by `FUN_141ee6ea0` (D3D11) and `FUN_141ee73c0` (D3D12), not
+a pass declaration; whether the client's own lighting is deferred is not read.
+The per-frame frame master `FUN_141e6ec20` closes with the LOD-distance bucket
+sort `FUN_141f708f0`; the tiled light cull `FUN_141e68240` builds per-tile
+light lists through compute dispatches `FUN_141d90d60`.
 
 | stage | address | what is read |
 |---|---|---|
@@ -677,23 +727,44 @@ deferred is not read.
 | blit to the back buffer | `FUN_141f97240` | chooses a path by target format (`param_2[8] == 0x72` is special), emits `0x141f93180`/`0x141f938a0` or `0x141f93370`/`0x141f93a90`, then `0x141f96a20` |
 | present | `0x142630790` | above |
 
-**Open:** the world/opaque, GBuffer, lighting, shadow, transparent, UI and
-first-person passes are not identified; the final composite's source texture is a
-view resource whose filling pass is not read. `0x141df2280` is the only stage
-whose operation is clear enough to name, and even there the shader is not read.
+**Open:** the per-pass ordering and conditions, each pass's render-target and
+depth policy, and the final composite's source filling pass. `0x141df2280` is
+still the only stage whose operation is clear enough to name without the pass
+catalogue, and its shader is not read.
 
-This blocks `FIT-CAM-03` (`docs/deviations.md`): the client's per-pass depth
-policy is carried by the `0x08` records (flags `+0x20`, depth `+0x24`, stencil
-`+0x28`), readable in principle from a record stream — but a stream comes from a
-live client and no capture is possible. Name the passes first.
+This still blocks `FIT-CAM-03` (`docs/deviations.md`): the client's per-pass
+depth policy is carried by the `0x08` records (flags `+0x20`, depth `+0x24`,
+stencil `+0x28`), readable in principle from a record stream — but a stream
+comes from a live client and no capture is possible. The pass names are known;
+the per-pass depth policy is not.
 
-### World draw submission (shared negatives)
+### World draw submission
 
-- **Visibility/culling: open.** No frustum/cull/visibility/occlusion/draw-list
-  name in the strings. The only `IsProbeCulled` (`?IsProbeCulled`,
-  `0x1435c0208`) is Enlighten's light-probe culling. The D3D11 rasterizer state
-  is created but no cull policy function is named.
-- **Sorting, instancing, per-object constants: open.**
+- **Visibility/culling: read for the main path.** `FUN_141e6e970` broadcasts
+  materials with `FUN_141f6e770` visibility; `FUN_141e68240` (48,179 B) is the
+  tiled/clustered light culler (6-plane AABB masks over the `+0x1a20`
+  `0xc0`-stride light bounds, sphere/box/spot tests, compute dispatches
+  `FUN_141d90d60`); the instance-cull-data tier (`Building Small/Medium/Large/
+  Backdrop Inst Cull Data` `FUN_141f44650`, gather `FUN_141f44980`, BVH/packer
+  `FUN_141f46020`, `0xc0`-stride SoA rows; flood pass 173) supplies per-instance
+  cull data. The D3D11 rasterizer state exists; its cull-mode field mapping and
+  the exact frustum test used per pass remain **open**.
+- **Sorting/instancing: read.** Draw list `0xd0`-byte rows (`FUN_141e60a00`),
+  introsort `FUN_141e62270` (`0xd0`-byte row swaps, explicit stack) and depth
+  sort `FUN_141e63960` (`+0x17` float key). Per-instance cull rows are the
+  `0xc0`-stride SoA records above. **Per-draw constant-buffer contents** and the
+  pass → pass-object mapping remain **open**.
+- **Indirect/multi-draw: vendor extension only.** AMD AGS
+  `agsDriverExtensionsDX11_MultiDraw` and Intel INTC
+  `_INTC_D3D11_MultiDrawInstancedIndirect*`; no core D3D11 indirect path.
+- **Upper engine wrapper.** `teVidDevice_DX11` (0x9920-byte wrapper, flood pass
+  163, `ranges/0x141dbeef0-0x141de50d0.md`) owns engine window/swap-chain
+  lifecycle (`InitializeWindow`, `ResizeWindow`, `DestroyWindow`, present,
+  device-lost) above `pm_dx11`/`pm_dxgi`; `teDrawContext_Prism` is the engine's
+  command-list tier (flood pass 175,
+  `ranges/0x141f97cf0-0x141fc3be0.md`). The engine frame master is
+  `FUN_141e5e6e0` with the render master `FUN_141e6ec20`; `FUN_141e15590` is the
+  render-thread frame master.
 
 ## Proof: what the harness can and cannot do
 
@@ -712,10 +783,22 @@ every pixel stage are **not provable**; no screenshot is a substitute.
 
 ## Open
 
-- The per-frame pass sequence (world/opaque, GBuffer, lighting, shadow,
-  transparent, UI, first-person). Next anchors: the engine-ring consumer and the
-  pass writer that emits `0x0c`/`0x0d`; there is **no** record-id →
-  replay-opcode translation to find.
+- **Per-pass ordering and conditions** inside the `FUN_141e5e6e0` phases
+  `1..0x14`: the 29-pass catalogue is named (`FUN_141e6ba70`), but which pass
+  runs when, which render target/depth policy each pass uses, and how the pass
+  objects map to the `FUN_141e6b0e0` family dispatches are open. The engine-ring
+  consumer and the pass writer that emits `0x0c`/`0x0d` are still the next
+  anchors; there is **no** record-id → replay-opcode translation to find.
+- **Material GUID → technique slot mapping** (the 29 passes, the twelve
+  `0xe10000000000001..0x0d` default techniques and the per-pass material
+  broadcast `FUN_141e6e970` are read; the join to material assets is open).
+- **Model format byte → engine enum join** (`0x1434965d0` engine table vs the
+  model's format byte; the converter is not in the image).
+- **Per-draw constant-buffer contents** and update cadence across the nine
+  named banks (Matrix, DataFlow, World Position, DDGI Assign Volume, Irradiance
+  DDGI, Irradiance, Fake Trans, Forward Lighting, Environment State; built on
+  triple-ring allocators, flood pass 164).
+- **Per-pass depth policy** (gates `FIT-CAM-03`).
 - The **outer caller of the frame slots** (who invokes 129, 130, 131 and 132, and
   in what order). `Step::ORDER` uses the vtable order and the read chains inside
   each function; the begin/wait adjacency is not proven by a call site.
@@ -744,8 +827,11 @@ every pixel stage are **not provable**; no screenshot is a substitute.
   remains open.
 - The `0x387` record is read as a batch submission (`base`, frame slot, count),
   not a draw, descriptor update or constant upload; the item meanings are open.
-- Visibility, sorting, instancing, per-object constants; the rasterizer cull-mode
-  field mapping.
+- The D3D11 rasterizer cull-mode field mapping and the exact per-pass
+  frustum/occlusion test (visibility, sorting and instancing are read: draw
+  list `0xd0` rows, sorts `FUN_141e62270`/`FUN_141e63960`, visibility
+  `FUN_141e6e970`/`FUN_141f6e770`, light cull `FUN_141e68240`, instance-cull
+  data `FUN_141f44650`).
 - The material → shader-group → code GUID/tier selection and the root
   signature/PSO key (both backends).
 - The D3D11 input-layout element producer (the model/material join).

@@ -1,0 +1,84 @@
+{
+  "id": "fn/ShapeHullSweep",
+  "title": "tier-2 shipped code: the type-2 convex-hull narrowphase against 0x142cd3c80",
+  "address": {
+    "v2b": "0x7ff7c79f3c80"
+  },
+  "image": "dev/data/offline_recover/module_offline.bin",
+  "entry": "collision_hull",
+  "candidateLoader": "cargo",
+  "candidateCrate": "ow-sim",
+  "candidateProbe": "crates/ow-sim/src/bin/verify_probe.rs",
+  "args": [
+    {
+      "name": "element",
+      "kind": "ptr",
+      "ptr_len": 1536
+    },
+    {
+      "name": "out",
+      "kind": "ptr",
+      "ptr_len": 72
+    },
+    {
+      "name": "block",
+      "kind": "ptr",
+      "ptr_len": 120
+    },
+    {
+      "name": "xform",
+      "kind": "ptr",
+      "ptr_len": 32
+    }
+  ],
+  "returns": "u8",
+  "argFactory": "collision_hull_fixture",
+  "options": {
+    "iterations": 264,
+    "coverageThreshold": 85,
+    "mutationCount": 12,
+    "mutationKillRate": 0.8,
+    "seed": 331975,
+    "coverageWindow": 1233,
+    "allowedImageReads": [
+      "0x7ff7c7c9aae4-0x7ff7c7c9aaf3",
+      "0x7ff7c7c9aaf0-0x7ff7c7c9aaff",
+      "0x7ff7c7ca17a0-0x7ff7c7ca17af",
+      "0x7ff7c7ca4a00-0x7ff7c7ca4a0f",
+      "0x7ff7c7cc62f0-0x7ff7c7cc62ff",
+      "0x7ff7c7d8ad20-0x7ff7c7d8ad2f",
+      "0x7ff7c7dc4b40-0x7ff7c7dc4b4f",
+      "0x7ff7c7dc4bf0-0x7ff7c7dc4bff",
+      "0x7ff7c7e30818-0x7ff7c7e30827",
+      "0x7ff7c7e3e0c0-0x7ff7c7e3e0cf",
+      "0x7ff7c80b1030-0x7ff7c80b103f",
+      "0x7ff7c80b2af0-0x7ff7c80b2aff",
+      "0x7ff7c81baba0-0x7ff7c81babcf",
+      "0x7ff7c830ccb0-0x7ff7c830ccdf",
+      "0x7ff7c830ccf0-0x7ff7c830ccff",
+      "0x7ff7c830cf20-0x7ff7c830cf2f",
+      "0x7ff7c87e5f40-0x7ff7c87e5f4f"
+    ],
+    "unreachableBranches": [
+      {
+        "site": "0x7ff7c79f3f1d",
+        "edge": "0x7ff7c79f3f3a",
+        "why": "The exiting arm's `0 < B` test. B is splatted by `shufps xmm3, xmm3, 0` at 0x142cd3e49, and the `3*B*B > eps` gate at 0x142cd3e6d has already excluded zero and NaN on the only path that reaches this test, so a plane here is negative in every lane (the entering arm, taken at 0x142cd3eee) or positive in every lane. The not-taken edge cannot execute for any input."
+      }
+    ]
+  },
+  "notes": [
+    "SHIPPED-CODE tier-2 unit. The candidate is crates/ow-sim/src/hull.rs (hull_sweep), called by crates/ow-sim/src/bin/verify_probe.rs through the collision_hull entry.",
+    "The oracle runs the real 0x142cd3c80 and the harness compares the AL return (the leaf answers a single hit bit) and the whole 0x48-byte output pointee byte for byte: the point, normal and fraction quads plus the wrapper tail (+0x30 = -1, +0x34 = 0, +0x38 = 0xffff, +0x3c/+0x40 zeroed). A miss leaves the output untouched on both sides.",
+    "The unit declares the leaf's exact extent (0x4d1 = 1233 bytes, the five chained .pdata entries ending at 0x142cd4151) because the image's root .pdata entry describes only the first 0x64 bytes.",
+    "The element arrives as the front of one arena blob pinned at arena offset 0 holding the point cloud, the plane array and the query's support points; the element's two pointers and the block's +0x30 support pointer are absolute ARENA_BASE addresses, so the probe resolves them the way MeshWorld does.",
+    "The analytic specials pin: the entering/exiting guard equalities (dist == B*t on both arms), the tmin == tmax corner graze (the after-every-plane reject is a strict all-lane `<`), the one-live-lane hit (a motion quad whose lane-0 budget is spent does not veto the hit), the B == 0 with dist < 0 immediate reject, the inclusive 0.005 gate boundary (splat and per-lane), and count1 of 0, -1, 1, 2 and 7.",
+    "The GJK cases enter through a big expansion, through a support count with a rotated support array, through a zero-distance overlap with the flag set, and through count0 = 0 (the solver still reads the first point through the element's pointer). The solver itself is verified separately as fn/ClosestPointGjk; this unit owns the descriptor the hull builds for it (0x142cd404b..0x142cd4114).",
+    "The 0x7ff7c87e5f40 read is the stack cookie (0x143ac5f40): the leaf has a frame cookie and ends with __security_check_cookie. The 0x7ff7c7d8ad20 read is the (1,1,1,1) quad the leaf pre-initialises the solver's residual slot with. The 0x7ff7c81baba0 range holds the zero and identity quads the count == 0 descriptor arm copies."
+  ],
+  "acknowledgedGaps": [
+    "The GJK body 0x142cc9460 and its sub-simplex reductions are outside this unit's coverage window and mutation source; they are proven by fn/ClosestPointGjk. This unit proves the hull's handoff: the descriptor's fields, the record it writes on acceptance, and the al it passes through.",
+    "The corpus keeps every plane finite, so the B == 0 arm's dist == NaN corner (a plane whose normal or the sweep direction overflows the dot into an invalid value) is not compared; the emulator's softfloat is not faithful to x86 for NaN payloads (the same limitation fn/ClosestPointGjk declares). The only control-flow that NaN B could additionally reach - the mixed-lane arm at 0x142cd3f1d - is proven unreachable for any input instead.",
+    "A negative support count with a non-zero count slot is not constructed: the fixture writes counts of 0, 1 and 2 only, and the client's GJK support loop `1..count` cannot distinguish negative counts from zero beyond the first point it reads unconditionally."
+  ]
+}

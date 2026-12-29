@@ -336,6 +336,16 @@ impl WindowSurface {
         &self.device
     }
 
+    /// The current back-buffer texture, when swap-chain resources exist.
+    pub fn back_buffer(&self) -> Option<&ID3D11Texture2D> {
+        self.resources.as_ref().map(|resources| &resources._buffer)
+    }
+
+    /// The current back-buffer render-target view, when swap-chain resources exist.
+    pub fn render_target_view(&self) -> Option<&ID3D11RenderTargetView> {
+        self.resources.as_ref().map(|resources| &resources.rtv)
+    }
+
     pub fn request(&self) -> &SwapChainRequest {
         &self.request
     }

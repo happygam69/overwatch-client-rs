@@ -8,6 +8,7 @@ members = [
     "crates/ow-sim",
     "crates/ow-stu",
     "crates/ow-tank",
+    "crates/ow-viewer",
     "crates/xtask",
 ]
 

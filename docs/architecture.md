@@ -31,13 +31,16 @@ install files (CASC)                     Overwatch.exe (Ghidra)
 | `ow-tank` | asset semantics: GUIDs, STU classes, models, skeletons, clips, blend trees, entities, weapons, settings, maps | asset bytes | `guid`, `classreg`, `classes`, `entity`, `blendtree`, `clip`, `skin`, `skeleton`, `model`, `hardpoint`, `fieldnames`, `keytable`, `mapresolve`, `mapchunk` |
 | `ow-scene` | map geometry: the resolver's chunk set, model placeables, materials/textures, renderer-neutral vertex/index/instance buffers | `ow-tank` | `lib` |
 | `ow-render` | native D3D11 backend: device/swap chain, replay dispatch, state caches, engine batch records | `windows` | `device`, `frame`, `replay`, `state`, `batch` |
+| `ow-viewer` | parallel-built presentation viewer: D3D11 WindowSurface, runtime HLSL via `d3dcompiler_47`, skinning palette and per-instance buffers; not the client renderer and no pixel-identity claim | `ow-render`, `ow-scene` | `—` |
 | `ow-sim` | differential-verified client arithmetic: mover ramp/command, the per-frame velocity law, jump and air, the swept collision query, the wish fan solver, Domino body, camera basis | none | `movement`, `frame`, `walk`, `collide`, `jump`, `air`, `fan`, `policy`, `body`, `camera` |
 
 `ow-sim` holds only differential-verified arithmetic
-([`systems-coverage.md`](systems-coverage.md) row 27). There is no launchable
-viewer in this tree: the `ow-client` crate was removed. The former viewer's map
-selection was a viewer default and its renderer was presentation, not client
-behaviour ([`roadmap.md`](roadmap.md)).
+([`systems-coverage.md`](systems-coverage.md) row 27). The current presentation
+viewer is `ow-viewer`: a parallel-built D3D11 viewer that reuses `ow-render`'s
+device/swap-chain and `ow-scene` geometry. Its shading is viewer-only and makes
+no client-behaviour or pixel-identity claim
+([`formats/viewer.md`](formats/viewer.md)); its map selection is a viewer
+default, as the removed `ow-client`'s was ([`roadmap.md`](roadmap.md)).
 
 Binary/example entry points live in `crates/ow-tank/src/bin` (`hero`,
 `model`, `anim`, `stu`, `look`, `weapon` helpers) and
@@ -51,7 +54,8 @@ first variation whose paired `STUGameMode.displayName` is exactly `Practice
 Range`, then resolves that variation's type-`0x002` scene map. It yields only
 the requested chunk set and the model placeables inside it; there is no
 proximity clustering or guessed chunk kind. Picking that header and variation
-was a **viewer default** in the removed `ow-client`: the current image has no
+is a **viewer default** of `ow-viewer` (as in the removed `ow-client`): the
+current image has no
 client-side mode→variation selector (its mode/variation field hashes occur only
 in the registration functions), and the game's map arrives as type-`0x002`
 GUIDs in the level-load message. The producer of those GUIDs is open.
