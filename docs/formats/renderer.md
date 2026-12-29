@@ -13,8 +13,9 @@ This is the map of the client's own renderer, read from the complete
 `Overwatch.exe` image (base `0x140000000`). It is **not** an implementation and
 makes no gameplay claim. The retired `ow-client` viewer used our own `wgpu`
 renderer; its shading was viewer-only, never client behaviour. The native
-`ow-render` crate implements **D1-D4 and the D5 clear / draw / viewport /
-render-target handlers**.
+`ow-render` crate implements **D1-D4, the pm creators, the record writers and
+the D3D11 sink for 57 of the 64 replay opcodes** (the other 7 are logged as open,
+never faked), the pass catalogue and the draw-list sorts.
 
 Not repeated here: texture format, descriptor and upload order
 ([`materials.md`](materials.md), [`not-1-to-1.md`](../not-1-to-1.md)); shader
@@ -26,12 +27,21 @@ group / code / instance containers ([`shaders.md`](shaders.md)); asset container
 
 ## Current state
 
-- **D3D11 device, swap chain, D2 resources, D3 frame order, D4 replay and the
-  D5 clear/bind/viewport handlers: read, implemented and synthetically tested.**
-  A device was created on this machine's RTX 4060 at
+- **D3D11 device, swap chain, D2 resources, D3 frame order and the D4 replay:
+  read, implemented and tested.** A device was created on an RTX 4060 at
   `D3D_FEATURE_LEVEL_11_1`; a RenderDoc self-capture shows the 1280x720
   `R8G8B8A8_UNORM` back buffer and `ClearRenderTargetView` + `Present` as the
   only API calls.
+- **The replay executes on a real D3D11 context.** `crates/ow-render::replay`
+  walks a record stream and drives `D3d11Sink` (`crates/ow-render::d3d11_sink`),
+  which resolves every handle through the pm tables and issues the context
+  calls in the client's order; `crates/ow-render::record` writes every record
+  the client's writers emit (61 of 64 opcodes have a writer; `0x1d` has none
+  and `0x20`/`0x21` have no producer in the image). The runnable
+  `d3d11_frame` example builds a **synthetic** frame through the pm creators
+  and the writers, replays it, reads the render target back and asserts seven
+  pixels (clear, draw, constant buffer, scissor, depth); see
+  [Verification](#verification). It is not a client image.
 - **No renderer stage is verified against the client** — no client capture is
   possible, so no pixel stage is provable.
 - **Upper engine layer and pass list: read.** Above `pm_dx11`/`pm_dxgi` sits
@@ -369,16 +379,27 @@ the waitable-object path, so the flag word is `0`.
 **What D3 does not read.** The **outer caller** ordering slots 129/130. The pm
 fence's D3D11 wait/`GetData` body (`CmdQueueImpl::Init` only creates an
 `ID3D11Query` of type dword `0` and calls `Begin`). And there is **no read
-command stream** in the crate: the D4 executor is tested with synthetic streams,
-so the runnable path executes only `Present` and logs every other step as open
-(the D1 placeholder clear is a separate, labelled line).
+command stream**: the engine-ring to pm-record translation is open, so the
+`CommandReplay` step replays whatever stream the caller hands it. The
+`d3d11_frame` example hands it a stream the recorder built from a synthetic
+scene; every other step of `Step::ORDER` is logged as open and only `Present` has
+an executed body of its own.
 
 ### D3D11 command replay: dispatch and handlers (D4/D5)
 
-**Record layout.** A 0x18-byte header then the payload, little-endian:
-`+0x00` 8-byte segment link (read only when the offset crosses the segment
-capacity), `+0x08` u32 segment capacity, `+0x10` u32 opcode, `+0x14` u32 record
-byte size **including the header**, `+0x18` payload.
+**Record layout (corrected).** The stream is a chain of 0x2000-byte segments,
+each with a **0x10-byte header**: `+0x00` u64 next-segment pointer (followed
+when `cursor + size >= used`), `+0x08` u32 `used`, `+0x0c` u32 padding. A
+record is an **8-byte prefix** then the payload, little-endian: `+0x00` u32
+opcode, `+0x04` u32 record byte size **including the prefix**, `+0x08` payload.
+The dispatcher reads the opcode at `cursor + 0x10` (`0x14266c7b7`), the size at
+`cursor + 0x14` (`0x14266c748`) and advances the cursor by the size before the
+dispatch. The earlier "0x18-byte header" reading folded the segment header and
+the record prefix together. Variable-length payloads (bind arrays, render-target
+rows, names) are not inline: the writer copies them into the side allocator
+(`FUN_142675e70`) and the record carries the allocation's handle; the sink reads
+them back from `pm::SideArrays`. `crates/ow-render::stream` is the segment chain
+and `::record` the writers.
 
 **Dispatch.** The replay entry is `FUN_14266c690`, reached from
 `CmdQueueImpl::Submit` on the immediate path. The offset is the command-list
@@ -386,8 +407,8 @@ object's `+0x20`, the data pointer `+0x18`, the segment capacity `+0x8`. The
 offset advances by the record size **before** dispatch. An opcode above `0x3f`
 calls `0x142670fe2` and logs `D3D11: missing op code: %u` (`0x1434983d0`)
 without aborting. `0..0x3f` jump through the 64-entry table at **`0x142671154`**.
-`0x00` is the end/flush record (nine stage-cache flush helpers, then return);
-`0x1d` points at the loop head `0x14266c736` and is a no-op.
+`0x00` is the end/flush record (fourteen stage-cache unbind helpers, then
+return); `0x1d` points at the loop head `0x14266c736` and is a no-op.
 
 **Two corrected readings (superseded).** `0x04` is **not**
 `ClearDepthStencilView` — it calls `context+0x70` (`Map`) and `+0x78` (`Unmap`)
@@ -406,56 +427,56 @@ executor and resolved by the D3D11 sink through `ResourceTable`.
 
 | op | target | read handler / payload | state |
 |---|---|---|---|
-| `0x00` | `0x14267102d` | end/flush: nine stage-cache flush helpers, return | impl |
-| `0x01` | `0x14266c805` | resource `+0x18`, qword `+0x20`; `SyncBufferForUsage`; context `+0x18`/`+0x170`/`+0x70`/`+0x78`/`+0x10` | open: resource table, map/copy |
-| `0x02` | `0x14266ca72` | descriptor `+0x18..+0x50`; format-size helpers `0x14265b2c0`/`0x141f122f0` | open: texture update |
-| `0x03` | `0x14266cc1a` | `UpdateSubresource` (`+0x180`); source data and box out-of-band | open |
-| `0x04` | `0x14266ce03` | `Map` (`+0x70`) / `Unmap` (`+0x78`): resource `+0x18`, fields `+0x20/+0x30/+0x40`, helpers `0x14265b2c0`/`0x141f122f0`/`0x142669b10` | open |
-| `0x05`, `0x06` | `0x14266d0f4`, `0x14266d16b` | copy resource: `0x05` `CopyResource` (`+0x178`) after two syncs (`+0x18`/`+0x20`); `0x06` the same on pm pointers `+0x18`/`+0x20` (deref `+0x8`) | open: resource table |
-| `0x07` | `0x14266d1ab` | `ClearRenderTargetView` (`+0x190`): view `+0x18`, colour `+0x20..+0x2f` | **impl** |
-| `0x08` | `0x14266d1ed` | `ClearDepthStencilView` (`+0x1a8`): view `+0x18`, flags `+0x20`, depth `+0x24`, stencil `+0x28` | **impl** |
-| `0x09`, `0x0a` | `0x14266d22d`, `0x14266d298` | `ClearUnorderedAccessViewFloat` (`+0x1a0`) / `ClearUnorderedAccessViewUint` (`+0x198`): view `+0x18`, values `+0x20`, sync `+0x30` | open: sync path |
-| `0x0b` | `0x14266d303` | `ResolveSubresource` (`+0x1c8`): dst `+0x18`, src `+0x20`, format table `0x1434965d0` | open: resource handles |
-| `0x0c` | `0x14266d36b` | render-target set: count `+0x18`, RTV array `+0x20` (0x30-byte entries: pm view `+0x00`, native RTV `[view+0x10]`, action `+0x10`, colour `+0x20`), DSV block `+0x28` (native `[view+0x20]`, depth action `+0x10`, depth `+0x20`, stencil action `+0x28`, stencil `+0x38`), state id `+0x30`; per-entry clear/release, then `OMSetRenderTargets(count, array, dsv)` at `0x14266e54d` | **impl** (arrays out-of-band; alias-unbind, cache model and `apply_render_targets` in `ow-render::state`) |
-| `0x0d` | `0x14266e55c` | pending-target apply: `ResolveSubresource` per MSAA entry, pm release `+0x3b0`, `OMSetRenderTargets(0,NULL,NULL)` at `0x14266e6ba` | **impl** |
-| `0x0e` | `0x14266e6d3` | graphics reset: zero five CB and six resource counters, UAV flush `0x1426790e0` (`+0x110`), copy 0x58-byte state block from `[+0x18]+0x28` | open: state block |
-| `0x0f` | `0x14266e7a7` | state block `[+0x18]`: `IASetInputLayout` `+0x88`, `IASetPrimitiveTopology` `+0xc0`, `VSSetShader` `+0x58`, `PSSetShader` `+0x48`, `DSSetShader` `+0x200`, `HSSetShader` `+0x1e0`, `GSSetShader` `+0xb8`, `OMSetDepthStencilState` `+0x120`, `OMSetBlendState` `+0x118`, `RSSetState` `+0x158`, pm blend `+0x48` | open: state block |
-| `0x10`–`0x15` | `0x14266e9da`, `0x14266ea13`, `0x14266ea4c`, `0x14266ea85`, `0x14266eabe`, `0x14266eaf7` | constant buffers VS/HS/DS/GS/PS/CS: start `+0x1c`, count `+0x20`, 0x20-byte array `+0x28`; `0x142676130` + sync; end flush `0x142660620` per stage (context/ext: `+0x38`/`+0x3b8` VS, `+0x1f0`/`+0x3c0` HS, `+0x210`/`+0x3c8` DS, `+0xb0`/`+0x3d0` GS, `+0x80`/`+0x3d8` PS, `+0x238`/`+0x3e0` CS) | open |
-| `0x16`–`0x1b` | `0x14266eb30`, `0x14266ec66`, `0x14266eda6`, `0x14266eee6`, `0x14266f026`, `0x14266f166` | shader resources VS/HS/DS/GS/PS/CS: same layout, sync per element; per-stage flush `0x142678bf0`→`+0xc8` VS, `0x142678570`→`+0x1d8` HS, `0x142678710`→`+0x1f8` DS, `0x142678d90`→`+0xf8` GS, `0x142678a50`→`+0x40` PS, `0x1426788b0`→`+0x218` CS | open |
-| `0x1c` | `0x14266f2a6` | table-dispatched function selected by a payload byte | open: table target |
+| `0x00` | `0x14267102d` | end/flush: fourteen stage-cache unbind helpers, return | **impl** |
+| `0x01` | `0x14266c805` | buffer copy: source `+0x08` (synced with `Sync(S, 0x3fff, 0)`), destination `+0x10`; a CPU destination takes the readback path, a GPU one `CopyResource` | **impl** |
+| `0x02` | `0x14266ca72` | texture region copy from the descriptor block; a block-compressed source needs the staging texture create | **impl**; block formats log `StagingTextureCreate` (open) |
+| `0x03` | `0x14266cc1a` | `UpdateSubresource` from the CPU buffer descriptor | **impl** |
+| `0x04` | `0x14266ce03` | texture readback through `Map`/`Unmap` after `FUN_142669b10` (the staging texture create, not in the image) | open |
+| `0x05`, `0x06` | `0x14266d0f4`, `0x14266d16b` | `CopyResource` on two pm records (`+0x08`/`+0x10`) | **impl** |
+| `0x07` | `0x14266d1ab` | `ClearRenderTargetView`: view `+0x08`, colour `+0x10..+0x1f` | **impl** |
+| `0x08` | `0x14266d1ed` | `ClearDepthStencilView`: view `+0x08`, flags `+0x10`, depth `+0x14`, stencil `+0x18` | **impl** |
+| `0x09`, `0x0a` | `0x14266d22d`, `0x14266d298` | `ClearUnorderedAccessViewFloat` / `Uint` after the buffer sync | **impl** |
+| `0x0b` | `0x14266d303` | `ResolveSubresource`: source `+0x08`, destination `+0x10`, both pm records (`+0x08` native, `+0x30` format byte through table `0x1434965d0`, `+0x34` subresource) | **impl** |
+| `0x0c` | `0x14266d36b` | render-target set: count `+0x08`, 0x30-byte rows `+0x10`, 0x40-byte depth block `+0x18` (both side arrays, decoded by the sink: view `+0x00`, key `+0x08`, range `+0x0c`, action `+0x10`, resolve action `+0x11`, resolve destination `+0x18`, colour or depth `+0x20`, stencil action `+0x28`, release action `+0x29` and stencil `+0x38` on the block); per-entry clear/release, alias unbind, then `OMSetRenderTargets(count, array, dsv)` at `0x14266e54d` | **impl** |
+| `0x0d` | `0x14266e55c` | pending-target resolve/release, then `OMSetRenderTargets(0, NULL, NULL)` at `0x14266e6ba` | **impl** |
+| `0x0e` | `0x14266e6d3` | graphics reset: queue clears, UAV flush, the five SRV re-queue masks from `[+0x08]+0x28`; the writer follows it with one `0x1c` record per sampler entry | **impl**; the pipeline-state object's creator is open |
+| `0x0f` | `0x14266e7a7` | state apply `[+0x08]`: `IASetInputLayout` `+0x88`, `IASetPrimitiveTopology` `+0xc0`, `VSSetShader` `+0x58`, `PSSetShader` `+0x48`, `DSSetShader` `+0x200`, `HSSetShader` `+0x1e0`, `GSSetShader` `+0xb8`, `OMSetDepthStencilState` `+0x120`, the pm blend call, `OMSetBlendState` `+0x118`, `RSSetState` `+0x158`, the apply-mask block | **impl**; step 9's pm blend call (`[device+0xa0]` vtable `+0x48`) is open and logged |
+| `0x10`–`0x15` | `0x14266e9da`, `0x14266ea13`, `0x14266ea4c`, `0x14266ea85`, `0x14266eabe`, `0x14266eaf7` | constant buffers VS/HS/DS/GS/PS/CS: stage `+0x0c`, start `+0x10`, count `+0x14`, 0x20-byte descriptors `+0x18` (`view`, `first`, `num`, resource, usage); enqueued and flushed per draw (`SetConstantBuffers1` with the ranges when the device capability bit is set) | **impl** |
+| `0x16`–`0x1b` | `0x14266eb30`, `0x14266ec66`, `0x14266eda6`, `0x14266eee6`, `0x14266f026`, `0x14266f166` | shader resources VS/HS/DS/GS/PS/CS: same shape, enqueued and flushed per draw | **impl** |
+| `0x1c` | `0x14266f2a6` | samplers: stage `+0x08`, start `+0x0c`, count `+0x10`, 0x20-byte elements `+0x18` | **impl** |
 | `0x1d` | `0x14266c736` | loop head | **impl**: no-op |
-| `0x1e`, `0x1f` | `0x14266f323`, `0x14266f466` | same shader-resource layout | open |
-| `0x20` | `0x14266f5a6` | constant upload `0x1426798c0` + function pointer; payload `+0x10/+0x20` | open: cadence/target |
+| `0x1e`, `0x1f` | `0x14266f323`, `0x14266f466` | unordered access views OM/CS: same shape, enqueued and flushed per draw | **impl** |
+| `0x20` | `0x14266f5a6` | constant upload: stage `+0x08`, start `+0x0c`, key `+0x10`, size `+0x18` through `UploadConstants` | **impl** |
 | `0x21` | `0x14266f659` | resource lookup + object vtable slot 0 | open: object type |
-| `0x22`, `0x23` | `0x14266f71a`, `0x14266f7dd` | resource lookup + `0x1426608a0` + function pointer | open: cache update |
-| `0x24` | `0x14266f919` | stage-cache apply: sync + stage setters | open: deferred cache |
-| `0x25` | `0x1426701c9` | `Draw` (`+0x68`) when instance `1`/start `0`, else `DrawInstanced` (`+0xa8`): vertex `+0x18`, instance `+0x1c`, start vertex `+0x20`, start instance `+0x24` | **impl** |
-| `0x26` | `0x142670267` | `DrawIndexed` (`+0x60`) when instance `1`/start `0`, else `DrawIndexedInstanced` (`+0xa0`): index `+0x18`, instance `+0x1c`, start index `+0x20`, base vertex `+0x24`, start instance `+0x28` | **impl** |
-| `0x27`, `0x28` | `0x142670320`, `0x142670409` | two syncs + pm cache `+0x50` / `+0x58`; descriptor `+0x20` | open: cache method |
-| `0x29` | `0x1426704b7` | `RSSetViewports` (`+0x160`), one viewport: x `+0x18`, y `+0x1c`, width `+0x20`, height `+0x24`, min `+0x28`, max `+0x2c` | **impl** |
-| `0x2a` | `0x142670538` | `RSSetScissorRects` (`+0x168`), one rect: left `+0x18`, top `+0x1c`, width `+0x20`, height `+0x24` | **impl** |
-| `0x2b`, `0x2c` | `0x1426705a8`, `0x1426705dc` | cached state bind: `OMSetDepthStencilState` (`+0x120`, stencil ref `+0x18`) / `OMSetBlendState` (`+0x118`, blend factor `+0x10`, sample mask `+0x20`) | open: state cache |
-| `0x2d` | `0x142670639` | pm object at queue `+0x38`, `+0x48` call (`0x142670667`); 16-byte payload `+0x10` shuffled to float args plus a byte; same shape as `0x0f`'s blend call (`0x14266e91f`); ruled out as the RT-bind trigger | open: cache method |
-| `0x2e` | `0x14267067b` | flush PS SRV cache (`0x142678f30`) | open: deferred cache |
-| `0x2f` | `0x1426706e5` | `CSSetShader` (`+0x228` at `0x1426706fb`): state-object `+0x18`; shader at state `+0x8`, instances NULL, count 0 | open |
-| `0x30` | `0x14267072a` | `Dispatch` (`+0x148`): x `+0x18`, y `+0x1c`, z `+0x20` | **impl** |
-| `0x31` | `0x142670789` | `DispatchIndirect` (`+0x150`): buffer `+0x18` (sync), offset `+0x20` | open: resource table |
-| `0x32` | `0x142670803` | create SRV + `GenerateMips` (`+0x1b0`) | open: SRV creation |
-| `0x33`–`0x35` | `0x1426709ae`, `0x142670a25`, `0x142670a53` | `BeginEvent` / `EndEvent` / `SetMarker`, string `+0x10` | open: annotation |
-| `0x36`–`0x3b` | `0x142670a9d`, `0x142670af9`, `0x142670b49`, `0x142670c3a`, `0x142670c9c`, `0x142670d02` | query list: `Begin` (`+0xd8`) / `End` (`+0xe0`) from array `+0x18`; result append (`0x142679ff0`/`0x142388210`/memcpy); `Begin`+`End` and `End` on two queries from `+0x10`; grow list (`0x1424c45a0`) | open: query list |
-| `0x3c`–`0x3f` | `0x142670da3`, `0x142670e14`, `0x142670ed8`, `0x142670f3b` | pm method `+0x30` (payload `+0x18/+0x20`, `+0x10/+0x20`), pm method `+0x38` (`+0x18`), pm method `+0x38` in a loop | open: pm object |
+| `0x22`, `0x23` | `0x14266f71a`, `0x14266f7dd` | index buffer (buffer `+0x08`, offset `+0x10`, format `+0x14`, tag `+0x18`) and vertex buffers (slot `+0x08`, count `+0x0c`, buffers `+0x10`, offsets `+0x18`, strides `+0x20`, words `+0x28`), each after `Sync` | **impl**; the dirty-cache note each one leaves is logged open |
+| `0x24` | `0x14266f919` | stage-cache apply | open: deferred cache |
+| `0x25` | `0x1426701c9` | `Draw` (`+0x68`) when instance `1`/start `0`, else `DrawInstanced` (`+0xa8`): vertex `+0x08`, instance `+0x0c`, start vertex `+0x10`, start instance `+0x14` | **impl** |
+| `0x26` | `0x142670267` | `DrawIndexed` (`+0x60`) when instance `1`/start `0`, else `DrawIndexedInstanced` (`+0xa0`): index `+0x08`, instance `+0x0c`, start index `+0x10`, base vertex `+0x14`, start instance `+0x18` | **impl** |
+| `0x27`, `0x28` | `0x142670320`, `0x142670409` | two syncs + pm cache `+0x50` / `+0x58`; descriptor `+0x10` | open: cache method |
+| `0x29` | `0x1426704b7` | `RSSetViewports`: x `+0x08`, y `+0x0c`, width `+0x10`, height `+0x14`, min `+0x18`, max `+0x1c` | **impl** |
+| `0x2a` | `0x142670538` | `RSSetScissorRects`: left `+0x08`, top `+0x0c`, right `+0x10`, bottom `+0x14` | **impl** |
+| `0x2b`, `0x2c` | `0x1426705a8`, `0x1426705dc` | stencil reference `+0x08` / blend factor `+0x08..+0x17` into the shadow state | **impl** |
+| `0x2d` | `0x142670639` | pm object at queue `+0x38`, `+0x48` call (`0x142670667`); same shape as `0x0f`'s blend call | open: cache method |
+| `0x2e` | `0x14267067b` | compute reset: CS UAV flush, CB/SRV queue clears, the three compute masks | **impl** |
+| `0x2f` | `0x1426706e5` | `CSSetShader` (`+0x228` at `0x1426706fb`): shader at state `+0x08`, instances NULL, count 0 | **impl** |
+| `0x30` | `0x14267072a` | `Dispatch`: x `+0x08`, y `+0x0c`, z `+0x10` | **impl** |
+| `0x31` | `0x142670789` | `DispatchIndirect` (`+0x150`): buffer `+0x08` (synced with mask 8), offset `+0x10` | **impl** |
+| `0x32` | `0x142670803` | create SRV + `GenerateMips` (`+0x1b0`) | **impl** |
+| `0x33`–`0x35` | `0x1426709ae`, `0x142670a25`, `0x142670a53` | `BeginEvent` / `EndEvent` / `SetMarker` on `ID3DUserDefinedAnnotation`, name `+0x08` | **impl** |
+| `0x36`–`0x3b` | `0x142670a9d`, `0x142670af9`, `0x142670b49`, `0x142670c3a`, `0x142670c9c`, `0x142670d02` | `Begin` / `End` on the query set's slots, result-row append, disjoint `Begin`/`End`, marker row | **impl** |
+| `0x3c`–`0x3f` | `0x142670da3`, `0x142670e14`, `0x142670ed8`, `0x142670f3b` | profiler methods `+0x30` / `+0x38` on `[device+0xa0]` | open: the pm object is not in the image |
 
-`0x0c`, `0x0d` and the payload layouts `0x0e..0x1b` are read as described; every
-other `open` row's handler was read but each dereferences an out-of-band state
-block or descriptor array, so the executor calls `Sink::open` and never an
-operation method. The constant-buffer stage order is pinned by the stage byte the
-replay initializer `0x142661c40` writes into each cache (`0` VS, `1` HS, `2` DS,
-`3` GS, `6` PS, `7` CS) and by the zero-path setter table `0x143496bf0`. The
-non-zero bind path uses pm extension slots `0x3b8..0x3e0` on the object at replay
-`+0x10`, not `ID3D11DeviceContext`. Constant-buffer and shader-resource caches
-are populated by `0x1426781b0` (which creates an `ID3D11Buffer` and **enqueues**
-the 16-byte descriptor when the cache slot differs, without writing the slot) and
-flushed at the end record or per stage.
+The seven `open` rows are logged by the executor (`Sink::open`) and never
+executed. Four pm-internal calls inside implemented handlers are logged as
+`OpenCall` entries and skipped: the `0x0f` blend call, the `0x22`/`0x23`
+dirty-cache note, the cache method `0x27`/`0x28` reach (`0x2d` shares its shape)
+and the `0x02` staging texture create. The constant-buffer stage order is pinned
+by the stage byte the replay initializer `0x142661c40` writes into each cache
+(`0` VS, `1` HS, `2` DS, `3` GS, `6` PS, `7` CS) and by the zero-path setter
+table `0x143496bf0`. Constant-buffer, shader-resource and UAV records
+**enqueue** into the stage caches (`crates/ow-render::state`: `CbCache`,
+`SrvCache`, `UavCache`) and the per-draw flush applies them; the handlers
+themselves issue no setter.
 
 **`0x0c` detail.** `0x14266d36b..0x14266e55c`. Per `0x30`-byte RTV entry: pm view
 `+0x00`, native RTV `[view+0x10]`, action byte `+0x10`, colour `+0x20`; action
@@ -494,13 +515,13 @@ callee's 4-vs-5-argument signature is not settled from the image (no
 entry `+0x08` and record `0x30` are not read by `0x0c`/`0x0d`; `+0x30` is read
 only by `0x27`/`0x28`.
 
-The pure model is `crates/ow-render::state`: `ViewDesc`, `test_view_alias`,
-`SrvCache`/`UavCache`, the six SRV flushes, `unbind_alias`,
-`op_0c_alias_unbind`, `apply_render_targets`, with synthetic tests for the alias
-predicate, the range bitfield, flush idempotence, the queue, the mask bit, the
-DSV-only case and the exact clear/release/bind order. What remains for the replay
-is the out-of-band RTV/DSV table, the `0x16..0x1b` cache population and the
-queued-SRV binder.
+The model is `crates/ow-render::state`: `ViewDesc`, `test_view_alias`,
+`SrvCache`/`UavCache`, the six SRV flushes, `unbind_alias`, `op_0c_alias_unbind`,
+`apply_render_targets`, with synthetic tests for the alias predicate, the range
+bitfield, flush idempotence, the queue, the mask bit, the DSV-only case and the
+exact clear/release/bind order. The rows and the block are decoded from the
+side arrays (`RenderTargetEntry::from_row`, `DepthStencilEntry::from_block`), as
+the client decodes its copies; there is no out-of-band table.
 
 **Per-draw state flush, not the bind: `FUN_142674980`.** Opcodes
 `0x25`/`0x26` call `[cmdlist+0x20 vtable +0x18]` at `0x1426701e9` /
@@ -605,8 +626,8 @@ capture-compared.
 | **D1** | device + swap chain | `FUN_142666980`, `0x14267d270`, `pm_dxgi::Instance::InitSwapChain` `0x14262f9d0`, `FUN_141ef6960` | value tests pin every field; self-capture shows the 1280x720 back buffer and a `Present` | **implemented**; no client capture |
 | **D2** | swap-chain resources | `CreateSwapChainResources` `0x14266a060` | value tests pin the table (64 entries), six special cases, descriptors, usage gates; self-capture shows the back-buffer texture | **implemented** |
 | **D3** | frame begin/end order | `FUN_141ef0600`, `FUN_141ef9c80`, `FUN_141ef0800`, `FUN_141f0caa0` | unit test pins the order; the runnable logs one line per step | **implemented**; only `Present` has an executed body |
-| D4 | replay dispatch | `FUN_14266c690`, table `0x142671154` | synthetic record streams (recording sink) | **implemented**; 11 opcodes executed, 53 open by opcode |
-| D5 | clears, render-target bind, viewport | opcodes `0x07`, `0x08`, `0x0c`, `0x0d`, `0x29`, `0x2a`, `0x30` | synthetic record streams, argument for argument | **implemented** |
+| D4 | replay dispatch | `FUN_14266c690`, table `0x142671154` | synthetic record streams (recording sink, ten round trips); the `d3d11_frame` example replays a recorder-built stream on a real context | **implemented**; 57 opcodes executed, 7 open by opcode |
+| D5 | clears, render-target bind, viewport | opcodes `0x07`, `0x08`, `0x0c`, `0x0d`, `0x29`, `0x2a`, `0x30` | synthetic record streams, argument for argument; the `d3d11_frame` pixels | **implemented** |
 | D6 | draw submission | opcodes `0x25`, `0x26`, draw-list builder `FUN_141e60a00`, sorts `FUN_141e62270`/`FUN_141e63960` | synthetic draw-argument tests | draw opcodes tested; list/sorts read; per-pass order and per-draw CB contents open |
 | D7 | input layout | `CreateRenderPipeline` `0x142667be0` | install parse + synthetic element test | read; material/model join open |
 | D8 | shader objects and pipeline state | `CreateShader` `0x1426697a0`, `CreateRenderPipeline` | install DXBC + synthetic pipeline test | shader create read; group/tier selection open |
@@ -618,10 +639,12 @@ Dependency: D1 → D2 → D3 → D4 → D5 → D6/D7/D8/D9 → D10.
 **What D1-D5 prove and do not prove.** Every value, order, dispatch and handler
 argument is read and pinned (including the client shortcut
 `instance_count == 1 && start_instance == 0` → `Draw`). Nothing is compared
-against a client call trace; the gaps are the `## Open` list below, plus: the
-client's segmented ring is not modelled (a record past the contiguous buffer is
-rejected where the client reads it) and the D3D11 sink's COM calls are not
-exercised.
+against a client call trace; the gaps are the `## Open` list below. The segment
+chain is modelled (`crates/ow-render::stream`, 0x2000-byte segments with the
+0x10-byte header) and a record that overruns its segment's `used` bytes is an
+error. The D3D11 sink's COM calls are exercised by the `d3d11_frame` example on
+a real device (under Wine in the sandbox; see [Verification](#verification)) for
+the opcodes the synthetic frame uses.
 
 ## The shared engine layer
 
@@ -781,6 +804,12 @@ hand-built state; for D4/D5 a synthetic record stream into the executor with a
 recording sink). There is **no captured-state class and no image class.** D10 and
 every pixel stage are **not provable**; no screenshot is a substitute.
 
+The `d3d11_frame` example adds a third, narrower check: the same **synthetic**
+record stream replayed on a real D3D11 device, with the render target read back
+and seven pixels asserted. It shows the sink's D3D11 calls do what the handlers
+say (a clear fills, a draw lands, a constant buffer reaches the shader, a scissor
+rect clips, the depth test rejects) and nothing about the client's frame.
+
 ## Open
 
 - **Per-pass ordering and conditions** inside the `FUN_141e5e6e0` phases
@@ -807,28 +836,28 @@ every pixel stage are **not provable**; no screenshot is a substitute.
   slot `+0x18`): the UAV group list/bitmask, the five-stage CB/SRV cache mapping
   and the `0x27`/`0x28` state-id use. Called from `0x25..0x28`, not `0x0c`/`0x0d`.
 - The **`0x0c` alias-unbind inputs**: the replay's per-stage caches (`0x29a0`,
-  `0x49d0`, `0x6a00`, `0x8a30`, `0xaa60`, CS SRV `0xca90`, CS UAV `0xeef0`).
-  The cache model is in `ow-render::state`; what remains is the out-of-band
-  RTV/DSV table, the executor cache population and the queued-SRV binder.
-- The **`0x16..0x1b` cache population**: `FUN_1426781b0` creates an
-  `ID3D11Buffer` and enqueues the 16-byte descriptor when the cache slot differs
-  but does **not** write the slot. The binder that writes it and issues the
-  non-null `*SetShaderResources` call is not read, so do not populate the caches
-  from the record until it is found.
+  `0x49d0`, `0x6a00`, `0x8a30`, `0xaa60`, CS SRV `0xca90`, CS UAV `0xeef0`) are
+  modelled in `ow-render::state` and filled by the `0x10..0x1f` records; the
+  `0x0e` pipeline-state object that supplies the re-queue masks and the `0x0f`
+  render-state object that supplies the apply masks have no read creator, so
+  their contents are an input to the replay, not derived.
 - A swap-chain RTV bind call site at frame start.
 - The **engine-ring consumer**: the function that walks the `0x352`/`0x387`
   records into GPU work, and the writer that stores an item into
   `renderer+0x1d0`/`+0xc200` and increments `+0x1c0`/`+0xc1f0`.
-- The **53 open replay opcodes**, each named with its read gap in
-  `crates/ow-render::replay`. Largest groups: the deferred CB/SRV caches
-  (`0x10..0x1b`, `0x1e..0x24`), the pm state-cache calls (`0x0e`, `0x0f`,
-  `0x2b..0x2f`), the resource copies (`0x01..0x0b`) and the query/annotation path
-  (`0x31..0x3f`). No read record stream exists, so D3's `CommandReplay` step
-  remains open.
+- The **7 open replay opcodes** (`0x21`, `0x24`, `0x2d`, `0x3c..0x3f`; the cache
+  method `0x27`/`0x28` reach is an `OpenCall`), each named with its read gap in
+  `crates/ow-render::replay`, and the pm-internal calls logged as `OpenCall`
+  (the `0x0f` blend call, the `0x22`/`0x23` dirty-cache note, the `0x02` staging
+  texture create, a failed `Sync`). No read record stream exists, so D3's
+  `CommandReplay` step replays caller-supplied streams only.
+- The **producers of the two mask blocks**: the `0x0e` SRV re-queue masks
+  (`X+0x28..+0x80`) and the `0x0f` constant-buffer apply masks (`S+0x60..+0xb8`,
+  zeroed by `CreateRenderPipeline`). The replay reads both; nothing read in the
+  image writes a non-zero mask.
 - The `0x387` record is read as a batch submission (`base`, frame slot, count),
   not a draw, descriptor update or constant upload; the item meanings are open.
-- The D3D11 rasterizer cull-mode field mapping and the exact per-pass
-  frustum/occlusion test (visibility, sorting and instancing are read: draw
+- The exact per-pass frustum/occlusion test (visibility, sorting and instancing are read: draw
   list `0xd0` rows, sorts `FUN_141e62270`/`FUN_141e63960`, visibility
   `FUN_141e6e970`/`FUN_141f6e770`, light cull `FUN_141e68240`, instance-cull
   data `FUN_141f44650`).
@@ -855,8 +884,9 @@ every pixel stage are **not provable**; no screenshot is a substitute.
 ```text
 python dev/verify_harness/cli.py list
 python dev/verify_harness/cli.py fn/RenderCommandAppend    # when R0 exists
-cargo test -p ow-render
+cargo test -p ow-render --lib
 cargo run -p ow-render --example d3d11_smoke
+cargo run -p ow-render --example d3d11_frame -- --screenshot frame.bmp
 cargo xtask verify
 cargo test --release -p ow-scene --test practice_launch -- --nocapture
 ```
@@ -865,8 +895,31 @@ The smoke path prints the adapter, feature level, flag word, the swap-chain
 descriptor, the D2 view descriptors and one `renderer: D3:` line per frame step;
 it presents two frames, resizes and presents again. `cargo test -p ow-render`
 also runs the D4/D5 synthetic record-stream tests, the batch layout/transfer
-tests and the state-model tests. The D3D11 sink's COM calls are not exercised;
+tests, the state-model tests, the creator tests and the ten record round trips;
 the viewer's behaviour is the last three commands.
+
+`d3d11_frame` is the D3D11 sink's visual check. It creates every object through
+the pm creators (`crates/ow-render::device`: buffers with their CPU shadow,
+shaders from `D3DCompile`d synthetic HLSL wrapped in the code-object header, a
+render pipeline with its input layout and three states, an `R8G8B8A8_UNORM`
+render target and a `D24_UNORM_S8_UINT` depth target), writes the frame with the
+record writers (`0x0e`, `0x0f`, `0x0c` with a clear row and a depth block, the
+`0x10` constant-buffer bind, `0x22`, `0x23`, `0x29`, `0x2a`, three `0x26`, `0x0d`,
+end), replays it through `frame::run_frame`, copies the render target into a
+staging texture and asserts seven pixels. The readback is a harness step, not a
+client call. `OW_DIAG` also drives the same objects through the raw context API.
+
+It was run under Wine 10 on Mesa's llvmpipe (Xvfb) with these results: 14
+records replayed, 14 executed, 0 open, 0 missing; the two `DirtyCacheNote` open
+calls of `0x22`/`0x23` logged; all seven pixels as expected. Two findings from
+that run, both reproduced with the raw API on the same objects: Wine's
+`xxSetConstantBuffers1` with a `(first 0, num n)` range draws nothing, so the
+example runs the plain `xxSetConstantBuffers` path (`OW_TRACKED_CB` selects the
+ranged one, which the client selects through `([device+0x390] >> 0x1d) & 1`, a
+capability whose producer is open); and the engine format and comparison bytes
+must be read from the tables, never assumed (`0x17` is `R32_UINT`, `0x1f` is
+`R8G8B8A8_UNORM`, `0x85` is `D24_UNORM_S8_UINT`, comparison index 1 is
+`D3D11_COMPARISON_LESS`).
 
 ## Addresses from the older derivation
 

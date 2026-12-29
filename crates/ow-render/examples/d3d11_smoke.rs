@@ -19,6 +19,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         CreateWindowExW, DestroyWindow, HMENU, WINDOW_EX_STYLE, WS_POPUP,
     };
 
+    use ow_render::device::DeviceResources;
     use ow_render::request::{DeviceRequest, SwapChainRequest};
     use ow_render::{frame, WindowSurface};
 
@@ -133,14 +134,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     surface.log_views()?;
 
     println!("\nD3 frame order, two frames:");
-    frame::run_frames(&mut surface, 0, 2, true)?;
+    {
+        // No command stream: `CommandReplay` has nothing to replay, and the
+        // resource table is created per frame range because it borrows the
+        // device the surface owns.
+        let mut resources = DeviceResources::new(surface.device().raw());
+        frame::run_frames(&surface, &mut resources, None, 0, 2, true)?;
+    }
     println!("presented twice");
 
     surface.resize(640, 360)?;
     println!("\nD2 views after resize:");
     surface.log_views()?;
     println!("\nD3 frame order, one frame after resize:");
-    frame::run_frames(&mut surface, 2, 1, true)?;
+    {
+        let mut resources = DeviceResources::new(surface.device().raw());
+        frame::run_frames(&surface, &mut resources, None, 2, 1, true)?;
+    }
 
     if let Some(capture) = capture {
         capture.wait_for_capture();

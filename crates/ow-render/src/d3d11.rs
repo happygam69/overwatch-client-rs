@@ -91,10 +91,12 @@ pub enum Error {
     /// client reads. The client has no range check; the value past the table
     /// is not a read mapping, so no view is created.
     UnreadViewFormat(u8),
+    /// A frame's command stream failed to replay (stage D3 → D4).
+    Replay(crate::replay::Error),
 }
 
 impl Error {
-    fn windows(call: &'static str, source: windows::core::Error) -> Self {
+    pub(crate) fn windows(call: &'static str, source: windows::core::Error) -> Self {
         Self::Windows { call, source }
     }
 
@@ -119,6 +121,7 @@ impl fmt::Display for Error {
                 f,
                 "the engine format byte 0x{byte:02x} is outside the read view-format table"
             ),
+            Self::Replay(error) => write!(f, "command replay failed: {error}"),
         }
     }
 }
@@ -127,6 +130,7 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Windows { source, .. } => Some(source),
+            Self::Replay(error) => Some(error),
             _ => None,
         }
     }

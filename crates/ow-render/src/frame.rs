@@ -1,13 +1,10 @@
-//! The client's per-frame order on the D3D11 path (stage D3).
+//! The client's per-frame order on the D3D11 path (stage D3) and the frame
+//! driver that runs a recorded command stream through it.
 //!
 //! The order is read from the engine frame functions and the `pm_dx11` /
-//! `pm_dxgi` leaves they reach. Each step names the read call site. A step
-//! whose D3D11 body is not read is [`Body::Open`]: the driver logs it and
-//! does **not** fake the operation. Only [`Step::Present`] has a complete
-//! read body today, because the client's frame is a recorded command stream
-//! (D4) and its pass list is open.
-//!
-//! The steps:
+//! `pm_dxgi` leaves they reach (R4 §9, `docs/formats/renderer.md`). Each step
+//! names the read call site. A step whose body is not read is
+//! [`Body::Open`]: the driver logs it and does **not** fake the operation.
 //!
 //! 1. **FrameBegin** — frame-begin slot 129 (`0x1433585d0`) →
 //!    `FUN_141ef0600`: finish the pending frame (per-view submit and
@@ -21,8 +18,10 @@
 //!    (`CmdQueue::FinishInternal`): flush, signal the fence, then a blocking
 //!    `WaitForSingleObject(INFINITE)`.
 //! 5. **CommandReplay** — the flush dispatches through the queue vtable
-//!    `+0x50` to `pm_dx11::CmdQueueImpl::Submit` (`0x142677dc0`), whose
-//!    immediate path calls `FUN_14266c690` under the device lock.
+//!    `+0x50` to `pm_dx11::CmdQueueImpl::Submit` (`0x142677da0` →
+//!    `0x142677dc0`), whose immediate path calls `FUN_14266c690` under the
+//!    device lock. **Executed**: the stream is replayed into the
+//!    [`D3d11Sink`](crate::d3d11_sink::D3d11Sink).
 //! 6. **FenceWait** — the pm fence object's completed-value/set-event wait
 //!    (`FUN_14265adf0` in the per-view submit path).
 //! 7. **PerViewSubmit** — `FUN_141f0caa0`: emit the `0x30` records, flush
@@ -35,15 +34,18 @@
 //!
 //! **What is not read.** The caller that invokes the shared frame slots is
 //! not identified, so the adjacency of steps 1 and 2 comes from their vtable
-//! slots (129 then 130), not from a read call site. The colour clear and
-//! viewport apply are named in the replay (D5: opcodes `0x07`, `0x04`, `0x29`
-//! and `0x2a`), but the render-target **bind** is not: the replay's only
-//! `OMSetRenderTargets` call is the unbind in opcode `0x0d`; the bind lives in
-//! the pm state-cache apply (`FUN_142674980`), whose replay trigger is not
-//! read. The D3D11 fence/query wait body is not read. See
-//! `docs/formats/renderer.md`.
+//! slots (129 then 130), not from a read call site. The engine ring →
+//! pm_dx11 record translation is open (`renderer.md`), so the stream the
+//! driver replays is the one a [`crate::record::Recorder`] wrote from the
+//! draw list, not a captured client stream. The D3D11 fence/query wait body
+//! is not read.
+
+use windows::core::ComInterface;
 
 use crate::d3d11::{Error, WindowSurface};
+use crate::device::DeviceResources;
+use crate::pm::SideArrays;
+use crate::stream::CommandStream;
 
 /// Which stage of the client's renderer this module implements.
 pub const STAGE: &str = "D3";
@@ -75,12 +77,6 @@ pub enum Body {
 
 impl Step {
     /// The read order, top to bottom. The unit test pins it.
-    ///
-    /// Steps 1–2 are the two shared start-of-frame slots in vtable order;
-    /// the outer caller is not read. Steps 3–9 are the read call sequence:
-    /// scene prepare ends in the upload finish, the finish dispatches to the
-    /// queue submit (replay), the per-view submit flushes and waits, and the
-    /// frame end presents through `pm_dxgi`.
     pub const ORDER: [Step; 9] = [
         Step::FrameBegin,
         Step::GpuWait,
@@ -126,6 +122,7 @@ impl Step {
     /// Whether the driver executes this step.
     pub const fn body(self) -> Body {
         match self {
+            Step::CommandReplay => Body::Executed,
             Step::Present => Body::Executed,
             Step::FrameBegin => Body::Open(
                 "the pending submit, deferred-target release and descriptor recycle are read; \
@@ -135,22 +132,20 @@ impl Step {
                 Body::Open("the wait is a pm fence object; its D3D11 implementation is not read")
             }
             Step::ScenePrepare => Body::Open(
-                "the buffer contents, pass list and record-id -> opcode translation are open",
+                "the engine ring -> pm_dx11 record translation is open; the stream this driver \
+                 replays is the recorder's, built from the draw list",
             ),
             Step::UploadFlush => Body::Open(
-                "the flush body is read, but there is no read record stream in the crate to \
-                 flush; D4's executor is implemented and synthetically tested",
-            ),
-            Step::CommandReplay => Body::Open(
-                "the 64-opcode dispatch and the read handlers are implemented in `replay`, but \
-                 no read record stream exists in the crate; the step is not executed",
+                "the flush body is read; on the immediate path there is no deferred command list \
+                 to finish",
             ),
             Step::FenceWait => Body::Open("the pm fence object's D3D11 implementation is not read"),
             Step::PerViewSubmit => Body::Open(
                 "record emission is open; the pm queue and the submit/present leaves are read",
             ),
             Step::FrameEnd => Body::Open(
-                "the final-composite and blit pass bodies are not read; Present is the read leaf",
+                "the final-composite and blit pass bodies are engine-ring records whose \
+                 translation is open; Present is the read leaf",
             ),
         }
     }
@@ -163,24 +158,24 @@ pub struct FrameLogEntry {
     pub body: Body,
 }
 
-/// The D3 `CommandReplay` wiring point: run one contiguous D4 record stream
-/// through the replay executor and its sink.
-///
-/// The step itself stays [`Body::Open`] because no read record stream exists in
-/// the crate yet. This function is the place a read stream will enter once one
-/// does; the synthetic tests call the executor directly.
+/// The streams one frame replays: the main stream and its side arrays.
+#[derive(Clone, Copy)]
+pub struct FrameStream<'a> {
+    pub stream: &'a CommandStream,
+    pub sides: &'a SideArrays,
+}
+
+/// The D3 `CommandReplay` wiring point: run one command stream through the
+/// replay executor and its sink.
 pub fn run_replay<S: crate::replay::Sink>(
-    stream: &[u8],
+    stream: FrameStream<'_>,
     sink: &mut S,
 ) -> Result<crate::replay::Summary, crate::replay::Error> {
-    crate::replay::execute(stream, sink)
+    crate::replay::execute(stream.stream, stream.sides, sink)
 }
 
 /// Run the pinned step order, logging one `renderer: D3:` line per step and
 /// handing each step to `visit`.
-///
-/// This is the testable core: the unit test passes a visitor that records the
-/// order and proves the driver visits exactly [`Step::ORDER`].
 pub fn run_steps<F>(mut visit: F) -> Result<Vec<FrameLogEntry>, Error>
 where
     F: FnMut(Step, Body) -> Result<(), Error>,
@@ -200,43 +195,83 @@ where
     Ok(log)
 }
 
+/// The outcome of one replayed frame.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FrameReport {
+    /// The replay summary of the frame's stream, when one was supplied.
+    pub replay: Option<crate::replay::Summary>,
+    /// The pm-internal calls the handlers reported as open.
+    pub open_calls: Vec<crate::replay::OpenCall>,
+}
+
+impl FrameReport {
+    /// The step log, for a test.
+    pub fn steps(&self) -> Vec<Step> {
+        Step::ORDER.to_vec()
+    }
+}
+
 /// Run one frame of the D3D11 path through the step list.
 ///
-/// The D2 views are untouched; the swap chain is the one D1/D2 created and
-/// the RTV is the one D2 created. `placeholder_clear` keeps the D1 visible
-/// placeholder (a declared non-client colour) so the window is not garbage;
-/// it is logged as a D1 placeholder, never as a D3 step.
+/// `stream` is the frame's command stream as a [`crate::record::Recorder`]
+/// wrote it; without one the `CommandReplay` step is skipped and only
+/// `Present` runs. `resources` is the device's resource table the stream's
+/// handles resolve through. `tracked_constant_buffers` is
+/// `([device+0x390] >> 0x1d) & 1` (`FUN_142661c40`).
 pub fn run_frame(
-    surface: &mut WindowSurface,
+    surface: &WindowSurface,
+    resources: &mut DeviceResources<'_>,
+    stream: Option<FrameStream<'_>>,
     frame: u32,
-    placeholder_clear: bool,
-) -> Result<Vec<FrameLogEntry>, Error> {
+    tracked_constant_buffers: bool,
+) -> Result<FrameReport, Error> {
     println!("renderer: D3: frame {frame}");
+    let mut report = FrameReport::default();
     run_steps(|step, _body| {
-        if step == Step::Present {
-            if placeholder_clear {
-                println!(
-                    "renderer: D1 placeholder: ClearRenderTargetView \
-                     (no client clear value is read)"
+        match step {
+            Step::CommandReplay => {
+                let Some(stream) = stream else {
+                    return Ok(());
+                };
+                let context = surface.device().context();
+                let context1: windows::Win32::Graphics::Direct3D11::ID3D11DeviceContext1 =
+                    context.cast().map_err(|e| Error::windows("context1", e))?;
+                let mut sink = crate::d3d11_sink::D3d11Sink::new(
+                    context,
+                    &context1,
+                    surface.device().raw(),
+                    resources,
+                    stream.sides,
+                    tracked_constant_buffers,
                 );
-                surface.clear_placeholder()?;
+                let summary = run_replay(stream, &mut sink).map_err(Error::Replay)?;
+                println!(
+                    "renderer: D4: replayed {} records: {} executed, {} open, {} missing",
+                    summary.records, summary.implemented, summary.open, summary.missing
+                );
+                report.open_calls = sink.open_calls().to_vec();
+                report.replay = Some(summary);
             }
-            surface.present()?;
+            Step::Present => surface.present()?,
+            _ => {}
         }
         Ok(())
-    })
+    })?;
+    Ok(report)
 }
 
 /// Run `frames` frames starting at `first_frame`.
 pub fn run_frames(
-    surface: &mut WindowSurface,
+    surface: &WindowSurface,
+    resources: &mut DeviceResources<'_>,
+    stream: Option<FrameStream<'_>>,
     first_frame: u32,
     frames: u32,
-    placeholder_clear: bool,
-) -> Result<Vec<FrameLogEntry>, Error> {
-    let mut last = Vec::new();
+    tracked_constant_buffers: bool,
+) -> Result<FrameReport, Error> {
+    let mut last = FrameReport::default();
     for frame in first_frame..first_frame.saturating_add(frames) {
-        last = run_frame(surface, frame, placeholder_clear)?;
+        last = run_frame(surface, resources, stream, frame, tracked_constant_buffers)?;
     }
     Ok(last)
 }
@@ -274,7 +309,6 @@ mod tests {
                 step.label()
             );
         }
-        // Spot-check the addresses the docs record.
         assert!(Step::FrameBegin.client_entry().contains("0x141ef0600"));
         assert!(Step::GpuWait.client_entry().contains("0x141ef9c80"));
         assert!(Step::FrameEnd.client_entry().contains("0x141ef0800"));
@@ -283,13 +317,14 @@ mod tests {
     }
 
     #[test]
-    fn only_present_is_executed_and_every_open_step_says_why() {
+    fn replay_and_present_are_executed_and_every_open_step_says_why() {
         assert_eq!(Step::Present.body(), Body::Executed);
+        assert_eq!(Step::CommandReplay.body(), Body::Executed);
         let open = Step::ORDER
             .iter()
             .filter(|step| matches!(step.body(), Body::Open(_)))
             .count();
-        assert_eq!(open, Step::ORDER.len() - 1);
+        assert_eq!(open, Step::ORDER.len() - 2);
         for step in Step::ORDER {
             if let Body::Open(reason) = step.body() {
                 assert!(
@@ -314,111 +349,310 @@ mod tests {
         assert_eq!(log.last().unwrap().step, Step::Present);
     }
 
+    /// A sink that records the opcode names it is asked to execute.
+    struct Names(Vec<&'static str>);
+
+    impl crate::replay::Sink for Names {
+        fn end(&mut self) -> Result<(), crate::replay::Error> {
+            self.0.push("End");
+            Ok(())
+        }
+        fn missing_opcode(&mut self, _opcode: u32) -> Result<(), crate::replay::Error> {
+            Ok(())
+        }
+        fn open(
+            &mut self,
+            opcode: crate::replay::Opcode,
+            _reason: &'static str,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push(opcode.name());
+            Ok(())
+        }
+        fn open_call(
+            &mut self,
+            _call: crate::replay::OpenCall,
+        ) -> Result<(), crate::replay::Error> {
+            Ok(())
+        }
+        fn buffer_copy(
+            &mut self,
+            _record: crate::replay::BufferCopy,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn texture_region_copy(
+            &mut self,
+            _record: crate::replay::TextureRegionCopy,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn update_subresource(
+            &mut self,
+            _record: crate::replay::UpdateSubresource,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn texture_readback(
+            &mut self,
+            _record: crate::replay::UpdateSubresource,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn copy_resource(
+            &mut self,
+            _record: crate::replay::ResourcePair,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn copy_resource_objects(
+            &mut self,
+            _record: crate::replay::ResourcePair,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn clear_render_target_view(
+            &mut self,
+            record: crate::replay::ClearRenderTargetView,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push(if record.colour[0] == 1.0 {
+                "ClearRed"
+            } else {
+                "ClearOther"
+            });
+            Ok(())
+        }
+        fn clear_depth_stencil_view(
+            &mut self,
+            _record: crate::replay::ClearDepthStencilView,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("ClearDepthStencilView");
+            Ok(())
+        }
+        fn clear_unordered_access_view_float(
+            &mut self,
+            _record: crate::replay::ClearUnorderedAccessView,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn clear_unordered_access_view_uint(
+            &mut self,
+            _record: crate::replay::ClearUnorderedAccessView,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn resolve_subresource(
+            &mut self,
+            _record: crate::replay::ResolveSubresource,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn render_target_set(
+            &mut self,
+            _record: crate::replay::RenderTargetSet,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("RenderTargetSet");
+            Ok(())
+        }
+        fn render_target_apply(&mut self) -> Result<(), crate::replay::Error> {
+            self.0.push("RenderTargetApply");
+            Ok(())
+        }
+        fn graphics_reset(
+            &mut self,
+            _record: crate::replay::ObjectRecord,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("GraphicsReset");
+            Ok(())
+        }
+        fn render_state_apply(
+            &mut self,
+            _record: crate::replay::ObjectRecord,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("RenderStateApply");
+            Ok(())
+        }
+        fn constant_buffers(
+            &mut self,
+            _record: crate::replay::StageBind,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("ConstantBuffers");
+            Ok(())
+        }
+        fn shader_resources(
+            &mut self,
+            _record: crate::replay::StageBind,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("ShaderResources");
+            Ok(())
+        }
+        fn unordered_access_views(
+            &mut self,
+            _record: crate::replay::StageBind,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn samplers(
+            &mut self,
+            _record: crate::replay::SamplerBind,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("Samplers");
+            Ok(())
+        }
+        fn constant_upload(
+            &mut self,
+            _record: crate::replay::ConstantUpload,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("ConstantUpload");
+            Ok(())
+        }
+        fn index_buffer(
+            &mut self,
+            _record: crate::replay::IndexBuffer,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("IndexBuffer");
+            Ok(())
+        }
+        fn vertex_buffers(
+            &mut self,
+            _record: crate::replay::VertexBuffers,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("VertexBuffers");
+            Ok(())
+        }
+        fn draw(&mut self, _record: crate::replay::Draw) -> Result<(), crate::replay::Error> {
+            self.0.push("Draw");
+            Ok(())
+        }
+        fn draw_indexed(
+            &mut self,
+            _record: crate::replay::DrawIndexed,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("DrawIndexed");
+            Ok(())
+        }
+        fn dynamic_alloc_pair(
+            &mut self,
+            _opcode: crate::replay::Opcode,
+            _record: crate::replay::DynamicAllocPair,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn set_viewport(
+            &mut self,
+            _viewport: crate::replay::Viewport,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("SetViewports");
+            Ok(())
+        }
+        fn set_scissor_rect(
+            &mut self,
+            _rect: crate::replay::ScissorRect,
+        ) -> Result<(), crate::replay::Error> {
+            self.0.push("SetScissorRects");
+            Ok(())
+        }
+        fn set_stencil_ref(&mut self, _reference: u8) -> Result<(), crate::replay::Error> {
+            self.0.push("StencilRef");
+            Ok(())
+        }
+        fn set_blend_factor(&mut self, _factor: [f32; 4]) -> Result<(), crate::replay::Error> {
+            self.0.push("BlendFactor");
+            Ok(())
+        }
+        fn compute_reset(
+            &mut self,
+            _record: crate::replay::ObjectRecord,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn compute_shader(
+            &mut self,
+            _record: crate::replay::ObjectRecord,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn dispatch(&mut self, _counts: [u32; 3]) -> Result<(), crate::replay::Error> {
+            self.0.push("Dispatch");
+            Ok(())
+        }
+        fn dispatch_indirect(
+            &mut self,
+            _record: crate::replay::DispatchIndirect,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn generate_mips(
+            &mut self,
+            _record: crate::replay::ObjectRecord,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn begin_event(&mut self, _name: crate::pm::Handle) -> Result<(), crate::replay::Error> {
+            self.0.push("BeginEvent");
+            Ok(())
+        }
+        fn end_event(&mut self) -> Result<(), crate::replay::Error> {
+            self.0.push("EndEvent");
+            Ok(())
+        }
+        fn set_marker(&mut self, _name: crate::pm::Handle) -> Result<(), crate::replay::Error> {
+            self.0.push("SetMarker");
+            Ok(())
+        }
+        fn query_begin(
+            &mut self,
+            _record: crate::replay::QuerySlot,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn query_end(
+            &mut self,
+            _record: crate::replay::QuerySlot,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn query_row_append(
+            &mut self,
+            _record: crate::replay::QueryRow,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn query_begin_disjoint(
+            &mut self,
+            _record: crate::replay::DisjointQuery,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn query_end_disjoint(
+            &mut self,
+            _record: crate::replay::DisjointQuery,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+        fn query_marker_row(
+            &mut self,
+            _record: crate::replay::QueryMarkerRow,
+        ) -> Result<(), crate::replay::Error> {
+            unimplemented!("not part of this stream")
+        }
+    }
+
     #[test]
     fn the_replay_wiring_point_is_the_executor() {
-        struct EmptySink;
-        impl crate::replay::Sink for EmptySink {
-            fn set_render_target_set(
-                &mut self,
-                _set: crate::replay::RenderTargetSet,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn resolve_render_target_set(&mut self) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn clear_render_target_view(
-                &mut self,
-                _view: u64,
-                _colour: [f32; 4],
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn clear_depth_stencil_view(
-                &mut self,
-                _view: u64,
-                _flags: u32,
-                _depth: f32,
-                _stencil: u8,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn draw(
-                &mut self,
-                _vertex_count: u32,
-                _start_vertex: u32,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn draw_instanced(
-                &mut self,
-                _vertex_count: u32,
-                _instance_count: u32,
-                _start_vertex: u32,
-                _start_instance: u32,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn draw_indexed(
-                &mut self,
-                _index_count: u32,
-                _start_index: u32,
-                _base_vertex: i32,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn draw_indexed_instanced(
-                &mut self,
-                _index_count: u32,
-                _instance_count: u32,
-                _start_index: u32,
-                _base_vertex: i32,
-                _start_instance: u32,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn set_viewport(
-                &mut self,
-                _viewport: crate::replay::Viewport,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn set_scissor_rect(
-                &mut self,
-                _rect: crate::replay::ScissorRect,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn dispatch(&mut self, _x: u32, _y: u32, _z: u32) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn missing_opcode(&mut self, _opcode: u32) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-
-            fn open(
-                &mut self,
-                _opcode: crate::replay::Opcode,
-                _reason: &'static str,
-            ) -> Result<(), crate::replay::Error> {
-                unreachable!("an empty stream calls no operation")
-            }
-        }
-
-        let summary = run_replay(&[], &mut EmptySink).expect("an empty stream is valid");
-        assert_eq!(summary, crate::replay::Summary::default());
-        assert!(matches!(Step::CommandReplay.body(), Body::Open(_)));
+        let mut stream = CommandStream::new();
+        stream.end();
+        let sides = SideArrays::new();
+        let mut sink = Names(Vec::new());
+        let summary = run_replay(
+            FrameStream {
+                stream: &stream,
+                sides: &sides,
+            },
+            &mut sink,
+        )
+        .expect("an empty frame is one end record");
+        assert!(summary.ended);
+        assert_eq!(sink.0, ["End"]);
     }
 
     #[test]

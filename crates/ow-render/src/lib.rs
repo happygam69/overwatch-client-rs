@@ -16,10 +16,17 @@
 
 pub mod batch;
 pub mod d3d11;
+pub mod d3d11_sink;
+pub mod device;
+pub mod drawlist;
 pub mod frame;
+pub mod passes;
+pub mod pm;
+pub mod record;
 pub mod replay;
 pub mod request;
 pub mod state;
+pub mod stream;
 
 pub use batch::{
     readback_b, upload_a, Batch, Batch387, BatchAItem, BatchBItem, BatchError, BatchItem352,
@@ -30,11 +37,10 @@ pub use d3d11::{
     Device, Error, SurfaceDescription, SwapChainViewDescription, WindowSurface, D1_CLEAR_COLOUR,
     STAGE, STAGES, VIEW_STAGE,
 };
+pub use d3d11_sink::D3d11Sink;
 pub use frame::{FrameLogEntry, Step};
 pub use replay::{
-    D3d11Sink, Error as ReplayError, Handler, Opcode, Record, RecordHeader, RenderTargetSet,
-    ResourceTable, Sink, Summary, OPCODE_COUNT, OPCODE_TABLE, RECORD_HEADER_SIZE,
-    RECORD_OPCODE_OFFSET, RECORD_SIZE_OFFSET,
+    Error as ReplayError, Handler, Opcode, Record, Summary, OPCODE_COUNT, OPCODE_TABLE,
 };
 pub use request::{
     view_format, DeviceRequest, RenderTargetViewDesc, ShaderResourceViewDesc, SwapChainRequest,

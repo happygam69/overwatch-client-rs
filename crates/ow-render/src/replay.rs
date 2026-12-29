@@ -1,115 +1,43 @@
-//! The client's D3D11 command replay: record header, 64-opcode dispatch and
-//! the read handlers (stages D4 and D5).
+//! The client's D3D11 command replay: the record walk, the 64-opcode
+//! dispatch, the typed payload of every handler and the sink the handlers
+//! call (stages D4 and D5, completed).
 //!
-//! The dispatch is `FUN_14266c690` (`0x14266c690`). A record is a 0x18-byte
-//! header followed by its payload:
+//! The replay is `FUN_14266c690` (`0x14266c690`, chunk 1818). It walks the
+//! command stream `CmdQueueImpl::Submit` hands it (`FUN_142677da0` →
+//! `FUN_142677dc0`: `cmdlist+0x28`): a chain of 0x2000-byte segments, each
+//! `{u64 next, u32 used, u32 pad}` then the records back to back. A record
+//! is `{u32 opcode, u32 size incl. 8, payload}`; the cursor advances by
+//! `size` before the handler runs and follows `next` when the offset reaches
+//! `used` (`0x14266c740..0x14266c762`). Opcodes `0x00..=0x3f` jump through
+//! the 64-entry dword-RVA table at [`OPCODE_TABLE`] (`0x142671154`, indexed
+//! `opcode*4` at `0x14266c7c4`); anything above `0x3f` logs
+//! `D3D11: missing op code: %u` (`0x1434983d0`) and the walk continues.
+//! Opcode `0x00` is the end record: the 14-helper unbind pass
+//! (`0x14267102d..0x142671102`), then the replay returns.
 //!
-//! | offset | width | meaning |
-//! |---|---|---|
-//! | `+0x00` | 8 | segment link, read only when the read offset crosses the segment capacity |
-//! | `+0x08` | 4 | segment capacity |
-//! | `+0x10` | 4 | 32-bit opcode, little-endian |
-//! | `+0x14` | 4 | record byte size, little-endian, **includes the header** |
-//! | `+0x18` | .. | payload |
+//! Every payload here is the handler's read, in the record frame (the
+//! record's first byte is `+0x00`; the docs' replay frame is this frame
+//! `+0x10`). The resources are [`crate::pm`] handles.
 //!
-//! Opcodes `0x00..=0x3f` jump through the 64-entry table at
-//! [`OPCODE_TABLE`] (`0x142671154`). An opcode above `0x3f` calls the
-//! missing-opcode log at [`MISSING_OPCODE_LOG`] (`0x1434983d0`,
-//! `D3D11: missing op code: %u`) and the replay continues with the next
-//! record. Opcode `0x00` is the end/flush record: it runs the nine stage-cache
-//! flush helpers and returns from the replay. The executor models it as
-//! end-of-stream because it defers no bindings, so there is nothing to flush.
+//! **What is executed.** Every opcode whose `ID3D11DeviceContext` call and
+//! arguments are read is a [`Sink`] method the [`D3d11Sink`] runs on the
+//! real context through the [`crate::state`] model. The handlers whose
+//! target object is not in the image stay [`Handler::Open`] and are logged,
+//! never faked: `0x24` (stage-cache apply, `0x14266f919` not decoded),
+//! `0x2d` (the profiler's `+0x48`, `0x142670639`), `0x3c..=0x3f` (the
+//! profiler's `+0x30`/`+0x38`) and `0x21` (no producer, field meaning
+//! unsettled). Inside executed handlers the unresolved pm-internal calls
+//! are reported through [`Sink::open_call`] and skipped.
 //!
-//! The payload conventions are the client's:
-//!
-//! - all integers are little-endian;
-//! - an 8-byte value is a client pointer/handle; the executor treats it as an
-//!   opaque key and never dereferences it, and the D3D11 sink resolves it
-//!   through [`ResourceTable`];
-//! - a 16-byte block is four `f32` values (colour, blend factor) or four `u32`
-//!   values (UAV clear), depending on the opcode;
-//! - a viewport is six `f32` values: x, y, width, height, min depth, max
-//!   depth;
-//! - a scissor is left/top/width/height and the client passes
-//!   `left, top, left + width, top + height`.
-//!
-//! **What is implemented.** The header parse, the full 64-opcode space, the
-//! missing-opcode path and the executor are implemented. The handlers whose
-//! `ID3D11DeviceContext` call and arguments are fully read and self-contained
-//! are executed by [`D3d11Sink`]: `0x00` (end), `0x07`
-//! `ClearRenderTargetView`, `0x08` `ClearDepthStencilView`, `0x0c`
-//! `RenderTargetSet`, `0x1d` (no-op), `0x25` `Draw`/`DrawInstanced`, `0x26`
-//! `DrawIndexed`/`DrawIndexedInstanced`, `0x29` `RSSetViewports`, `0x2a`
-//! `RSSetScissorRects` and `0x30` `Dispatch`.
-//!
-//! **Batch `0x0c..=0x1b`: read.** `0x0c`/`0x0d` are the render-target
-//! bind/unbind pair; the other fourteen carry no self-contained context call:
-//!
-//! - `0x0c` is the render-target set: a count at `+0x18`, an RTV array pointer
-//!   at `+0x20` (0x30-byte entries: pm view `+0x00`, native RTV through
-//!   `[view+0x10]`, action `+0x10`, colour `+0x20`), a DSV block at `+0x28`
-//!   (native DSV through `[view+0x20]`, depth action `+0x10`, depth `+0x20`,
-//!   stencil action `+0x28`, stencil `+0x38`) and a state id at `+0x30`. Each
-//!   entry clears through `+0x190` or releases through pm `+0x3b0`; the DSV
-//!   clears through `+0x1a8`; then `OMSetRenderTargets(count, array, dsv)` at
-//!   `0x14266e54d`.
-//! - `0x0d` applies the pending state built by `0x0c`: `ResolveSubresource`
-//!   (`+0x1c8`) per MSAA entry, then `OMSetRenderTargets(0, NULL, NULL)`
-//!   (`+0x108`) at `0x14266e6ba`. It has no record payload.
-//! - `0x0e` resets the five graphics constant-buffer counters and six
-//!   resource-cache counters, flushes the UAV cache through `0x1426790e0`,
-//!   and copies a 0x58-byte state block from `[record+0x18]+0x28`.
-//! - `0x0f` applies a state block at `[record+0x18]` through the input-layout,
-//!   topology, shader, depth-stencil, blend and rasterizer setters.
-//! - `0x10..=0x15` are the six constant-buffer binds (VS, HS, DS, GS, PS, CS):
-//!   start slot `+0x1c`, count `+0x20`, a 0x20-byte descriptor array at
-//!   `+0x28`; `0x142676130` runs `SyncBufferForUsage` per element and defers
-//!   the bind to the end-record flush `0x142660620`.
-//! - `0x16..=0x1b` are the six shader-resource binds in the same stage order:
-//!   start slot `+0x1c`, count `+0x20`, a 0x20-byte descriptor array at
-//!   `+0x28`; `0x1426781b0` runs `SyncBufferForUsage` per element and the
-//!   bind is deferred to the per-stage flush (`0x142678bf0` and siblings).
-//!
-//! In every one of the sixteen the record holds a pointer into a state block
-//! or a descriptor array, and the resource objects behind it are not in the
-//! record. The executor logs the opcode and never fakes the call.
-//!
-//! **What is open.** `0x0c` is implemented: the executor carries the resolved
-//! RTV/DSV handles to [`D3d11Sink::set_render_target_set`], which uses the
-//! [`crate::state`] model for the clears, alias-unbind and final bind. `0x0d`
-//! is read and its resolve/release path is documented, but its pending-state
-//! wiring is the next step. The per-stage caches are modelled but not yet
-//! populated by `0x16..=0x1b` and the UAV path, and the queued-SRV binder is
-//! not read. The other 54 opcodes are [`Handler::Open`] with the read gap
-//! named. Many carry an out-of-band pointer (a state block, a
-//! descriptor array, a query, a string) or need the pm resource table
-//! (`SyncBufferForUsage`), which this crate does not have. The executor logs
-//! them and never fakes the operation. `FUN_142674980` is a per-draw
-//! UAV/CB/SRV state flush reached from `0x25`/`0x26`/`0x27`/`0x28`; it is not
-//! the render-target bind and never calls `OMSetRenderTargets`.
-//!
-//! **No capture oracle.** A capture of the client is impossible because of the
-//! anti-cheat, so the proof is the read expression plus the synthetic record
-//! streams in this module's tests. The recording sink is the oracle; no GPU
-//! and no client capture is involved. The D3D11 sink's COM calls are not
-//! exercised by a test because there is no read record stream and no client
-//! capture.
+//! **No capture oracle.** A capture of the client is impossible, so the
+//! proof is the read expression plus the synthetic streams in this module's
+//! tests: a frame written by [`crate::record::Recorder`] is replayed into a
+//! recording sink and the call list is compared record for record.
 
-use std::collections::HashMap;
 use std::fmt;
 
-use windows::core::Interface;
-use windows::Win32::Foundation::RECT;
-use windows::Win32::Graphics::Direct3D11::{
-    ID3D11DepthStencilView, ID3D11DeviceContext, ID3D11RenderTargetView, ID3D11Resource,
-    ID3D11ShaderResourceView, ID3D11UnorderedAccessView, D3D11_VIEWPORT,
-};
-use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
-
-use crate::state::{
-    resolve_pending_targets, CacheSink, DepthStencilEntry, RenderTargetEntry, ReplayState, Stage,
-    TargetSink, UavKind, ViewTable,
-};
+use crate::pm::{BindDescriptor, Handle};
+use crate::state::Stage;
 
 /// The replay stage.
 pub const STAGE: &str = "D4";
@@ -121,53 +49,47 @@ pub const OPCODE_COUNT: usize = 64;
 pub const OPCODE_TABLE: u64 = 0x0001_4267_1154;
 /// The current-image address of the `D3D11: missing op code: %u` string.
 pub const MISSING_OPCODE_LOG: u64 = 0x0001_4349_83d0;
-/// The record opcode offset.
-pub const RECORD_OPCODE_OFFSET: usize = 0x10;
-/// The record size offset.
-pub const RECORD_SIZE_OFFSET: usize = 0x14;
-/// The record header size; the payload starts here.
-pub const RECORD_HEADER_SIZE: usize = 0x18;
 
-/// The client's 64-opcode space. The discriminant is the opcode byte.
+/// The client's 64-opcode space. The discriminant is the opcode.
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Opcode {
     End = 0x00,
-    Op01 = 0x01,
-    Op02 = 0x02,
-    Op03 = 0x03,
-    Op04 = 0x04,
-    Op05 = 0x05,
-    Op06 = 0x06,
+    BufferCopy = 0x01,
+    TextureRegionCopy = 0x02,
+    UpdateSubresource = 0x03,
+    TextureReadback = 0x04,
+    CopyResource = 0x05,
+    CopyResourceObjects = 0x06,
     ClearRenderTargetView = 0x07,
     ClearDepthStencilView = 0x08,
-    Op09 = 0x09,
-    Op0a = 0x0a,
-    Op0b = 0x0b,
-    Op0c = 0x0c,
-    Op0d = 0x0d,
-    Op0e = 0x0e,
-    Op0f = 0x0f,
-    Op10 = 0x10,
-    Op11 = 0x11,
-    Op12 = 0x12,
-    Op13 = 0x13,
-    Op14 = 0x14,
-    Op15 = 0x15,
-    Op16 = 0x16,
-    Op17 = 0x17,
-    Op18 = 0x18,
-    Op19 = 0x19,
-    Op1a = 0x1a,
-    Op1b = 0x1b,
-    Op1c = 0x1c,
+    ClearUnorderedAccessViewFloat = 0x09,
+    ClearUnorderedAccessViewUint = 0x0a,
+    ResolveSubresource = 0x0b,
+    RenderTargetSet = 0x0c,
+    RenderTargetApply = 0x0d,
+    GraphicsReset = 0x0e,
+    RenderStateApply = 0x0f,
+    ConstantBuffersVs = 0x10,
+    ConstantBuffersHs = 0x11,
+    ConstantBuffersDs = 0x12,
+    ConstantBuffersGs = 0x13,
+    ConstantBuffersPs = 0x14,
+    ConstantBuffersCs = 0x15,
+    ShaderResourcesVs = 0x16,
+    ShaderResourcesHs = 0x17,
+    ShaderResourcesDs = 0x18,
+    ShaderResourcesGs = 0x19,
+    ShaderResourcesPs = 0x1a,
+    ShaderResourcesCs = 0x1b,
+    Samplers = 0x1c,
     NoOp = 0x1d,
-    Op1e = 0x1e,
-    Op1f = 0x1f,
-    Op20 = 0x20,
+    UnorderedAccessViewsOm = 0x1e,
+    UnorderedAccessViewsCs = 0x1f,
+    ConstantUpload = 0x20,
     Op21 = 0x21,
-    Op22 = 0x22,
-    Op23 = 0x23,
+    IndexBuffer = 0x22,
+    VertexBuffers = 0x23,
     Op24 = 0x24,
     Draw = 0x25,
     DrawIndexed = 0x26,
@@ -175,23 +97,23 @@ pub enum Opcode {
     Op28 = 0x28,
     SetViewports = 0x29,
     SetScissorRects = 0x2a,
-    Op2b = 0x2b,
-    Op2c = 0x2c,
+    StencilRef = 0x2b,
+    BlendFactor = 0x2c,
     Op2d = 0x2d,
-    Op2e = 0x2e,
-    Op2f = 0x2f,
+    ComputeReset = 0x2e,
+    ComputeShader = 0x2f,
     Dispatch = 0x30,
-    Op31 = 0x31,
-    Op32 = 0x32,
-    Op33 = 0x33,
-    Op34 = 0x34,
-    Op35 = 0x35,
-    Op36 = 0x36,
-    Op37 = 0x37,
-    Op38 = 0x38,
-    Op39 = 0x39,
-    Op3a = 0x3a,
-    Op3b = 0x3b,
+    DispatchIndirect = 0x31,
+    GenerateMips = 0x32,
+    BeginEvent = 0x33,
+    EndEvent = 0x34,
+    SetMarker = 0x35,
+    QueryBegin = 0x36,
+    QueryEnd = 0x37,
+    QueryRowAppend = 0x38,
+    QueryBeginDisjoint = 0x39,
+    QueryEndDisjoint = 0x3a,
+    QueryMarkerRow = 0x3b,
     Op3c = 0x3c,
     Op3d = 0x3d,
     Op3e = 0x3e,
@@ -199,44 +121,43 @@ pub enum Opcode {
 }
 
 impl Opcode {
-    /// Every opcode in table order.
     pub const ALL: [Opcode; OPCODE_COUNT] = [
         Opcode::End,
-        Opcode::Op01,
-        Opcode::Op02,
-        Opcode::Op03,
-        Opcode::Op04,
-        Opcode::Op05,
-        Opcode::Op06,
+        Opcode::BufferCopy,
+        Opcode::TextureRegionCopy,
+        Opcode::UpdateSubresource,
+        Opcode::TextureReadback,
+        Opcode::CopyResource,
+        Opcode::CopyResourceObjects,
         Opcode::ClearRenderTargetView,
         Opcode::ClearDepthStencilView,
-        Opcode::Op09,
-        Opcode::Op0a,
-        Opcode::Op0b,
-        Opcode::Op0c,
-        Opcode::Op0d,
-        Opcode::Op0e,
-        Opcode::Op0f,
-        Opcode::Op10,
-        Opcode::Op11,
-        Opcode::Op12,
-        Opcode::Op13,
-        Opcode::Op14,
-        Opcode::Op15,
-        Opcode::Op16,
-        Opcode::Op17,
-        Opcode::Op18,
-        Opcode::Op19,
-        Opcode::Op1a,
-        Opcode::Op1b,
-        Opcode::Op1c,
+        Opcode::ClearUnorderedAccessViewFloat,
+        Opcode::ClearUnorderedAccessViewUint,
+        Opcode::ResolveSubresource,
+        Opcode::RenderTargetSet,
+        Opcode::RenderTargetApply,
+        Opcode::GraphicsReset,
+        Opcode::RenderStateApply,
+        Opcode::ConstantBuffersVs,
+        Opcode::ConstantBuffersHs,
+        Opcode::ConstantBuffersDs,
+        Opcode::ConstantBuffersGs,
+        Opcode::ConstantBuffersPs,
+        Opcode::ConstantBuffersCs,
+        Opcode::ShaderResourcesVs,
+        Opcode::ShaderResourcesHs,
+        Opcode::ShaderResourcesDs,
+        Opcode::ShaderResourcesGs,
+        Opcode::ShaderResourcesPs,
+        Opcode::ShaderResourcesCs,
+        Opcode::Samplers,
         Opcode::NoOp,
-        Opcode::Op1e,
-        Opcode::Op1f,
-        Opcode::Op20,
+        Opcode::UnorderedAccessViewsOm,
+        Opcode::UnorderedAccessViewsCs,
+        Opcode::ConstantUpload,
         Opcode::Op21,
-        Opcode::Op22,
-        Opcode::Op23,
+        Opcode::IndexBuffer,
+        Opcode::VertexBuffers,
         Opcode::Op24,
         Opcode::Draw,
         Opcode::DrawIndexed,
@@ -244,575 +165,468 @@ impl Opcode {
         Opcode::Op28,
         Opcode::SetViewports,
         Opcode::SetScissorRects,
-        Opcode::Op2b,
-        Opcode::Op2c,
+        Opcode::StencilRef,
+        Opcode::BlendFactor,
         Opcode::Op2d,
-        Opcode::Op2e,
-        Opcode::Op2f,
+        Opcode::ComputeReset,
+        Opcode::ComputeShader,
         Opcode::Dispatch,
-        Opcode::Op31,
-        Opcode::Op32,
-        Opcode::Op33,
-        Opcode::Op34,
-        Opcode::Op35,
-        Opcode::Op36,
-        Opcode::Op37,
-        Opcode::Op38,
-        Opcode::Op39,
-        Opcode::Op3a,
-        Opcode::Op3b,
+        Opcode::DispatchIndirect,
+        Opcode::GenerateMips,
+        Opcode::BeginEvent,
+        Opcode::EndEvent,
+        Opcode::SetMarker,
+        Opcode::QueryBegin,
+        Opcode::QueryEnd,
+        Opcode::QueryRowAppend,
+        Opcode::QueryBeginDisjoint,
+        Opcode::QueryEndDisjoint,
+        Opcode::QueryMarkerRow,
         Opcode::Op3c,
         Opcode::Op3d,
         Opcode::Op3e,
         Opcode::Op3f,
     ];
 
-    /// The opcode byte.
-    pub const fn as_u8(self) -> u8 {
-        self as u8
+    /// The opcode byte, or `None` above `0x3f`.
+    pub const fn from_u32(value: u32) -> Option<Self> {
+        if value > 0x3f {
+            return None;
+        }
+        Some(Self::ALL[value as usize])
     }
 
-    /// The opcode for a byte in `0..=0x3f`, or `None` for the missing-opcode
-    /// path.
-    pub const fn from_u8(value: u8) -> Option<Self> {
-        if value < OPCODE_COUNT as u8 {
-            Some(Self::ALL[value as usize])
-        } else {
-            None
+    pub const fn as_u32(self) -> u32 {
+        self as u32
+    }
+
+    /// The runtime name used in logs.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Opcode::End => "End",
+            Opcode::BufferCopy => "BufferCopy",
+            Opcode::TextureRegionCopy => "TextureRegionCopy",
+            Opcode::UpdateSubresource => "UpdateSubresource",
+            Opcode::TextureReadback => "TextureReadback",
+            Opcode::CopyResource => "CopyResource",
+            Opcode::CopyResourceObjects => "CopyResourceObjects",
+            Opcode::ClearRenderTargetView => "ClearRenderTargetView",
+            Opcode::ClearDepthStencilView => "ClearDepthStencilView",
+            Opcode::ClearUnorderedAccessViewFloat => "ClearUnorderedAccessViewFloat",
+            Opcode::ClearUnorderedAccessViewUint => "ClearUnorderedAccessViewUint",
+            Opcode::ResolveSubresource => "ResolveSubresource",
+            Opcode::RenderTargetSet => "RenderTargetSet",
+            Opcode::RenderTargetApply => "RenderTargetApply",
+            Opcode::GraphicsReset => "GraphicsReset",
+            Opcode::RenderStateApply => "RenderStateApply",
+            Opcode::ConstantBuffersVs => "ConstantBuffersVs",
+            Opcode::ConstantBuffersHs => "ConstantBuffersHs",
+            Opcode::ConstantBuffersDs => "ConstantBuffersDs",
+            Opcode::ConstantBuffersGs => "ConstantBuffersGs",
+            Opcode::ConstantBuffersPs => "ConstantBuffersPs",
+            Opcode::ConstantBuffersCs => "ConstantBuffersCs",
+            Opcode::ShaderResourcesVs => "ShaderResourcesVs",
+            Opcode::ShaderResourcesHs => "ShaderResourcesHs",
+            Opcode::ShaderResourcesDs => "ShaderResourcesDs",
+            Opcode::ShaderResourcesGs => "ShaderResourcesGs",
+            Opcode::ShaderResourcesPs => "ShaderResourcesPs",
+            Opcode::ShaderResourcesCs => "ShaderResourcesCs",
+            Opcode::Samplers => "Samplers",
+            Opcode::NoOp => "NoOp",
+            Opcode::UnorderedAccessViewsOm => "UnorderedAccessViewsOm",
+            Opcode::UnorderedAccessViewsCs => "UnorderedAccessViewsCs",
+            Opcode::ConstantUpload => "ConstantUpload",
+            Opcode::Op21 => "Op21",
+            Opcode::IndexBuffer => "IndexBuffer",
+            Opcode::VertexBuffers => "VertexBuffers",
+            Opcode::Op24 => "Op24",
+            Opcode::Draw => "Draw",
+            Opcode::DrawIndexed => "DrawIndexed",
+            Opcode::Op27 => "Op27",
+            Opcode::Op28 => "Op28",
+            Opcode::SetViewports => "SetViewports",
+            Opcode::SetScissorRects => "SetScissorRects",
+            Opcode::StencilRef => "StencilRef",
+            Opcode::BlendFactor => "BlendFactor",
+            Opcode::Op2d => "Op2d",
+            Opcode::ComputeReset => "ComputeReset",
+            Opcode::ComputeShader => "ComputeShader",
+            Opcode::Dispatch => "Dispatch",
+            Opcode::DispatchIndirect => "DispatchIndirect",
+            Opcode::GenerateMips => "GenerateMips",
+            Opcode::BeginEvent => "BeginEvent",
+            Opcode::EndEvent => "EndEvent",
+            Opcode::SetMarker => "SetMarker",
+            Opcode::QueryBegin => "QueryBegin",
+            Opcode::QueryEnd => "QueryEnd",
+            Opcode::QueryRowAppend => "QueryRowAppend",
+            Opcode::QueryBeginDisjoint => "QueryBeginDisjoint",
+            Opcode::QueryEndDisjoint => "QueryEndDisjoint",
+            Opcode::QueryMarkerRow => "QueryMarkerRow",
+            Opcode::Op3c => "Op3c",
+            Opcode::Op3d => "Op3d",
+            Opcode::Op3e => "Op3e",
+            Opcode::Op3f => "Op3f",
         }
     }
 
-    /// The handler-table target for this opcode, read from `0x142671154`.
-    pub const fn target(self) -> u64 {
-        HANDLER_TARGETS[self as usize]
+    /// `0x10..=0x15`, the six constant-buffer binds.
+    pub const fn is_constant_buffers(self) -> bool {
+        matches!(
+            self,
+            Opcode::ConstantBuffersVs
+                | Opcode::ConstantBuffersHs
+                | Opcode::ConstantBuffersDs
+                | Opcode::ConstantBuffersGs
+                | Opcode::ConstantBuffersPs
+                | Opcode::ConstantBuffersCs
+        )
     }
 
-    /// The read status of this opcode.
-    pub const fn handler(self) -> Handler {
-        HANDLERS[self as usize]
+    /// `0x16..=0x1b`, the six shader-resource binds.
+    pub const fn is_shader_resources(self) -> bool {
+        matches!(
+            self,
+            Opcode::ShaderResourcesVs
+                | Opcode::ShaderResourcesHs
+                | Opcode::ShaderResourcesDs
+                | Opcode::ShaderResourcesGs
+                | Opcode::ShaderResourcesPs
+                | Opcode::ShaderResourcesCs
+        )
     }
 
-    /// The short name used in logs and docs.
-    pub const fn name(self) -> &'static str {
-        OPCODE_NAMES[self as usize]
+    /// `0x10..0x1c`, `0x1e` and `0x1f`: the records with the stage-bind shape.
+    pub const fn is_stage_bind(self) -> bool {
+        self.is_constant_buffers()
+            || self.is_shader_resources()
+            || matches!(
+                self,
+                Opcode::UnorderedAccessViewsOm | Opcode::UnorderedAccessViewsCs
+            )
+    }
+
+    /// The stage of the per-stage bind opcodes `0x10..=0x1b`; the stage byte
+    /// the replay initializer `FUN_142661c40` writes is 0 VS, 1 HS, 2 DS,
+    /// 3 GS, 6 PS, 7 CS.
+    pub const fn bind_stage(self) -> Option<Stage> {
+        match self {
+            Opcode::ConstantBuffersVs | Opcode::ShaderResourcesVs => Some(Stage::Vs),
+            Opcode::ConstantBuffersHs | Opcode::ShaderResourcesHs => Some(Stage::Hs),
+            Opcode::ConstantBuffersDs | Opcode::ShaderResourcesDs => Some(Stage::Ds),
+            Opcode::ConstantBuffersGs | Opcode::ShaderResourcesGs => Some(Stage::Gs),
+            Opcode::ConstantBuffersPs | Opcode::ShaderResourcesPs => Some(Stage::Ps),
+            Opcode::ConstantBuffersCs | Opcode::ShaderResourcesCs => Some(Stage::Cs),
+            _ => None,
+        }
     }
 }
 
-/// Whether a handler's context call and arguments are fully read.
+/// The handler targets of the 64-entry table at `0x142671154` (dword RVAs
+/// resolved against the image base), in opcode order.
+pub const HANDLER_TARGETS: [u64; OPCODE_COUNT] = [
+    0x14267102d,
+    0x14266c805,
+    0x14266ca72,
+    0x14266cc1a,
+    0x14266ce03,
+    0x14266d0f4,
+    0x14266d16b,
+    0x14266d1ab,
+    0x14266d1ed,
+    0x14266d22d,
+    0x14266d298,
+    0x14266d303,
+    0x14266d36b,
+    0x14266e55c,
+    0x14266e6d3,
+    0x14266e7a7,
+    0x14266e9da,
+    0x14266ea13,
+    0x14266ea4c,
+    0x14266ea85,
+    0x14266eabe,
+    0x14266eaf7,
+    0x14266eb30,
+    0x14266ec66,
+    0x14266eda6,
+    0x14266eee6,
+    0x14266f026,
+    0x14266f166,
+    0x14266f2a6,
+    0x14266c736,
+    0x14266f323,
+    0x14266f466,
+    0x14266f5a6,
+    0x14266f659,
+    0x14266f71a,
+    0x14266f7dd,
+    0x14266f919,
+    0x1426701c9,
+    0x142670267,
+    0x142670320,
+    0x142670409,
+    0x1426704b7,
+    0x142670538,
+    0x1426705a8,
+    0x1426705dc,
+    0x142670639,
+    0x14267067b,
+    0x1426706e5,
+    0x14267072a,
+    0x142670789,
+    0x142670803,
+    0x1426709ae,
+    0x142670a25,
+    0x142670a53,
+    0x142670a9d,
+    0x142670af9,
+    0x142670b49,
+    0x142670c3a,
+    0x142670c9c,
+    0x142670d02,
+    0x142670da3,
+    0x142670e14,
+    0x142670ed8,
+    0x142670f3b,
+];
+
+/// Whether a handler's D3D11 call is executed by the sink or stays open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Handler {
-    /// The sink method named here is the read client call.
-    Implemented(&'static str),
-    /// The handler is read only up to the named gap; the executor logs it and
-    /// does not call an operation.
+    /// The handler is read; the executor parses its payload and calls the
+    /// matching [`Sink`] method.
+    Implemented,
+    /// The handler's target is not in the image; the executor calls
+    /// [`Sink::open`] and never an operation method.
     Open(&'static str),
 }
 
-/// The 64 table targets, in opcode order. Read from the dwords at
-/// `0x142671154` (each is `0x140000000 + RVA`).
-pub const HANDLER_TARGETS: [u64; OPCODE_COUNT] = [
-    0x1426_7102d,
-    0x1426_6c805,
-    0x1426_6ca72,
-    0x1426_6cc1a,
-    0x1426_6ce03,
-    0x1426_6d0f4,
-    0x1426_6d16b,
-    0x1426_6d1ab,
-    0x1426_6d1ed,
-    0x1426_6d22d,
-    0x1426_6d298,
-    0x1426_6d303,
-    0x1426_6d36b,
-    0x1426_6e55c,
-    0x1426_6e6d3,
-    0x1426_6e7a7,
-    0x1426_6e9da,
-    0x1426_6ea13,
-    0x1426_6ea4c,
-    0x1426_6ea85,
-    0x1426_6eabe,
-    0x1426_6eaf7,
-    0x1426_6eb30,
-    0x1426_6ec66,
-    0x1426_6eda6,
-    0x1426_6eee6,
-    0x1426_6f026,
-    0x1426_6f166,
-    0x1426_6f2a6,
-    0x1426_6c736,
-    0x1426_6f323,
-    0x1426_6f466,
-    0x1426_6f5a6,
-    0x1426_6f659,
-    0x1426_6f71a,
-    0x1426_6f7dd,
-    0x1426_6f919,
-    0x1426_701c9,
-    0x1426_70267,
-    0x1426_70320,
-    0x1426_70409,
-    0x1426_704b7,
-    0x1426_70538,
-    0x1426_705a8,
-    0x1426_705dc,
-    0x1426_70639,
-    0x1426_7067b,
-    0x1426_706e5,
-    0x1426_7072a,
-    0x1426_70789,
-    0x1426_70803,
-    0x1426_709ae,
-    0x1426_70a25,
-    0x1426_70a53,
-    0x1426_70a9d,
-    0x1426_70af9,
-    0x1426_70b49,
-    0x1426_70c3a,
-    0x1426_70c9c,
-    0x1426_70d02,
-    0x1426_70da3,
-    0x1426_70e14,
-    0x1426_70ed8,
-    0x1426_70f3b,
-];
+impl Opcode {
+    /// The handler state of every opcode.
+    pub const fn handler(self) -> Handler {
+        match self {
+            Opcode::Op21 => Handler::Open(
+                "no producer writes 0x21 and the handler's field meaning is unsettled (R2)",
+            ),
+            Opcode::Op24 => {
+                Handler::Open("the stage-cache apply at 0x14266f919 (0x2b0 bytes) is not decoded")
+            }
+            Opcode::Op2d => Handler::Open(
+                "the profiler method +0x48 on [device+0xa0] (0x142670639) is not in the image",
+            ),
+            Opcode::Op3c | Opcode::Op3d => {
+                Handler::Open("the profiler method +0x30 on [device+0xa0] is not in the image")
+            }
+            Opcode::Op3e | Opcode::Op3f => {
+                Handler::Open("the profiler method +0x38 on [device+0xa0] is not in the image")
+            }
+            _ => Handler::Implemented,
+        }
+    }
+}
 
-const OPCODE_NAMES: [&str; OPCODE_COUNT] = [
-    "End",
-    "Op01",
-    "Op02",
-    "Op03",
-    "Op04",
-    "Op05",
-    "Op06",
-    "ClearRenderTargetView",
-    "ClearDepthStencilView",
-    "Op09",
-    "Op0a",
-    "Op0b",
-    "Op0c",
-    "Op0d",
-    "Op0e",
-    "Op0f",
-    "Op10",
-    "Op11",
-    "Op12",
-    "Op13",
-    "Op14",
-    "Op15",
-    "Op16",
-    "Op17",
-    "Op18",
-    "Op19",
-    "Op1a",
-    "Op1b",
-    "Op1c",
-    "NoOp",
-    "Op1e",
-    "Op1f",
-    "Op20",
-    "Op21",
-    "Op22",
-    "Op23",
-    "Op24",
-    "Draw",
-    "DrawIndexed",
-    "Op27",
-    "Op28",
-    "SetViewports",
-    "SetScissorRects",
-    "Op2b",
-    "Op2c",
-    "Op2d",
-    "Op2e",
-    "Op2f",
-    "Dispatch",
-    "Op31",
-    "Op32",
-    "Op33",
-    "Op34",
-    "Op35",
-    "Op36",
-    "Op37",
-    "Op38",
-    "Op39",
-    "Op3a",
-    "Op3b",
-    "Op3c",
-    "Op3d",
-    "Op3e",
-    "Op3f",
-];
+// ---------------------------------------------------------------------------
+// Payloads (record frame; the record's first byte is +0x00)
+// ---------------------------------------------------------------------------
 
-const HANDLERS: [Handler; OPCODE_COUNT] = [
-    Handler::Implemented("end"),
-    Handler::Open(
-        "pm resource handle at +0x18 and a second qword at +0x20; SyncBufferForUsage then \
-         context +0x18/+0x170/+0x70/+0x78/+0x10 (update/map/copy/unmap); the resource table \
-         and the map/copy path are not implemented",
-    ),
-    Handler::Open(
-        "format-size helpers 0x14265b2c0/0x141f122f0 and a resource descriptor at +0x18; the \
-         payload maps a texture update whose resource table is not implemented",
-    ),
-    Handler::Open(
-        "UpdateSubresource at context +0x180; the source data and box are out-of-band pointers, \
-         so the record bytes alone cannot form the call",
-    ),
-    Handler::Open(
-        "Map/Unmap record: resource handle at +0x18, fields at +0x20/+0x30/+0x40, helpers \
-         0x14265b2c0/0x141f122f0/0x142669b10, then context +0x70 (Map) and +0x78 (Unmap); the \
-         resource table and map/unmap path are not implemented. (The earlier ClearDepthStencilView \
-         mapping was wrong: the depth clear is 0x08, not 0x04.)",
-    ),
-    Handler::Open(
-        "two resource handles at +0x18/+0x20 resolved through SyncBufferForUsage; CopyResource \
-         at context +0x178; the resource table is not implemented",
-    ),
-    Handler::Open(
-        "pm resource pointers at +0x18/+0x20 dereferenced at +0x8; CopyResource at context \
-         +0x178; the resource table is not implemented",
-    ),
-    Handler::Implemented("clear_render_target_view"),
-    Handler::Implemented("clear_depth_stencil_view"),
-    Handler::Open(
-        "ClearUnorderedAccessViewFloat (+0x1a0): UAV view at +0x18, four f32 at +0x20; the \
-         preceding SyncBufferForUsage uses the out-of-band resource descriptor at +0x10 and \
-         usage word at +0x38",
-    ),
-    Handler::Open(
-        "ClearUnorderedAccessViewUint (+0x198): UAV view at +0x18, four u32 at +0x20; the \
-         preceding SyncBufferForUsage uses the out-of-band resource descriptor at +0x10 and \
-         usage word at +0x38",
-    ),
-    Handler::Open(
-        "ResolveSubresource (+0x1c8): destination descriptor at +0x18 and source descriptor at \
-         +0x20 (each dereferenced at +0x8/+0x34), format from the table 0x1434965d0; the \
-         resource descriptors are out-of-band pointers",
-    ),
-    Handler::Implemented("set_render_target_set"),
-    Handler::Implemented("resolve_render_target_set"),
-    Handler::Open(
-        "graphics-state reset: zeroes five constant-buffer counters and six resource-cache \
-         counters, flushes the UAV cache through 0x1426790e0 \
-         (OMSetRenderTargetsAndUnorderedAccessViews +0x110), then copies the 0x58-byte state \
-         block at [record+0x18]+0x28; the state block pointer is out-of-band",
-    ),
-    Handler::Open(
-        "state-block apply at [record+0x18]: IASetInputLayout (+0x88), IASetPrimitiveTopology \
-         (+0xc0), VSSetShader (+0x58), PSSetShader (+0x48), DSSetShader (+0x200), HSSetShader \
-         (+0x1e0), GSSetShader (+0xb8), OMSetDepthStencilState (+0x120), OMSetBlendState \
-         (+0x118), RSSetState (+0x158), pm blend-state slot (pm+0xa0 vtable +0x48) and a \
-         0x58-byte block at state-block +0x60; the state block is out-of-band",
-    ),
-    Handler::Open(
-        "VSSetConstantBuffers cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x142676130 runs SyncBufferForUsage per element and defers the bind to the \
-         end-record flush 0x142660620 (stage 0: VSSetConstantBuffers +0x38 on the zero path, \
-         pm extension +0x3b8 on the bind path); the array and resource objects are out-of-band",
-    ),
-    Handler::Open(
-        "HSSetConstantBuffers cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x142676130 runs SyncBufferForUsage per element and defers the bind to the \
-         end-record flush 0x142660620 (stage 1: HSSetConstantBuffers +0x1f0 on the zero path, \
-         pm extension +0x3c0 on the bind path); the array and resource objects are out-of-band",
-    ),
-    Handler::Open(
-        "DSSetConstantBuffers cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x142676130 runs SyncBufferForUsage per element and defers the bind to the \
-         end-record flush 0x142660620 (stage 2: DSSetConstantBuffers +0x210 on the zero path, \
-         pm extension +0x3c8 on the bind path); the array and resource objects are out-of-band",
-    ),
-    Handler::Open(
-        "GSSetConstantBuffers cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x142676130 runs SyncBufferForUsage per element and defers the bind to the \
-         end-record flush 0x142660620 (stage 3: GSSetConstantBuffers +0xb0 on the zero path, \
-         pm extension +0x3d0 on the bind path); the array and resource objects are out-of-band",
-    ),
-    Handler::Open(
-        "PSSetConstantBuffers cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x142676130 runs SyncBufferForUsage per element and defers the bind to the \
-         end-record flush 0x142660620 (stage 6: PSSetConstantBuffers +0x80 on the zero path, \
-         pm extension +0x3d8 on the bind path); the array and resource objects are out-of-band",
-    ),
-    Handler::Open(
-        "CSSetConstantBuffers cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x142676130 runs SyncBufferForUsage per element and defers the bind to the \
-         end-record flush 0x142660620 (stage 7: CSSetConstantBuffers +0x238 on the zero path, \
-         pm extension +0x3e0 on the bind path); the array and resource objects are out-of-band",
-    ),
-    Handler::Open(
-        "VSSetShaderResources cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x1426781b0 runs SyncBufferForUsage per element and the bind is deferred to \
-         0x142678bf0 -> VSSetShaderResources (+0xc8); the array and resource objects are \
-         out-of-band",
-    ),
-    Handler::Open(
-        "HSSetShaderResources cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x1426781b0 runs SyncBufferForUsage per element and the bind is deferred to \
-         0x142678570 -> HSSetShaderResources (+0x1d8); the array and resource objects are \
-         out-of-band",
-    ),
-    Handler::Open(
-        "DSSetShaderResources cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x1426781b0 runs SyncBufferForUsage per element and the bind is deferred to \
-         0x142678710 -> DSSetShaderResources (+0x1f8); the array and resource objects are \
-         out-of-band",
-    ),
-    Handler::Open(
-        "GSSetShaderResources cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x1426781b0 runs SyncBufferForUsage per element and the bind is deferred to \
-         0x142678d90 -> GSSetShaderResources (+0xf8); the array and resource objects are \
-         out-of-band",
-    ),
-    Handler::Open(
-        "PSSetShaderResources cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x1426781b0 runs SyncBufferForUsage per element and the bind is deferred to \
-         0x142678a50 -> PSSetShaderResources (+0x40); the array and resource objects are \
-         out-of-band",
-    ),
-    Handler::Open(
-        "CSSetShaderResources cache: start slot +0x1c, count +0x20, 0x20-byte descriptor array \
-         +0x28; 0x1426781b0 runs SyncBufferForUsage per element and the bind is deferred to \
-         0x1426788b0 -> CSSetShaderResources (+0x218); the array and resource objects are \
-         out-of-band",
-    ),
-    Handler::Open(
-        "a table-dispatched function selected by a payload byte; the table target is not read",
-    ),
-    Handler::Implemented("no_op"),
-    Handler::Open(
-        "shader-resource bind for a stage: start slot at +0x1c, count at +0x20, 0x20-byte \
-         element array pointer at +0x28; SyncBufferForUsage per element; deferred cache flush",
-    ),
-    Handler::Open(
-        "shader-resource bind for a stage: start slot at +0x1c, count at +0x20, 0x20-byte \
-         element array pointer at +0x28; SyncBufferForUsage per element; deferred cache flush",
-    ),
-    Handler::Open(
-        "constant upload through 0x1426798c0 and a function pointer; the upload cadence and \
-         target are not implemented",
-    ),
-    Handler::Open("resource lookup then an object vtable slot 0 call; the object type is not read"),
-    Handler::Open(
-        "resource lookup then 0x1426608a0 and a function pointer; the cache update is not \
-         implemented",
-    ),
-    Handler::Open(
-        "resource lookup then 0x1426608a0 and a function pointer; the cache update is not \
-         implemented",
-    ),
-    Handler::Open(
-        "stage-cache apply; calls SyncBufferForUsage and the stage setters; the deferred cache \
-         state is not implemented",
-    ),
-    Handler::Implemented("draw"),
-    Handler::Implemented("draw_indexed"),
-    Handler::Open(
-        "two SyncBufferForUsage lookups and a pm cache +0x50 call with a descriptor at +0x20; \
-         the cache method is not read",
-    ),
-    Handler::Open(
-        "two SyncBufferForUsage lookups and a pm cache +0x58 call with a descriptor at +0x20; \
-         the cache method is not read",
-    ),
-    Handler::Implemented("set_viewport"),
-    Handler::Implemented("set_scissor_rect"),
-    Handler::Open(
-        "OMSetDepthStencilState at context +0x120; the state comes from the cached state block \
-         and the stencil ref is at +0x18",
-    ),
-    Handler::Open(
-        "OMSetBlendState at context +0x118; the state comes from the cached state block, the \
-         blend factor is at +0x10 and the sample mask at +0x20",
-    ),
-    Handler::Open(
-        "pm object at queue +0x38, +0x48 call with the 16-byte payload at +0x10 shuffled \
-         to float args and a byte arg (call site 0x142670667); the same setter shape as \
-         the device+0xa0 blend call, ruled out as a render-target bind trigger; the \
-         cache method is not read",
-    ),
-    Handler::Open(
-        "flushes the PS shader-resource cache (0x142678f30); the deferred cache state is not \
-         implemented",
-    ),
-    Handler::Open(
-        "CSSetShader at context +0x228 (call site 0x1426706fb): the shader handle is at \
-         [state+0x8] with NULL class instances and count 0, where the state object pointer \
-         is at +0x18; the state object is out-of-band",
-    ),
-    Handler::Implemented("dispatch"),
-    Handler::Open(
-        "DispatchIndirect at context +0x150; the buffer handle at +0x18 is resolved through \
-         SyncBufferForUsage and the offset is at +0x20; the resource table is not implemented",
-    ),
-    Handler::Open(
-        "creates an SRV through the device and calls GenerateMips at context +0x1b0; the SRV \
-         creation is not implemented",
-    ),
-    Handler::Open(
-        "ID3DUserDefinedAnnotation::BeginEvent with a string pointer at +0x10; annotation \
-         events are not part of the context sink",
-    ),
-    Handler::Open(
-        "ID3DUserDefinedAnnotation::EndEvent; annotation events are not part of the context \
-         sink",
-    ),
-    Handler::Open(
-        "ID3DUserDefinedAnnotation::SetMarker with a string pointer at +0x10; annotation \
-         events are not part of the context sink",
-    ),
-    Handler::Open(
-        "Begin(query) at context +0xd8 with a query taken from an array pointer at +0x18; the \
-         query array is out-of-band",
-    ),
-    Handler::Open(
-        "End(query) at context +0xe0 with a query taken from an array pointer at +0x18; the \
-         query array is out-of-band",
-    ),
-    Handler::Open(
-        "appends a query result to a list (0x142679ff0/0x142388210/memcpy); the list state is \
-         not implemented",
-    ),
-    Handler::Open(
-        "Begin+End on two queries from an array at +0x10; the query array is out-of-band",
-    ),
-    Handler::Open("End on two queries from an array at +0x10; the query array is out-of-band"),
-    Handler::Open("grows a query list (0x1424c45a0); the list state is not implemented"),
-    Handler::Open(
-        "pm query/event method +0x30 with payload at +0x18/+0x20; the pm object is not read",
-    ),
-    Handler::Open(
-        "pm query/event method +0x30 with payload at +0x10/+0x20; the pm object is not read",
-    ),
-    Handler::Open("pm method +0x38 with payload at +0x18; the pm object is not read"),
-    Handler::Open("pm method +0x38 in a loop; the pm object is not read"),
-];
-
-/// One record header, parsed from the first [`RECORD_HEADER_SIZE`] bytes.
+/// A `D3D11_BOX` as the handlers build it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RecordHeader {
-    pub opcode: u32,
+pub struct CopyBox {
+    pub left: u32,
+    pub top: u32,
+    pub front: u32,
+    pub right: u32,
+    pub bottom: u32,
+    pub back: u32,
+}
+
+/// `0x01` (`0x14266c805`): `+0x08` the source resource the replay syncs
+/// (`Sync(S, 0x3fff, 0)`), `+0x10` the destination buffer descriptor,
+/// `+0x18` the offset, `+0x1c` the destination x, `+0x20` the byte size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BufferCopy {
+    pub source: Handle,
+    pub destination: Handle,
+    pub offset: u32,
+    pub x: u32,
+    pub size: u64,
+}
+
+/// `0x02` (`0x14266ca72`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextureRegionCopy {
+    pub source: Handle,
+    pub destination: Handle,
+    pub source_array: u32,
+    pub source_mip: u32,
+    pub left: u32,
+    pub top: u32,
+    pub front: u32,
+    pub destination_array: u32,
+    pub destination_mip: u32,
+    pub x: u32,
+    pub y: u32,
+    pub z: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// `0x03` (`0x14266cc1a`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UpdateSubresource {
+    pub data: Handle,
+    pub destination: Handle,
+    pub offset: u32,
+    pub row_pitch: u32,
+    pub array: u32,
+    pub mip: u32,
+    pub left: u32,
+    pub top: u32,
+    pub width: u32,
+    pub height: u32,
+    pub depth: u32,
+}
+
+/// `0x05`/`0x06`: `+0x08` the source, `+0x10` the destination.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ResourcePair {
+    pub source: Handle,
+    pub destination: Handle,
+}
+
+/// `0x07`: `+0x08` the view, `+0x10` four `f32`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ClearRenderTargetView {
+    pub view: Handle,
+    pub colour: [f32; 4],
+}
+
+/// `0x08` (`0x14266d1ed`): `ClearDepthStencilView(view, flags = dword
+/// +0x10, depth = f32 +0x14, stencil = byte +0x18)`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ClearDepthStencilView {
+    pub view: Handle,
+    pub flags: u32,
+    pub depth: f32,
+    pub stencil: u8,
+}
+
+/// `0x09`/`0x0a`: `+0x08` the native view, `+0x10` four values, `+0x20`
+/// the resource the replay syncs with the write flag.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ClearUnorderedAccessView {
+    pub view: Handle,
+    pub values: [u32; 4],
+    pub resource: Handle,
+}
+
+/// `0x0b` (`0x14266d303`): `+0x08` the source, `+0x10` the destination.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ResolveSubresource {
+    pub source: Handle,
+    pub destination: Handle,
+}
+
+/// `0x0c` (`0x14266d36b`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RenderTargetSet {
+    pub count: u32,
+    pub render_targets: Handle,
+    pub depth_stencil: Handle,
+    pub state_id: u64,
+}
+
+/// `0x0e`, `0x0f`, `0x2e`, `0x2f`, `0x32`: one object handle at `+0x08`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ObjectRecord {
+    pub object: Handle,
+}
+
+/// `0x10..=0x1b`, `0x1e`, `0x1f` (`FUN_142676130` and the twins): stage
+/// byte `+0x08`, start `+0x0c`, count `+0x10`, the 0x20-byte descriptor
+/// array `+0x18`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StageBind {
+    pub kind: BindKind,
+    pub stage: Stage,
+    pub start: u32,
+    pub descriptors: Vec<BindDescriptor>,
+}
+
+/// Which of the three stage-bind families a record belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BindKind {
+    ConstantBuffers,
+    ShaderResources,
+    UnorderedAccessViews,
+}
+
+/// `0x1c` (`0x14266f2a6`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SamplerBind {
+    pub stage_index: u8,
+    pub start: u32,
+    pub samplers: Vec<Handle>,
+}
+
+/// `0x20` (`0x14266f5a6`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ConstantUpload {
+    pub stage: u8,
+    pub start: u32,
+    pub key: u64,
     pub size: u32,
 }
 
-impl RecordHeader {
-    /// Parse the little-endian opcode and size. The slice must contain the
-    /// 0x18-byte header.
-    pub fn parse(bytes: &[u8]) -> Result<Self, Error> {
-        if bytes.len() < RECORD_HEADER_SIZE {
-            return Err(Error::TruncatedHeader {
-                offset: 0,
-                available: bytes.len(),
-            });
-        }
-        Ok(Self {
-            opcode: u32::from_le_bytes(bytes[0x10..0x14].try_into().expect("4 bytes")),
-            size: u32::from_le_bytes(bytes[0x14..0x18].try_into().expect("4 bytes")),
-        })
-    }
+/// `0x22` (`0x14266f71a`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IndexBuffer {
+    pub buffer: Handle,
+    pub offset: u32,
+    pub format: u32,
+    pub tracked: u8,
 }
 
-/// One record: its header and the exact bytes the client advances over.
-#[derive(Clone, Copy, Debug)]
-pub struct Record<'a> {
-    pub header: RecordHeader,
-    pub bytes: &'a [u8],
+/// `0x23` (`0x14266f7dd`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VertexBuffers {
+    pub start: u32,
+    pub buffers: Vec<Handle>,
+    pub strides: Vec<u32>,
+    pub offsets: Vec<u32>,
 }
 
-impl<'a> Record<'a> {
-    /// Parse a record from a stream that starts at the record. The size is
-    /// validated against `bytes.len()` and must include the header.
-    pub fn parse(bytes: &'a [u8]) -> Result<Self, Error> {
-        let header = RecordHeader::parse(bytes)?;
-        let size = header.size as usize;
-        if size < RECORD_HEADER_SIZE {
-            return Err(Error::InvalidRecordSize {
-                offset: 0,
-                size: header.size,
-            });
-        }
-        if size > bytes.len() {
-            return Err(Error::TruncatedRecord {
-                offset: 0,
-                size: header.size,
-                available: bytes.len(),
-            });
-        }
-        Ok(Self {
-            header,
-            bytes: &bytes[..size],
-        })
-    }
-
-    /// The payload after the 0x18-byte header.
-    pub fn payload(&self) -> &'a [u8] {
-        &self.bytes[RECORD_HEADER_SIZE..]
-    }
-
-    /// The opcode, or `None` for the missing-opcode path.
-    pub fn opcode(&self) -> Option<Opcode> {
-        Opcode::from_u8(self.header.opcode as u8)
-            .filter(|_| self.header.opcode < OPCODE_COUNT as u32)
-    }
-
-    fn field(&self, offset: usize, width: usize) -> Result<&'a [u8], Error> {
-        let end = offset.checked_add(width).ok_or(Error::FieldOutOfRange {
-            field_offset: offset,
-            width,
-            record_size: self.bytes.len(),
-        })?;
-        self.bytes.get(offset..end).ok_or(Error::FieldOutOfRange {
-            field_offset: offset,
-            width,
-            record_size: self.bytes.len(),
-        })
-    }
-
-    /// A little-endian `u8` at an absolute record offset.
-    pub fn u8_at(&self, offset: usize) -> Result<u8, Error> {
-        Ok(self.field(offset, 1)?[0])
-    }
-
-    /// A little-endian `u32` at an absolute record offset.
-    pub fn u32_at(&self, offset: usize) -> Result<u32, Error> {
-        Ok(u32::from_le_bytes(
-            self.field(offset, 4)?.try_into().expect("4 bytes"),
-        ))
-    }
-
-    /// A little-endian `i32` at an absolute record offset.
-    pub fn i32_at(&self, offset: usize) -> Result<i32, Error> {
-        Ok(i32::from_le_bytes(
-            self.field(offset, 4)?.try_into().expect("4 bytes"),
-        ))
-    }
-
-    /// A little-endian `f32` at an absolute record offset.
-    pub fn f32_at(&self, offset: usize) -> Result<f32, Error> {
-        Ok(f32::from_bits(self.u32_at(offset)?))
-    }
-
-    /// A little-endian `u64` at an absolute record offset.
-    pub fn u64_at(&self, offset: usize) -> Result<u64, Error> {
-        Ok(u64::from_le_bytes(
-            self.field(offset, 8)?.try_into().expect("8 bytes"),
-        ))
-    }
-
-    /// Four little-endian `f32` values at an absolute record offset.
-    pub fn f32x4_at(&self, offset: usize) -> Result<[f32; 4], Error> {
-        let bytes = self.field(offset, 16)?;
-        let mut values = [0.0; 4];
-        for (index, value) in values.iter_mut().enumerate() {
-            *value =
-                f32::from_le_bytes(bytes[index * 4..index * 4 + 4].try_into().expect("4 bytes"));
-        }
-        Ok(values)
-    }
+/// `0x25`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Draw {
+    pub vertex_count: u32,
+    pub instance_count: u32,
+    pub start_vertex: u32,
+    pub start_instance: u32,
 }
 
-/// A viewport, in the client's `D3D11_VIEWPORT` field order.
+/// `0x26`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DrawIndexed {
+    pub index_count: u32,
+    pub instance_count: u32,
+    pub start_index: u32,
+    pub base_vertex: i32,
+    pub start_instance: u32,
+}
+
+/// `0x27`/`0x28` (`0x142670320`, `0x142670409`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DynamicAllocPair {
+    pub a: Handle,
+    pub w0: u32,
+    pub w1: u32,
+    pub b: Handle,
+    pub state_id: u32,
+}
+
+/// `0x29`: six `f32` at `+0x08`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Viewport {
     pub x: f32,
@@ -823,8 +637,7 @@ pub struct Viewport {
     pub max_depth: f32,
 }
 
-/// A scissor rectangle. The client passes these four values to
-/// `RSSetScissorRects`.
+/// `0x2a`: left, top, right, bottom at `+0x08`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScissorRect {
     pub left: i32,
@@ -833,757 +646,292 @@ pub struct ScissorRect {
     pub bottom: i32,
 }
 
-/// The resolved `0x0c` record fields. `render_targets` and `depth_stencil`
-/// are handles into [`ResourceTable`]; `state_id` is opaque and saved for
-/// `0x27`/`0x28`.
+/// `0x31`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RenderTargetSet {
-    pub count: u32,
-    pub render_targets: u64,
-    pub depth_stencil: u64,
-    pub state_id: u64,
+pub struct DispatchIndirect {
+    pub buffer: Handle,
+    pub offset: u32,
 }
 
-/// What the executor did with a stream.
+/// `0x36`/`0x37`: the query set at `+0x08`, the slot byte at `+0x10`, the
+/// sub index at `+0x14`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QuerySlot {
+    pub set: Handle,
+    pub slot: u8,
+    pub sub: u32,
+}
+
+/// `0x38` (`0x142670af9`): the 0x28-byte result row appended to the list
+/// at `this+0x88`, whose sub-vector then prepends `n` last-begun queries
+/// `[Q+0x40][first_sub..]` (`FUN_142388210`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct QueryRow {
+    /// `+0x08`: the query set the row's queries come from.
+    pub set: Handle,
+    /// Row `+0x00` = the writer's `w0 | w1 << 32` (record `+0x10`).
+    pub word_00: u64,
+    /// Record `+0x18` low: the first sub index of `[Q+0x40]` the prepend
+    /// copies from.
+    pub first_sub: u32,
+    /// Record `+0x1c` high: `n`, the number of queries prepended.
+    pub count: u32,
+    /// Row `+0x08` = the writer's `w2` (record `+0x20`).
+    pub word_08: u32,
+}
+
+/// `0x39`/`0x3a`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DisjointQuery {
+    pub set: Handle,
+    pub index: u32,
+}
+
+/// `0x3b`: the 0x20-byte marker row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QueryMarkerRow {
+    pub word_00: u64,
+    pub word_08: u64,
+    pub word_10: u32,
+    pub word_14: u32,
+    pub word_18: u32,
+}
+
+/// One parsed record handed to the sink.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Payload {
+    BufferCopy(BufferCopy),
+    TextureRegionCopy(TextureRegionCopy),
+    UpdateSubresource(UpdateSubresource),
+    TextureReadback(std::boxed::Box<UpdateSubresource>),
+    CopyResource(ResourcePair),
+    CopyResourceObjects(ResourcePair),
+    ClearRenderTargetView(ClearRenderTargetView),
+    ClearDepthStencilView(ClearDepthStencilView),
+    ClearUnorderedAccessViewFloat(ClearUnorderedAccessView),
+    ClearUnorderedAccessViewUint(ClearUnorderedAccessView),
+    ResolveSubresource(ResolveSubresource),
+    RenderTargetSet(RenderTargetSet),
+    GraphicsReset(ObjectRecord),
+    RenderStateApply(ObjectRecord),
+    ConstantBuffers(StageBind),
+    ShaderResources(StageBind),
+    UnorderedAccessViews(StageBind),
+    Samplers(SamplerBind),
+    ConstantUpload(ConstantUpload),
+    IndexBuffer(IndexBuffer),
+    VertexBuffers(VertexBuffers),
+    Draw(Draw),
+    DrawIndexed(DrawIndexed),
+    DynamicAllocPair(DynamicAllocPair),
+    Viewport(Viewport),
+    ScissorRect(ScissorRect),
+    StencilRef(u8),
+    BlendFactor([f32; 4]),
+    ComputeReset(ObjectRecord),
+    ComputeShader(ObjectRecord),
+    Dispatch([u32; 3]),
+    DispatchIndirect(DispatchIndirect),
+    GenerateMips(ObjectRecord),
+    BeginEvent(Handle),
+    SetMarker(Handle),
+    QueryBegin(QuerySlot),
+    QueryEnd(QuerySlot),
+    QueryRowAppend(QueryRow),
+    QueryBeginDisjoint(DisjointQuery),
+    QueryEndDisjoint(DisjointQuery),
+    QueryMarkerRow(QueryMarkerRow),
+}
+
+/// A record the walk yields: its opcode and its parsed payload (`None` for
+/// the records without one and the open handlers).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Record {
+    pub opcode: Opcode,
+    pub payload: Option<Payload>,
+}
+
+// ---------------------------------------------------------------------------
+// The sink
+// ---------------------------------------------------------------------------
+
+/// An unresolved pm-internal call inside an executed handler.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum OpenCall {
+    /// `0x0f` step 9: `[device+0xa0]->vtbl[0x48](obj, kind, [sc+0x68],
+    /// [sc+0x6c])` at `0x14266e91f`.
+    PmBlend { kind: u8, arg_68: f32, arg_6c: f32 },
+    /// `0x22`/`0x23`: the dirty-cache note `FUN_1426608a0(&cache, ctx,
+    /// &{buf, fmix64(buf)}, ...)` after the IA bind.
+    DirtyCacheNote { buffer: Handle },
+    /// `0x27`/`0x28`: `[this+0x38]->vtbl[+0x50 | +0x58](obj, ctx, a, w0,
+    /// w1, b, state_id)` after the per-draw flush.
+    PmCacheMethod {
+        opcode: Opcode,
+        a: Handle,
+        w0: u32,
+        w1: u32,
+        b: Handle,
+        state_id: u32,
+    },
+    /// `0x04`: the staging texture create `FUN_142669b10` (body not read);
+    /// the readback is skipped. Also reported when a block-compressed
+    /// copy's extent rounding (`FUN_14265b2c0`/`FUN_141f122f0`) is unread.
+    StagingTextureCreate,
+    /// `SyncBufferForUsage` returned null: the handler skips the record
+    /// (`0x142670c30`).
+    SyncFailed { resource: Handle, usage: u32 },
+}
+
+/// The sink the executor calls. Every method mirrors one read client call;
+/// the executor never calls an operation method for an [`Handler::Open`]
+/// opcode.
+pub trait Sink {
+    /// The end record `0x00`: the 14-helper unbind pass.
+    fn end(&mut self) -> Result<(), Error>;
+    /// `0x1d`: the table entry is the replay loop head.
+    fn no_op(&mut self) -> Result<(), Error> {
+        Ok(())
+    }
+    /// An opcode above `0x3f`: the client logs and continues.
+    fn missing_opcode(&mut self, opcode: u32) -> Result<(), Error>;
+    /// A read handler whose target is not in the image.
+    fn open(&mut self, opcode: Opcode, reason: &'static str) -> Result<(), Error>;
+    /// An unresolved pm-internal call inside an executed handler.
+    fn open_call(&mut self, call: OpenCall) -> Result<(), Error>;
+
+    fn buffer_copy(&mut self, record: BufferCopy) -> Result<(), Error>;
+    fn texture_region_copy(&mut self, record: TextureRegionCopy) -> Result<(), Error>;
+    fn update_subresource(&mut self, record: UpdateSubresource) -> Result<(), Error>;
+    fn texture_readback(&mut self, record: UpdateSubresource) -> Result<(), Error>;
+    fn copy_resource(&mut self, record: ResourcePair) -> Result<(), Error>;
+    fn copy_resource_objects(&mut self, record: ResourcePair) -> Result<(), Error>;
+    fn clear_render_target_view(&mut self, record: ClearRenderTargetView) -> Result<(), Error>;
+    fn clear_depth_stencil_view(&mut self, record: ClearDepthStencilView) -> Result<(), Error>;
+    fn clear_unordered_access_view_float(
+        &mut self,
+        record: ClearUnorderedAccessView,
+    ) -> Result<(), Error>;
+    fn clear_unordered_access_view_uint(
+        &mut self,
+        record: ClearUnorderedAccessView,
+    ) -> Result<(), Error>;
+    fn resolve_subresource(&mut self, record: ResolveSubresource) -> Result<(), Error>;
+    fn render_target_set(&mut self, record: RenderTargetSet) -> Result<(), Error>;
+    fn render_target_apply(&mut self) -> Result<(), Error>;
+    fn graphics_reset(&mut self, record: ObjectRecord) -> Result<(), Error>;
+    fn render_state_apply(&mut self, record: ObjectRecord) -> Result<(), Error>;
+    fn constant_buffers(&mut self, record: StageBind) -> Result<(), Error>;
+    fn shader_resources(&mut self, record: StageBind) -> Result<(), Error>;
+    fn unordered_access_views(&mut self, record: StageBind) -> Result<(), Error>;
+    fn samplers(&mut self, record: SamplerBind) -> Result<(), Error>;
+    fn constant_upload(&mut self, record: ConstantUpload) -> Result<(), Error>;
+    fn index_buffer(&mut self, record: IndexBuffer) -> Result<(), Error>;
+    fn vertex_buffers(&mut self, record: VertexBuffers) -> Result<(), Error>;
+    fn draw(&mut self, record: Draw) -> Result<(), Error>;
+    fn draw_indexed(&mut self, record: DrawIndexed) -> Result<(), Error>;
+    fn dynamic_alloc_pair(&mut self, opcode: Opcode, record: DynamicAllocPair)
+        -> Result<(), Error>;
+    fn set_viewport(&mut self, viewport: Viewport) -> Result<(), Error>;
+    fn set_scissor_rect(&mut self, rect: ScissorRect) -> Result<(), Error>;
+    fn set_stencil_ref(&mut self, reference: u8) -> Result<(), Error>;
+    fn set_blend_factor(&mut self, factor: [f32; 4]) -> Result<(), Error>;
+    fn compute_reset(&mut self, record: ObjectRecord) -> Result<(), Error>;
+    fn compute_shader(&mut self, record: ObjectRecord) -> Result<(), Error>;
+    fn dispatch(&mut self, counts: [u32; 3]) -> Result<(), Error>;
+    fn dispatch_indirect(&mut self, record: DispatchIndirect) -> Result<(), Error>;
+    fn generate_mips(&mut self, record: ObjectRecord) -> Result<(), Error>;
+    fn begin_event(&mut self, name: Handle) -> Result<(), Error>;
+    fn end_event(&mut self) -> Result<(), Error>;
+    fn set_marker(&mut self, name: Handle) -> Result<(), Error>;
+    fn query_begin(&mut self, record: QuerySlot) -> Result<(), Error>;
+    fn query_end(&mut self, record: QuerySlot) -> Result<(), Error>;
+    fn query_row_append(&mut self, record: QueryRow) -> Result<(), Error>;
+    fn query_begin_disjoint(&mut self, record: DisjointQuery) -> Result<(), Error>;
+    fn query_end_disjoint(&mut self, record: DisjointQuery) -> Result<(), Error>;
+    fn query_marker_row(&mut self, record: QueryMarkerRow) -> Result<(), Error>;
+}
+
+/// One replayed frame's counts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Summary {
-    /// Records seen, including the missing-opcode records.
+    /// Records walked, including the end record.
     pub records: usize,
-    /// Records whose handler called a sink operation (including `end`/no-op).
+    /// Records whose handler executed.
     pub implemented: usize,
-    /// Records whose handler was logged as open.
+    /// Open handlers.
     pub open: usize,
-    /// Records above `0x3f` that took the missing-opcode path.
+    /// Opcodes above `0x3f`.
     pub missing: usize,
-    /// Bytes consumed, including the end record.
-    pub bytes_consumed: usize,
+    /// Whether the end record was reached.
+    pub ended: bool,
 }
 
-/// The sink the executor calls. Every method mirrors one read client call.
-/// The executor never calls an operation method for an [`Handler::Open`]
-/// opcode; it calls [`Sink::open`] instead.
-pub trait Sink {
-    /// Opcode `0x00`: the client's end/flush record.
-    fn end(&mut self) -> Result<(), Error> {
-        Ok(())
-    }
-
-    /// Opcode `0x1d`: the table entry is the replay loop head, so the record
-    /// does nothing.
-    fn no_op(&mut self, _opcode: Opcode) -> Result<(), Error> {
-        Ok(())
-    }
-
-    /// `ID3D11DeviceContext::ClearRenderTargetView(view, colour)`.
-    fn clear_render_target_view(&mut self, view: u64, colour: [f32; 4]) -> Result<(), Error>;
-
-    /// `ID3D11DeviceContext::ClearDepthStencilView(view, flags, depth,
-    /// stencil)`.
-    fn clear_depth_stencil_view(
-        &mut self,
-        view: u64,
-        flags: u32,
-        depth: f32,
-        stencil: u8,
-    ) -> Result<(), Error>;
-
-    /// Opcode `0x0c`: apply the resolved render-target set, its clears and
-    /// the per-stage alias-unbind.
-    fn set_render_target_set(&mut self, set: RenderTargetSet) -> Result<(), Error>;
-
-    /// Opcode `0x0d`: resolve and release the pending targets, then unbind.
-    fn resolve_render_target_set(&mut self) -> Result<(), Error>;
-
-    /// `ID3D11DeviceContext::Draw(vertex_count, start_vertex)`.
-    fn draw(&mut self, vertex_count: u32, start_vertex: u32) -> Result<(), Error>;
-
-    /// `ID3D11DeviceContext::DrawInstanced(vertex_count, instance_count,
-    /// start_vertex, start_instance)`.
-    fn draw_instanced(
-        &mut self,
-        vertex_count: u32,
-        instance_count: u32,
-        start_vertex: u32,
-        start_instance: u32,
-    ) -> Result<(), Error>;
-
-    /// `ID3D11DeviceContext::DrawIndexed(index_count, start_index,
-    /// base_vertex)`.
-    fn draw_indexed(
-        &mut self,
-        index_count: u32,
-        start_index: u32,
-        base_vertex: i32,
-    ) -> Result<(), Error>;
-
-    /// `ID3D11DeviceContext::DrawIndexedInstanced(index_count,
-    /// instance_count, start_index, base_vertex, start_instance)`.
-    fn draw_indexed_instanced(
-        &mut self,
-        index_count: u32,
-        instance_count: u32,
-        start_index: u32,
-        base_vertex: i32,
-        start_instance: u32,
-    ) -> Result<(), Error>;
-
-    /// `ID3D11DeviceContext::RSSetViewports(1, &viewport)`.
-    fn set_viewport(&mut self, viewport: Viewport) -> Result<(), Error>;
-
-    /// `ID3D11DeviceContext::RSSetScissorRects(1, &rect)`.
-    fn set_scissor_rect(&mut self, rect: ScissorRect) -> Result<(), Error>;
-
-    /// `ID3D11DeviceContext::Dispatch(x, y, z)`.
-    fn dispatch(&mut self, x: u32, y: u32, z: u32) -> Result<(), Error>;
-
-    /// An opcode above `0x3f`: the client logs `D3D11: missing op code: %u`
-    /// and continues.
-    fn missing_opcode(&mut self, opcode: u32) -> Result<(), Error>;
-
-    /// A read handler whose call is not implemented. The sink must not fake
-    /// the operation.
-    fn open(&mut self, opcode: Opcode, reason: &'static str) -> Result<(), Error>;
-}
-
-/// Execute a contiguous record stream. The client's segmented ring is not
-/// modelled: a record that runs past the end is an error, not a read into the
-/// next segment. The client has no such bounds check; this is a safety
-/// addition for the synthetic executor.
-pub fn execute<S: Sink>(stream: &[u8], sink: &mut S) -> Result<Summary, Error> {
-    let mut summary = Summary::default();
-    let mut offset = 0usize;
-    while offset < stream.len() {
-        let remaining = &stream[offset..];
-        if remaining.len() < RECORD_HEADER_SIZE {
-            return Err(Error::TruncatedHeader {
-                offset,
-                available: remaining.len(),
-            });
-        }
-        let header = RecordHeader::parse(remaining)?;
-        let size = header.size as usize;
-        if size < RECORD_HEADER_SIZE {
-            return Err(Error::InvalidRecordSize {
-                offset,
-                size: header.size,
-            });
-        }
-        if size > remaining.len() {
-            return Err(Error::TruncatedRecord {
-                offset,
-                size: header.size,
-                available: remaining.len(),
-            });
-        }
-        let record = Record {
-            header,
-            bytes: &remaining[..size],
-        };
-        summary.records += 1;
-        offset += size;
-        summary.bytes_consumed = offset;
-
-        let Some(opcode) = record.opcode() else {
-            sink.missing_opcode(header.opcode)?;
-            summary.missing += 1;
-            continue;
-        };
-
-        match opcode.handler() {
-            Handler::Open(reason) => {
-                sink.open(opcode, reason)?;
-                summary.open += 1;
-            }
-            Handler::Implemented(_) => {
-                dispatch(opcode, &record, sink)?;
-                summary.implemented += 1;
-                if opcode == Opcode::End {
-                    return Ok(summary);
-                }
-            }
-        }
-    }
-    Ok(summary)
-}
-
-fn dispatch<S: Sink>(opcode: Opcode, record: &Record<'_>, sink: &mut S) -> Result<(), Error> {
-    match opcode {
-        Opcode::End => sink.end(),
-        Opcode::NoOp => sink.no_op(opcode),
-        Opcode::ClearRenderTargetView => {
-            sink.clear_render_target_view(record.u64_at(0x18)?, record.f32x4_at(0x20)?)
-        }
-        Opcode::ClearDepthStencilView => sink.clear_depth_stencil_view(
-            record.u64_at(0x18)?,
-            record.u32_at(0x20)?,
-            record.f32_at(0x24)?,
-            record.u8_at(0x28)?,
-        ),
-        Opcode::Op0c => sink.set_render_target_set(RenderTargetSet {
-            count: record.u32_at(0x18)?,
-            render_targets: record.u64_at(0x20)?,
-            depth_stencil: record.u64_at(0x28)?,
-            state_id: record.u64_at(0x30)?,
-        }),
-        Opcode::Op0d => sink.resolve_render_target_set(),
-        Opcode::Draw => {
-            let vertex_count = record.u32_at(0x18)?;
-            let instance_count = record.u32_at(0x1c)?;
-            let start_vertex = record.u32_at(0x20)?;
-            let start_instance = record.u32_at(0x24)?;
-            if instance_count == 1 && start_instance == 0 {
-                sink.draw(vertex_count, start_vertex)
-            } else {
-                sink.draw_instanced(vertex_count, instance_count, start_vertex, start_instance)
-            }
-        }
-        Opcode::DrawIndexed => {
-            let index_count = record.u32_at(0x18)?;
-            let instance_count = record.u32_at(0x1c)?;
-            let start_index = record.u32_at(0x20)?;
-            let base_vertex = record.i32_at(0x24)?;
-            let start_instance = record.u32_at(0x28)?;
-            if instance_count == 1 && start_instance == 0 {
-                sink.draw_indexed(index_count, start_index, base_vertex)
-            } else {
-                sink.draw_indexed_instanced(
-                    index_count,
-                    instance_count,
-                    start_index,
-                    base_vertex,
-                    start_instance,
-                )
-            }
-        }
-        Opcode::SetViewports => sink.set_viewport(Viewport {
-            x: record.f32_at(0x18)?,
-            y: record.f32_at(0x1c)?,
-            width: record.f32_at(0x20)?,
-            height: record.f32_at(0x24)?,
-            min_depth: record.f32_at(0x28)?,
-            max_depth: record.f32_at(0x2c)?,
-        }),
-        Opcode::SetScissorRects => {
-            let left = record.i32_at(0x18)?;
-            let top = record.i32_at(0x1c)?;
-            let width = record.u32_at(0x20)?;
-            let height = record.u32_at(0x24)?;
-            sink.set_scissor_rect(ScissorRect {
-                left,
-                top,
-                right: left.wrapping_add(width as i32),
-                bottom: top.wrapping_add(height as i32),
-            })
-        }
-        Opcode::Dispatch => sink.dispatch(
-            record.u32_at(0x18)?,
-            record.u32_at(0x1c)?,
-            record.u32_at(0x20)?,
-        ),
-        _ => unreachable!("only implemented opcodes reach dispatch"),
-    }
-}
-
-/// A handle-to-view table for the D3D11 sink. The client's records carry pm
-/// handles; this table is the bridge the crate does not have yet. A handle
-/// that is not registered is an error, never a guessed pointer.
-/// A `0x0d` destination resource and its subresource/format.
-pub struct ResolveTargetResource {
-    pub resource: ID3D11Resource,
-    pub subresource: u32,
-    pub format: u32,
-}
-
-#[derive(Default)]
-pub struct ResourceTable {
-    render_targets: HashMap<u64, ID3D11RenderTargetView>,
-    depth_stencils: HashMap<u64, ID3D11DepthStencilView>,
-    render_target_arrays: HashMap<u64, Vec<RenderTargetEntry>>,
-    depth_stencil_entries: HashMap<u64, DepthStencilEntry>,
-    resolve_targets: HashMap<u64, ResolveTargetResource>,
-}
-
-impl ResourceTable {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn insert_render_target(&mut self, handle: u64, view: ID3D11RenderTargetView) {
-        self.render_targets.insert(handle, view);
-    }
-
-    pub fn insert_depth_stencil(&mut self, handle: u64, view: ID3D11DepthStencilView) {
-        self.depth_stencils.insert(handle, view);
-    }
-
-    pub fn render_target(&self, handle: u64) -> Option<&ID3D11RenderTargetView> {
-        self.render_targets.get(&handle)
-    }
-
-    pub fn depth_stencil(&self, handle: u64) -> Option<&ID3D11DepthStencilView> {
-        self.depth_stencils.get(&handle)
-    }
-
-    /// Register the out-of-band RTV array for a `0x0c` record handle.
-    pub fn insert_render_target_array(&mut self, handle: u64, entries: Vec<RenderTargetEntry>) {
-        self.render_target_arrays.insert(handle, entries);
-    }
-
-    /// Register the out-of-band DSV block for a `0x0c` record handle.
-    pub fn insert_depth_stencil_entry(&mut self, handle: u64, entry: DepthStencilEntry) {
-        self.depth_stencil_entries.insert(handle, entry);
-    }
-
-    /// Resolve a `0x0c` RTV array handle.
-    pub fn render_target_array(&self, handle: u64) -> Option<&[RenderTargetEntry]> {
-        self.render_target_arrays.get(&handle).map(Vec::as_slice)
-    }
-
-    /// Resolve a `0x0c` DSV block handle.
-    pub fn depth_stencil_entry(&self, handle: u64) -> Option<&DepthStencilEntry> {
-        self.depth_stencil_entries.get(&handle)
-    }
-
-    /// Register a `0x0d` destination resource.
-    pub fn insert_resolve_target(&mut self, handle: u64, target: ResolveTargetResource) {
-        self.resolve_targets.insert(handle, target);
-    }
-
-    /// Resolve a `0x0d` destination resource handle.
-    pub fn resolve_target(&self, handle: u64) -> Option<&ResolveTargetResource> {
-        self.resolve_targets.get(&handle)
-    }
-}
-
-/// The D3D11 sink: the read `ID3D11DeviceContext` calls with the record
-/// arguments. Views are resolved through [`ResourceTable`]; an unregistered
-/// handle is [`Error::UnresolvedHandle`], never a fake call.
-pub struct D3d11Sink<'a> {
-    context: &'a ID3D11DeviceContext,
-    resources: &'a ResourceTable,
-    state: ReplayState,
-    pending: Option<PendingTargets>,
-}
-
-struct PendingTargets {
-    targets: Vec<RenderTargetEntry>,
-    depth: Option<DepthStencilEntry>,
-}
-
-impl<'a> D3d11Sink<'a> {
-    pub fn new(context: &'a ID3D11DeviceContext, resources: &'a ResourceTable) -> Self {
-        Self {
-            context,
-            resources,
-            state: ReplayState::new(),
-            pending: None,
-        }
-    }
-}
-
-/// The target/cache sink used by one `0x0c` record. It borrows the context and
-/// the resource table, never the replay state, so the state can be borrowed
-/// mutably at the same time.
-struct D3d11TargetSink<'a> {
-    context: &'a ID3D11DeviceContext,
-    resources: &'a ResourceTable,
-}
-
-impl CacheSink for D3d11TargetSink<'_> {
-    fn set_shader_resources(&mut self, stage: Stage, start: u32, count: u32, views: &[usize]) {
-        debug_assert!(
-            views.iter().all(|view| *view == 0),
-            "0x0c only issues null SRV arrays"
-        );
-        let nulls = vec![None::<ID3D11ShaderResourceView>; count as usize];
-        unsafe {
-            match stage {
-                Stage::Vs => self.context.VSSetShaderResources(start, Some(&nulls)),
-                Stage::Hs => self.context.HSSetShaderResources(start, Some(&nulls)),
-                Stage::Ds => self.context.DSSetShaderResources(start, Some(&nulls)),
-                Stage::Gs => self.context.GSSetShaderResources(start, Some(&nulls)),
-                Stage::Ps => self.context.PSSetShaderResources(start, Some(&nulls)),
-                Stage::Cs => self.context.CSSetShaderResources(start, Some(&nulls)),
-            }
-        }
-    }
-
-    fn set_unordered_access_views(
-        &mut self,
-        kind: UavKind,
-        start: u32,
-        count: u32,
-        views: &[usize],
-    ) {
-        debug_assert!(
-            views.iter().all(|view| *view == 0),
-            "0x0c only issues null UAV arrays"
-        );
-        let nulls = vec![None::<ID3D11UnorderedAccessView>; count as usize];
-        unsafe {
-            match kind {
-                UavKind::Cs => {
-                    self.context
-                        .CSSetUnorderedAccessViews(start, count, Some(nulls.as_ptr()), None)
-                }
-                UavKind::Om => {
-                    // The OM UAV flush (0x1426790e0) needs NumViews=0xffffffff
-                    // with a null RTV array; the typed wrapper cannot express
-                    // that count. It is not reached by 0x0c.
-                    panic!("OM UAV flush is not wired yet");
-                }
-            }
-        }
-    }
-
-    fn set_render_targets(&mut self, views: &[usize], dsv: Option<usize>) {
-        let targets: Vec<Option<ID3D11RenderTargetView>> = views
-            .iter()
-            .map(|view| self.resources.render_target(*view as u64).cloned())
-            .collect();
-        let depth = dsv.and_then(|view| self.resources.depth_stencil(view as u64).cloned());
-        unsafe {
-            self.context
-                .OMSetRenderTargets(Some(&targets), depth.as_ref());
-        }
-    }
-}
-
-impl TargetSink for D3d11TargetSink<'_> {
-    fn clear_render_target_view(&mut self, view: usize, colour: [f32; 4]) {
-        if let Some(view) = self.resources.render_target(view as u64) {
-            unsafe {
-                self.context.ClearRenderTargetView(view, &colour);
-            }
-        }
-    }
-
-    fn release_render_target_view(&mut self, _view: usize) {
-        // pm refcount bookkeeping, not a D3D11 call.
-    }
-
-    fn clear_depth_stencil_view(&mut self, view: usize, flags: u32, depth: f32, stencil: u8) {
-        if let Some(view) = self.resources.depth_stencil(view as u64) {
-            unsafe {
-                self.context
-                    .ClearDepthStencilView(view, flags, depth, stencil);
-            }
-        }
-    }
-
-    fn resolve_subresource(
-        &mut self,
-        destination: u64,
-        source_view: usize,
-        source_subresource: u32,
-    ) {
-        let Some(destination) = self.resources.resolve_target(destination) else {
-            return;
-        };
-        let source = if let Some(view) = self.resources.render_target(source_view as u64) {
-            unsafe { view.GetResource() }.ok()
-        } else {
-            self.resources
-                .depth_stencil(source_view as u64)
-                .and_then(|view| unsafe { view.GetResource() }.ok())
-        };
-        let Some(source) = source else {
-            return;
-        };
-        unsafe {
-            self.context.ResolveSubresource(
-                &destination.resource,
-                destination.subresource,
-                &source,
-                source_subresource,
-                DXGI_FORMAT(destination.format as i32),
-            );
-        }
-    }
-}
-
-/// `TestViewAlias`'s `GetResource` side, over the handle table.
-struct ResourceViewTable<'a> {
-    resources: &'a ResourceTable,
-}
-
-impl ViewTable for ResourceViewTable<'_> {
-    fn get_resource(&self, handle: usize) -> usize {
-        let handle = handle as u64;
-        if let Some(view) = self.resources.render_target(handle) {
-            return unsafe { view.GetResource() }
-                .map(|resource| resource.as_raw() as usize)
-                .unwrap_or(0);
-        }
-        if let Some(view) = self.resources.depth_stencil(handle) {
-            return unsafe { view.GetResource() }
-                .map(|resource| resource.as_raw() as usize)
-                .unwrap_or(0);
-        }
-        0
-    }
-}
-
-impl Sink for D3d11Sink<'_> {
-    fn set_render_target_set(&mut self, set: RenderTargetSet) -> Result<(), Error> {
-        let resources = self.resources;
-        let targets =
-            resources
-                .render_target_array(set.render_targets)
-                .ok_or(Error::UnresolvedHandle {
-                    opcode: Opcode::Op0c,
-                    handle: set.render_targets,
-                })?;
-        let count = set.count as usize;
-        if count > targets.len() {
-            return Err(Error::TargetCountOutOfRange {
-                count: set.count,
-                available: targets.len(),
-            });
-        }
-        let depth = if set.depth_stencil == 0 {
-            None
-        } else {
-            Some(*resources.depth_stencil_entry(set.depth_stencil).ok_or(
-                Error::UnresolvedHandle {
-                    opcode: Opcode::Op0c,
-                    handle: set.depth_stencil,
-                },
-            )?)
-        };
-        self.pending = Some(PendingTargets {
-            targets: targets[..count].to_vec(),
-            depth,
-        });
-        let table = ResourceViewTable { resources };
-        let mut target_sink = D3d11TargetSink {
-            context: self.context,
-            resources,
-        };
-        self.state
-            .apply_targets(&targets[..count], depth, &table, &mut target_sink);
-        Ok(())
-    }
-
-    fn resolve_render_target_set(&mut self) -> Result<(), Error> {
-        let Some(pending) = self.pending.take() else {
-            return Err(Error::NoPendingTargets);
-        };
-        let mut target_sink = D3d11TargetSink {
-            context: self.context,
-            resources: self.resources,
-        };
-        resolve_pending_targets(&pending.targets, pending.depth, &mut target_sink);
-        Ok(())
-    }
-
-    fn clear_render_target_view(&mut self, view: u64, colour: [f32; 4]) -> Result<(), Error> {
-        let view = self
-            .resources
-            .render_target(view)
-            .ok_or(Error::UnresolvedHandle {
-                opcode: Opcode::ClearRenderTargetView,
-                handle: view,
-            })?;
-        unsafe {
-            self.context.ClearRenderTargetView(view, &colour);
-        }
-        Ok(())
-    }
-
-    fn clear_depth_stencil_view(
-        &mut self,
-        view: u64,
-        flags: u32,
-        depth: f32,
-        stencil: u8,
-    ) -> Result<(), Error> {
-        let view = self
-            .resources
-            .depth_stencil(view)
-            .ok_or(Error::UnresolvedHandle {
-                opcode: Opcode::ClearDepthStencilView,
-                handle: view,
-            })?;
-        unsafe {
-            self.context
-                .ClearDepthStencilView(view, flags, depth, stencil);
-        }
-        Ok(())
-    }
-
-    fn draw(&mut self, vertex_count: u32, start_vertex: u32) -> Result<(), Error> {
-        unsafe {
-            self.context.Draw(vertex_count, start_vertex);
-        }
-        Ok(())
-    }
-
-    fn draw_instanced(
-        &mut self,
-        vertex_count: u32,
-        instance_count: u32,
-        start_vertex: u32,
-        start_instance: u32,
-    ) -> Result<(), Error> {
-        unsafe {
-            self.context
-                .DrawInstanced(vertex_count, instance_count, start_vertex, start_instance);
-        }
-        Ok(())
-    }
-
-    fn draw_indexed(
-        &mut self,
-        index_count: u32,
-        start_index: u32,
-        base_vertex: i32,
-    ) -> Result<(), Error> {
-        unsafe {
-            self.context
-                .DrawIndexed(index_count, start_index, base_vertex);
-        }
-        Ok(())
-    }
-
-    fn draw_indexed_instanced(
-        &mut self,
-        index_count: u32,
-        instance_count: u32,
-        start_index: u32,
-        base_vertex: i32,
-        start_instance: u32,
-    ) -> Result<(), Error> {
-        unsafe {
-            self.context.DrawIndexedInstanced(
-                index_count,
-                instance_count,
-                start_index,
-                base_vertex,
-                start_instance,
-            );
-        }
-        Ok(())
-    }
-
-    fn set_viewport(&mut self, viewport: Viewport) -> Result<(), Error> {
-        let viewport = D3D11_VIEWPORT {
-            TopLeftX: viewport.x,
-            TopLeftY: viewport.y,
-            Width: viewport.width,
-            Height: viewport.height,
-            MinDepth: viewport.min_depth,
-            MaxDepth: viewport.max_depth,
-        };
-        unsafe {
-            self.context.RSSetViewports(Some(&[viewport]));
-        }
-        Ok(())
-    }
-
-    fn set_scissor_rect(&mut self, rect: ScissorRect) -> Result<(), Error> {
-        let rect = RECT {
-            left: rect.left,
-            top: rect.top,
-            right: rect.right,
-            bottom: rect.bottom,
-        };
-        unsafe {
-            self.context.RSSetScissorRects(Some(&[rect]));
-        }
-        Ok(())
-    }
-
-    fn dispatch(&mut self, x: u32, y: u32, z: u32) -> Result<(), Error> {
-        unsafe {
-            self.context.Dispatch(x, y, z);
-        }
-        Ok(())
-    }
-
-    fn missing_opcode(&mut self, opcode: u32) -> Result<(), Error> {
-        println!("renderer: D4: D3D11: missing op code: {opcode}");
-        Ok(())
-    }
-
-    fn open(&mut self, opcode: Opcode, reason: &'static str) -> Result<(), Error> {
-        println!(
-            "renderer: D4: opcode 0x{:02x} ({}) open: {reason}",
-            opcode.as_u8(),
-            opcode.name()
-        );
-        Ok(())
-    }
-}
-
-/// A replay error. The first four variants are the synthetic stream's safety
-/// checks; the client itself trusts the record size.
+/// A replay error: the stream's safety checks and unresolved handles. The
+/// client trusts the record size and the pointers; this executor does not.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
-    TruncatedHeader {
-        offset: usize,
-        available: usize,
-    },
+    /// A record's size is below the 8-byte prefix, so the walk cannot advance.
     InvalidRecordSize {
+        segment: usize,
         offset: usize,
         size: u32,
     },
+    /// A record runs past its segment's `used` bytes.
     TruncatedRecord {
+        segment: usize,
         offset: usize,
         size: u32,
-        available: usize,
+        used: usize,
     },
+    /// A payload field lies outside its record.
     FieldOutOfRange {
+        opcode: Opcode,
         field_offset: usize,
         width: usize,
         record_size: usize,
     },
-    UnresolvedHandle {
-        opcode: Opcode,
-        handle: u64,
-    },
-    TargetCountOutOfRange {
-        count: u32,
-        available: usize,
-    },
+    /// A side-array handle is not in the side table or too short.
+    SideArrayOutOfRange { handle: Handle, needed: usize },
+    /// A handle is not in the resource table.
+    UnresolvedHandle { opcode: Opcode, handle: Handle },
+    /// `0x0c` names more render targets than its array holds.
+    TargetCountOutOfRange { count: u32, available: usize },
+    /// `0x0d` without a pending `0x0c`.
     NoPendingTargets,
+    /// A stage byte the client's tables do not address.
+    UnknownStage { opcode: Opcode, stage: u8 },
+    /// A sink-reported failure.
+    Sink(String),
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::TruncatedHeader { offset, available } => write!(
+            Self::InvalidRecordSize { segment, offset, size } => write!(
                 f,
-                "record header at stream offset 0x{offset:x} needs 0x{RECORD_HEADER_SIZE:x} \
-                 bytes, only 0x{available:x} available"
+                "record at segment {segment} offset 0x{offset:x} has size 0x{size:x}, below the 8-byte prefix"
             ),
-            Self::InvalidRecordSize { offset, size } => write!(
+            Self::TruncatedRecord { segment, offset, size, used } => write!(
                 f,
-                "record at stream offset 0x{offset:x} has size 0x{size:x}, smaller than the \
-                 0x{RECORD_HEADER_SIZE:x}-byte header"
+                "record at segment {segment} offset 0x{offset:x} declares 0x{size:x} bytes, \
+                 only 0x{used:x} used"
             ),
-            Self::TruncatedRecord {
-                offset,
-                size,
-                available,
-            } => write!(
+            Self::FieldOutOfRange { opcode, field_offset, width, record_size } => write!(
                 f,
-                "record at stream offset 0x{offset:x} declares 0x{size:x} bytes, only \
-                 0x{available:x} available"
+                "opcode 0x{:02x} ({}) field at 0x{field_offset:x} (+0x{width:x}) is outside the \
+                 0x{record_size:x}-byte record",
+                opcode.as_u32(),
+                opcode.name()
             ),
-            Self::FieldOutOfRange {
-                field_offset,
-                width,
-                record_size,
-            } => write!(
+            Self::SideArrayOutOfRange { handle, needed } => write!(
                 f,
-                "field at record offset 0x{field_offset:x} (+0x{width:x}) is outside the \
-                 0x{record_size:x}-byte record"
+                "side array 0x{handle:016x} is absent or shorter than 0x{needed:x} bytes"
             ),
             Self::UnresolvedHandle { opcode, handle } => write!(
                 f,
                 "opcode 0x{:02x} ({}) handle 0x{handle:016x} is not in the resource table",
-                opcode.as_u8(),
+                opcode.as_u32(),
                 opcode.name()
             ),
             Self::TargetCountOutOfRange { count, available } => write!(
@@ -1591,818 +939,1184 @@ impl fmt::Display for Error {
                 "0x0c target count {count} exceeds the {available}-entry array"
             ),
             Self::NoPendingTargets => f.write_str("0x0d has no pending 0x0c target set"),
+            Self::UnknownStage { opcode, stage } => write!(
+                f,
+                "opcode 0x{:02x} ({}) carries stage byte {stage}, which the tables do not address",
+                opcode.as_u32(),
+                opcode.name()
+            ),
+            Self::Sink(message) => write!(f, "{message}"),
         }
     }
 }
 
 impl std::error::Error for Error {}
 
+// ---------------------------------------------------------------------------
+// The walk
+// ---------------------------------------------------------------------------
+
+/// Parse every record of `stream` in replay order.
+pub fn records(
+    stream: &crate::stream::CommandStream,
+    sides: &crate::pm::SideArrays,
+) -> Result<Vec<Record>, Error> {
+    let mut out = Vec::new();
+    for reference in stream.records() {
+        check_bounds(stream, reference)?;
+        let bytes = reference.bytes(stream);
+        let Some(opcode) = Opcode::from_u32(reference.opcode) else {
+            out.push(Record {
+                opcode: Opcode::End,
+                payload: None,
+            });
+            continue;
+        };
+        let payload = match opcode.handler() {
+            Handler::Open(_) => None,
+            Handler::Implemented => parse(opcode, bytes, sides)?,
+        };
+        out.push(Record { opcode, payload });
+        if opcode == Opcode::End {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+/// The walk's two safety checks: a record below the 8-byte prefix cannot be
+/// advanced past, and a record past its segment's `used` bytes is not read.
+fn check_bounds(
+    stream: &crate::stream::CommandStream,
+    reference: crate::stream::RecordRef,
+) -> Result<(), Error> {
+    let segment = &stream.segments[reference.segment];
+    let used = segment.used() as usize;
+    let cursor = reference.offset - crate::stream::SEGMENT_HEADER;
+    if reference.size < crate::stream::RECORD_PREFIX as u32 {
+        return Err(Error::InvalidRecordSize {
+            segment: reference.segment,
+            offset: reference.offset,
+            size: reference.size,
+        });
+    }
+    if cursor + reference.size as usize > used {
+        return Err(Error::TruncatedRecord {
+            segment: reference.segment,
+            offset: reference.offset,
+            size: reference.size,
+            used,
+        });
+    }
+    Ok(())
+}
+
+fn field(bytes: &[u8], opcode: Opcode, at: usize, width: usize) -> Result<&[u8], Error> {
+    bytes.get(at..at + width).ok_or(Error::FieldOutOfRange {
+        opcode,
+        field_offset: at,
+        width,
+        record_size: bytes.len(),
+    })
+}
+
+fn u32_at(bytes: &[u8], opcode: Opcode, at: usize) -> Result<u32, Error> {
+    Ok(u32::from_le_bytes(
+        field(bytes, opcode, at, 4)?.try_into().expect("four bytes"),
+    ))
+}
+
+fn i32_at(bytes: &[u8], opcode: Opcode, at: usize) -> Result<i32, Error> {
+    Ok(i32::from_le_bytes(
+        field(bytes, opcode, at, 4)?.try_into().expect("four bytes"),
+    ))
+}
+
+fn u64_at(bytes: &[u8], opcode: Opcode, at: usize) -> Result<u64, Error> {
+    Ok(u64::from_le_bytes(
+        field(bytes, opcode, at, 8)?
+            .try_into()
+            .expect("eight bytes"),
+    ))
+}
+
+fn f32_at(bytes: &[u8], opcode: Opcode, at: usize) -> Result<f32, Error> {
+    Ok(f32::from_bits(u32_at(bytes, opcode, at)?))
+}
+
+fn f32x4_at(bytes: &[u8], opcode: Opcode, at: usize) -> Result<[f32; 4], Error> {
+    Ok([
+        f32_at(bytes, opcode, at)?,
+        f32_at(bytes, opcode, at + 4)?,
+        f32_at(bytes, opcode, at + 8)?,
+        f32_at(bytes, opcode, at + 12)?,
+    ])
+}
+
+fn u32x4_at(bytes: &[u8], opcode: Opcode, at: usize) -> Result<[u32; 4], Error> {
+    Ok([
+        u32_at(bytes, opcode, at)?,
+        u32_at(bytes, opcode, at + 4)?,
+        u32_at(bytes, opcode, at + 8)?,
+        u32_at(bytes, opcode, at + 12)?,
+    ])
+}
+
+fn object(bytes: &[u8], opcode: Opcode) -> Result<Payload, Error> {
+    Ok(Payload::from_object(opcode, u64_at(bytes, opcode, 0x08)?))
+}
+
+impl Payload {
+    fn from_object(opcode: Opcode, object: Handle) -> Payload {
+        let record = ObjectRecord { object };
+        match opcode {
+            Opcode::GraphicsReset => Payload::GraphicsReset(record),
+            Opcode::ComputeReset => Payload::ComputeReset(record),
+            Opcode::RenderStateApply => Payload::RenderStateApply(record),
+            Opcode::ComputeShader => Payload::ComputeShader(record),
+            Opcode::GenerateMips => Payload::GenerateMips(record),
+            Opcode::BeginEvent => Payload::BeginEvent(object),
+            Opcode::SetMarker => Payload::SetMarker(object),
+            _ => unreachable!("{opcode:?} carries no object"),
+        }
+    }
+}
+
+fn side_array<T>(
+    sides: &crate::pm::SideArrays,
+    handle: Handle,
+    count: usize,
+    each: impl Fn(&[u8]) -> Option<T>,
+) -> Result<Vec<T>, Error> {
+    let Some(bytes) = sides.get(handle) else {
+        return Err(Error::SideArrayOutOfRange { handle, needed: 0 });
+    };
+    let mut out = Vec::with_capacity(count);
+    for index in 0..count {
+        let at = index * crate::pm::BindDescriptor::SIZE;
+        let Some(item) = bytes.get(at..).and_then(&each) else {
+            return Err(Error::SideArrayOutOfRange {
+                handle,
+                needed: at + crate::pm::BindDescriptor::SIZE,
+            });
+        };
+        out.push(item);
+    }
+    Ok(out)
+}
+
+fn side_qwords(
+    sides: &crate::pm::SideArrays,
+    handle: Handle,
+    count: usize,
+) -> Result<Vec<Handle>, Error> {
+    sides
+        .qwords(handle, count)
+        .ok_or(Error::SideArrayOutOfRange {
+            handle,
+            needed: count * 8,
+        })
+}
+
+fn side_dwords(
+    sides: &crate::pm::SideArrays,
+    handle: Handle,
+    count: usize,
+) -> Result<Vec<u32>, Error> {
+    sides
+        .dwords(handle, count)
+        .ok_or(Error::SideArrayOutOfRange {
+            handle,
+            needed: count * 4,
+        })
+}
+
+fn stage(bytes: &[u8], opcode: Opcode) -> Result<Stage, Error> {
+    let stage = field(bytes, opcode, 0x08, 1)?[0];
+    match stage {
+        0 => Ok(Stage::Vs),
+        1 => Ok(Stage::Hs),
+        2 => Ok(Stage::Ds),
+        3 => Ok(Stage::Gs),
+        6 => Ok(Stage::Ps),
+        7 => Ok(Stage::Cs),
+        other => Err(Error::UnknownStage {
+            opcode,
+            stage: other,
+        }),
+    }
+}
+
+fn stage_bind(
+    bytes: &[u8],
+    opcode: Opcode,
+    sides: &crate::pm::SideArrays,
+) -> Result<Payload, Error> {
+    let stage = stage(bytes, opcode)?;
+    let start = u32_at(bytes, opcode, 0x0c)?;
+    let count = u32_at(bytes, opcode, 0x10)?;
+    let array = u64_at(bytes, opcode, 0x18)?;
+    let descriptors = side_array(sides, array, count as usize, BindDescriptor::from_bytes)?;
+    let kind = if opcode.is_constant_buffers() {
+        BindKind::ConstantBuffers
+    } else if opcode.is_shader_resources() {
+        BindKind::ShaderResources
+    } else if matches!(
+        opcode,
+        Opcode::UnorderedAccessViewsOm | Opcode::UnorderedAccessViewsCs
+    ) {
+        BindKind::UnorderedAccessViews
+    } else {
+        unreachable!("{opcode:?} is not a stage bind")
+    };
+    let bind = StageBind {
+        kind,
+        stage,
+        start,
+        descriptors,
+    };
+    Ok(match kind {
+        BindKind::ConstantBuffers => Payload::ConstantBuffers(bind),
+        BindKind::ShaderResources => Payload::ShaderResources(bind),
+        BindKind::UnorderedAccessViews => Payload::UnorderedAccessViews(bind),
+    })
+}
+
+/// Parse one record's payload.
+pub fn parse(
+    opcode: Opcode,
+    bytes: &[u8],
+    sides: &crate::pm::SideArrays,
+) -> Result<Option<Payload>, Error> {
+    let payload = match opcode {
+        Opcode::End | Opcode::NoOp | Opcode::RenderTargetApply | Opcode::EndEvent => {
+            return Ok(None)
+        }
+        Opcode::BufferCopy => Payload::BufferCopy(BufferCopy {
+            source: u64_at(bytes, opcode, 0x08)?,
+            destination: u64_at(bytes, opcode, 0x10)?,
+            offset: u32_at(bytes, opcode, 0x18)?,
+            x: u32_at(bytes, opcode, 0x1c)?,
+            size: u64_at(bytes, opcode, 0x20)?,
+        }),
+        Opcode::TextureRegionCopy => Payload::TextureRegionCopy(TextureRegionCopy {
+            source: u64_at(bytes, opcode, 0x08)?,
+            destination: u64_at(bytes, opcode, 0x10)?,
+            source_array: u32_at(bytes, opcode, 0x18)?,
+            source_mip: u32_at(bytes, opcode, 0x1c)?,
+            left: u32_at(bytes, opcode, 0x20)?,
+            top: u32_at(bytes, opcode, 0x24)?,
+            front: u32_at(bytes, opcode, 0x28)?,
+            destination_array: u32_at(bytes, opcode, 0x2c)?,
+            destination_mip: u32_at(bytes, opcode, 0x30)?,
+            x: u32_at(bytes, opcode, 0x34)?,
+            y: u32_at(bytes, opcode, 0x38)?,
+            z: u32_at(bytes, opcode, 0x3c)?,
+            width: u32_at(bytes, opcode, 0x40)?,
+            height: u32_at(bytes, opcode, 0x44)?,
+        }),
+        Opcode::UpdateSubresource | Opcode::TextureReadback => {
+            let record = UpdateSubresource {
+                data: u64_at(bytes, opcode, 0x08)?,
+                destination: u64_at(bytes, opcode, 0x10)?,
+                offset: u32_at(bytes, opcode, 0x18)?,
+                row_pitch: u32_at(bytes, opcode, 0x1c)?,
+                array: u32_at(bytes, opcode, 0x20)?,
+                mip: u32_at(bytes, opcode, 0x24)?,
+                left: u32_at(bytes, opcode, 0x28)?,
+                top: u32_at(bytes, opcode, 0x2c)?,
+                width: u32_at(bytes, opcode, 0x30)?,
+                height: u32_at(bytes, opcode, 0x34)?,
+                depth: u32_at(bytes, opcode, 0x38)?,
+            };
+            if opcode == Opcode::UpdateSubresource {
+                Payload::UpdateSubresource(record)
+            } else {
+                Payload::TextureReadback(Box::new(record))
+            }
+        }
+        Opcode::CopyResource | Opcode::CopyResourceObjects => {
+            let pair = ResourcePair {
+                source: u64_at(bytes, opcode, 0x08)?,
+                destination: u64_at(bytes, opcode, 0x10)?,
+            };
+            if opcode == Opcode::CopyResource {
+                Payload::CopyResource(pair)
+            } else {
+                Payload::CopyResourceObjects(pair)
+            }
+        }
+        Opcode::ClearRenderTargetView => Payload::ClearRenderTargetView(ClearRenderTargetView {
+            view: u64_at(bytes, opcode, 0x08)?,
+            colour: f32x4_at(bytes, opcode, 0x10)?,
+        }),
+        Opcode::ClearDepthStencilView => Payload::ClearDepthStencilView(ClearDepthStencilView {
+            view: u64_at(bytes, opcode, 0x08)?,
+            flags: u32_at(bytes, opcode, 0x10)?,
+            depth: f32_at(bytes, opcode, 0x14)?,
+            stencil: field(bytes, opcode, 0x18, 1)?[0],
+        }),
+        Opcode::ClearUnorderedAccessViewFloat | Opcode::ClearUnorderedAccessViewUint => {
+            let record = ClearUnorderedAccessView {
+                view: u64_at(bytes, opcode, 0x08)?,
+                values: u32x4_at(bytes, opcode, 0x10)?,
+                resource: u64_at(bytes, opcode, 0x20)?,
+            };
+            if opcode == Opcode::ClearUnorderedAccessViewFloat {
+                Payload::ClearUnorderedAccessViewFloat(record)
+            } else {
+                Payload::ClearUnorderedAccessViewUint(record)
+            }
+        }
+        Opcode::ResolveSubresource => Payload::ResolveSubresource(ResolveSubresource {
+            source: u64_at(bytes, opcode, 0x08)?,
+            destination: u64_at(bytes, opcode, 0x10)?,
+        }),
+        Opcode::RenderTargetSet => Payload::RenderTargetSet(RenderTargetSet {
+            count: u32_at(bytes, opcode, 0x08)?,
+            render_targets: u64_at(bytes, opcode, 0x10)?,
+            depth_stencil: u64_at(bytes, opcode, 0x18)?,
+            state_id: if bytes.len() >= 0x28 {
+                u64_at(bytes, opcode, 0x20)?
+            } else {
+                0
+            },
+        }),
+        Opcode::GraphicsReset
+        | Opcode::RenderStateApply
+        | Opcode::ComputeReset
+        | Opcode::ComputeShader
+        | Opcode::GenerateMips
+        | Opcode::BeginEvent
+        | Opcode::SetMarker => object(bytes, opcode)?,
+        opcode if opcode.is_stage_bind() => stage_bind(bytes, opcode, sides)?,
+        Opcode::Samplers => {
+            let stage_index = field(bytes, opcode, 0x08, 1)?[0];
+            let start = u32_at(bytes, opcode, 0x0c)?;
+            let count = u32_at(bytes, opcode, 0x10)? as usize;
+            let array = u64_at(bytes, opcode, 0x18)?;
+            let samplers = side_array(sides, array, count, |entry| {
+                entry
+                    .get(..8)
+                    .and_then(|q| <[u8; 8]>::try_from(q).ok())
+                    .map(u64::from_le_bytes)
+            })?;
+            Payload::Samplers(SamplerBind {
+                stage_index,
+                start,
+                samplers,
+            })
+        }
+        Opcode::ConstantUpload => Payload::ConstantUpload(ConstantUpload {
+            stage: field(bytes, opcode, 0x08, 1)?[0],
+            start: u32_at(bytes, opcode, 0x0c)?,
+            key: u64_at(bytes, opcode, 0x10)?,
+            size: u32_at(bytes, opcode, 0x1c)?,
+        }),
+        Opcode::IndexBuffer => Payload::IndexBuffer(IndexBuffer {
+            buffer: u64_at(bytes, opcode, 0x08)?,
+            offset: u32_at(bytes, opcode, 0x10)?,
+            format: u32_at(bytes, opcode, 0x14)?,
+            tracked: field(bytes, opcode, 0x18, 1)?[0],
+        }),
+        Opcode::VertexBuffers => {
+            let count = u32_at(bytes, opcode, 0x0c)? as usize;
+            let buffers = side_qwords(sides, u64_at(bytes, opcode, 0x10)?, count)?;
+            let offsets = side_dwords(sides, u64_at(bytes, opcode, 0x18)?, count)?;
+            let strides = side_dwords(sides, u64_at(bytes, opcode, 0x20)?, count)?;
+            Payload::VertexBuffers(VertexBuffers {
+                start: u32_at(bytes, opcode, 0x08)?,
+                buffers,
+                strides,
+                offsets,
+            })
+        }
+        Opcode::Draw => Payload::Draw(Draw {
+            vertex_count: u32_at(bytes, opcode, 0x08)?,
+            instance_count: u32_at(bytes, opcode, 0x0c)?,
+            start_vertex: u32_at(bytes, opcode, 0x10)?,
+            start_instance: u32_at(bytes, opcode, 0x14)?,
+        }),
+        Opcode::DrawIndexed => Payload::DrawIndexed(DrawIndexed {
+            index_count: u32_at(bytes, opcode, 0x08)?,
+            instance_count: u32_at(bytes, opcode, 0x0c)?,
+            start_index: u32_at(bytes, opcode, 0x10)?,
+            base_vertex: i32_at(bytes, opcode, 0x14)?,
+            start_instance: u32_at(bytes, opcode, 0x18)?,
+        }),
+        // `0x27` (`FUN_14266c080`) and `0x28` (`FUN_14266c010`) share the
+        // record shape; the opcode itself is kept on `Record`.
+        Opcode::Op27 | Opcode::Op28 => Payload::DynamicAllocPair(DynamicAllocPair {
+            a: u64_at(bytes, opcode, 0x08)?,
+            w0: u32_at(bytes, opcode, 0x10)?,
+            w1: u32_at(bytes, opcode, 0x14)?,
+            b: u64_at(bytes, opcode, 0x18)?,
+            state_id: u32_at(bytes, opcode, 0x20)?,
+        }),
+        Opcode::SetViewports => Payload::Viewport(Viewport {
+            x: f32_at(bytes, opcode, 0x08)?,
+            y: f32_at(bytes, opcode, 0x0c)?,
+            width: f32_at(bytes, opcode, 0x10)?,
+            height: f32_at(bytes, opcode, 0x14)?,
+            min_depth: f32_at(bytes, opcode, 0x18)?,
+            max_depth: f32_at(bytes, opcode, 0x1c)?,
+        }),
+        Opcode::SetScissorRects => Payload::ScissorRect(ScissorRect {
+            left: i32_at(bytes, opcode, 0x08)?,
+            top: i32_at(bytes, opcode, 0x0c)?,
+            right: i32_at(bytes, opcode, 0x10)?,
+            bottom: i32_at(bytes, opcode, 0x14)?,
+        }),
+        Opcode::StencilRef => Payload::StencilRef(field(bytes, opcode, 0x08, 1)?[0]),
+        Opcode::BlendFactor => Payload::BlendFactor(f32x4_at(bytes, opcode, 0x08)?),
+        Opcode::Dispatch => Payload::Dispatch([
+            u32_at(bytes, opcode, 0x08)?,
+            u32_at(bytes, opcode, 0x0c)?,
+            u32_at(bytes, opcode, 0x10)?,
+        ]),
+        Opcode::DispatchIndirect => Payload::DispatchIndirect(DispatchIndirect {
+            buffer: u64_at(bytes, opcode, 0x08)?,
+            offset: u32_at(bytes, opcode, 0x10)?,
+        }),
+        Opcode::QueryBegin | Opcode::QueryEnd => {
+            let record = QuerySlot {
+                set: u64_at(bytes, opcode, 0x08)?,
+                slot: field(bytes, opcode, 0x10, 1)?[0],
+                sub: u32_at(bytes, opcode, 0x14)?,
+            };
+            if opcode == Opcode::QueryBegin {
+                Payload::QueryBegin(record)
+            } else {
+                Payload::QueryEnd(record)
+            }
+        }
+        Opcode::QueryRowAppend => Payload::QueryRowAppend(QueryRow {
+            set: u64_at(bytes, opcode, 0x08)?,
+            word_00: u64_at(bytes, opcode, 0x10)?,
+            first_sub: u32_at(bytes, opcode, 0x18)?,
+            count: u32_at(bytes, opcode, 0x1c)?,
+            word_08: u32_at(bytes, opcode, 0x20)?,
+        }),
+        Opcode::QueryBeginDisjoint | Opcode::QueryEndDisjoint => {
+            let record = DisjointQuery {
+                set: u64_at(bytes, opcode, 0x08)?,
+                index: u32_at(bytes, opcode, 0x10)?,
+            };
+            if opcode == Opcode::QueryBeginDisjoint {
+                Payload::QueryBeginDisjoint(record)
+            } else {
+                Payload::QueryEndDisjoint(record)
+            }
+        }
+        Opcode::QueryMarkerRow => Payload::QueryMarkerRow(QueryMarkerRow {
+            word_00: u64_at(bytes, opcode, 0x08)?,
+            word_08: u64_at(bytes, opcode, 0x10)?,
+            word_10: u32_at(bytes, opcode, 0x18)?,
+            word_14: u32_at(bytes, opcode, 0x1c)?,
+            word_18: u32_at(bytes, opcode, 0x20)?,
+        }),
+        Opcode::Op21
+        | Opcode::Op24
+        | Opcode::Op2d
+        | Opcode::Op3c
+        | Opcode::Op3d
+        | Opcode::Op3e
+        | Opcode::Op3f => return Ok(None),
+        _ => unreachable!("the stage-bind records are matched by their guard"),
+    };
+    Ok(Some(payload))
+}
+
+/// Replay `stream` into `sink`. The walk stops at the end record, as the
+/// client's replay does.
+pub fn execute<S: Sink>(
+    stream: &crate::stream::CommandStream,
+    sides: &crate::pm::SideArrays,
+    sink: &mut S,
+) -> Result<Summary, Error> {
+    let mut summary = Summary::default();
+    for reference in stream.records() {
+        check_bounds(stream, reference)?;
+        summary.records += 1;
+        let Some(opcode) = Opcode::from_u32(reference.opcode) else {
+            sink.missing_opcode(reference.opcode)?;
+            summary.missing += 1;
+            continue;
+        };
+        if let Handler::Open(reason) = opcode.handler() {
+            sink.open(opcode, reason)?;
+            summary.open += 1;
+            continue;
+        }
+        let bytes = reference.bytes(stream);
+        let payload = parse(opcode, bytes, sides)?;
+        summary.implemented += 1;
+        if opcode == Opcode::End {
+            sink.end()?;
+            summary.ended = true;
+            return Ok(summary);
+        }
+        dispatch(opcode, payload, sink)?;
+    }
+    Ok(summary)
+}
+
+fn dispatch<S: Sink>(opcode: Opcode, payload: Option<Payload>, sink: &mut S) -> Result<(), Error> {
+    macro_rules! take {
+        ($variant:ident) => {
+            match payload {
+                Some(Payload::$variant(record)) => record,
+                _ => unreachable!("{opcode:?} parses to {}", stringify!($variant)),
+            }
+        };
+    }
+    match opcode {
+        Opcode::NoOp | Opcode::RenderTargetApply | Opcode::EndEvent => match opcode {
+            Opcode::NoOp => sink.no_op(),
+            Opcode::RenderTargetApply => sink.render_target_apply(),
+            _ => sink.end_event(),
+        },
+        Opcode::BufferCopy => sink.buffer_copy(take!(BufferCopy)),
+        Opcode::TextureRegionCopy => sink.texture_region_copy(take!(TextureRegionCopy)),
+        Opcode::UpdateSubresource => sink.update_subresource(take!(UpdateSubresource)),
+        Opcode::TextureReadback => sink.texture_readback(*take!(TextureReadback)),
+        Opcode::CopyResource => sink.copy_resource(take!(CopyResource)),
+        Opcode::CopyResourceObjects => sink.copy_resource_objects(take!(CopyResourceObjects)),
+        Opcode::ClearRenderTargetView => {
+            sink.clear_render_target_view(take!(ClearRenderTargetView))
+        }
+        Opcode::ClearDepthStencilView => {
+            sink.clear_depth_stencil_view(take!(ClearDepthStencilView))
+        }
+        Opcode::ClearUnorderedAccessViewFloat => {
+            sink.clear_unordered_access_view_float(take!(ClearUnorderedAccessViewFloat))
+        }
+        Opcode::ClearUnorderedAccessViewUint => {
+            sink.clear_unordered_access_view_uint(take!(ClearUnorderedAccessViewUint))
+        }
+        Opcode::ResolveSubresource => sink.resolve_subresource(take!(ResolveSubresource)),
+        Opcode::RenderTargetSet => sink.render_target_set(take!(RenderTargetSet)),
+        Opcode::GraphicsReset => sink.graphics_reset(take!(GraphicsReset)),
+        Opcode::RenderStateApply => sink.render_state_apply(take!(RenderStateApply)),
+        opcode if opcode.is_constant_buffers() => sink.constant_buffers(take!(ConstantBuffers)),
+        opcode if opcode.is_shader_resources() => sink.shader_resources(take!(ShaderResources)),
+        Opcode::UnorderedAccessViewsOm | Opcode::UnorderedAccessViewsCs => {
+            sink.unordered_access_views(take!(UnorderedAccessViews))
+        }
+        Opcode::Samplers => sink.samplers(take!(Samplers)),
+        Opcode::ConstantUpload => sink.constant_upload(take!(ConstantUpload)),
+        Opcode::IndexBuffer => sink.index_buffer(take!(IndexBuffer)),
+        Opcode::VertexBuffers => sink.vertex_buffers(take!(VertexBuffers)),
+        Opcode::Draw => sink.draw(take!(Draw)),
+        Opcode::DrawIndexed => sink.draw_indexed(take!(DrawIndexed)),
+        Opcode::Op27 | Opcode::Op28 => sink.dynamic_alloc_pair(opcode, take!(DynamicAllocPair)),
+        Opcode::SetViewports => sink.set_viewport(take!(Viewport)),
+        Opcode::SetScissorRects => sink.set_scissor_rect(take!(ScissorRect)),
+        Opcode::StencilRef => sink.set_stencil_ref(take!(StencilRef)),
+        Opcode::BlendFactor => sink.set_blend_factor(take!(BlendFactor)),
+        Opcode::ComputeReset => sink.compute_reset(take!(ComputeReset)),
+        Opcode::ComputeShader => sink.compute_shader(take!(ComputeShader)),
+        Opcode::Dispatch => sink.dispatch(take!(Dispatch)),
+        Opcode::DispatchIndirect => sink.dispatch_indirect(take!(DispatchIndirect)),
+        Opcode::GenerateMips => sink.generate_mips(take!(GenerateMips)),
+        Opcode::BeginEvent => sink.begin_event(take!(BeginEvent)),
+        Opcode::SetMarker => sink.set_marker(take!(SetMarker)),
+        Opcode::QueryBegin => sink.query_begin(take!(QueryBegin)),
+        Opcode::QueryEnd => sink.query_end(take!(QueryEnd)),
+        Opcode::QueryRowAppend => sink.query_row_append(take!(QueryRowAppend)),
+        Opcode::QueryBeginDisjoint => sink.query_begin_disjoint(take!(QueryBeginDisjoint)),
+        Opcode::QueryEndDisjoint => sink.query_end_disjoint(take!(QueryEndDisjoint)),
+        Opcode::QueryMarkerRow => sink.query_marker_row(take!(QueryMarkerRow)),
+        Opcode::End
+        | Opcode::Op21
+        | Opcode::Op24
+        | Opcode::Op2d
+        | Opcode::Op3c
+        | Opcode::Op3d
+        | Opcode::Op3e
+        | Opcode::Op3f => unreachable!("handled before dispatch"),
+        _ => unreachable!("the stage-bind records are matched by their guard"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pm::{BindDescriptor, SideArrays};
+    use crate::record::Recorder;
+    use crate::stream::CommandStream;
 
-    #[derive(Clone, Debug, PartialEq)]
-    enum Call {
-        End,
-        NoOp(u8),
-        RenderTargetSet {
-            count: u32,
-            render_targets: u64,
-            depth_stencil: u64,
-            state_id: u64,
-        },
-        ResolvePending,
-        ClearRender {
-            view: u64,
-            colour: [f32; 4],
-        },
-        ClearDepthStencil {
-            view: u64,
-            flags: u32,
-            depth: f32,
-            stencil: u8,
-        },
-        Draw {
-            vertex_count: u32,
-            start_vertex: u32,
-        },
-        DrawInstanced {
-            vertex_count: u32,
-            instance_count: u32,
-            start_vertex: u32,
-            start_instance: u32,
-        },
-        DrawIndexed {
-            index_count: u32,
-            start_index: u32,
-            base_vertex: i32,
-        },
-        DrawIndexedInstanced {
-            index_count: u32,
-            instance_count: u32,
-            start_index: u32,
-            base_vertex: i32,
-            start_instance: u32,
-        },
-        Viewport(Viewport),
-        Scissor(ScissorRect),
-        Dispatch {
-            x: u32,
-            y: u32,
-            z: u32,
-        },
-        Missing(u32),
-        Open(u8),
-    }
-
+    /// A sink that logs every call it is asked to make.
     #[derive(Default)]
-    struct RecordingSink {
-        calls: Vec<Call>,
+    struct Log {
+        calls: Vec<String>,
     }
 
-    impl Sink for RecordingSink {
+    macro_rules! log {
+        ($self:ident, $($arg:tt)*) => {{
+            $self.calls.push(format!($($arg)*));
+            Ok(())
+        }};
+    }
+
+    impl Sink for Log {
         fn end(&mut self) -> Result<(), Error> {
-            self.calls.push(Call::End);
-            Ok(())
+            log!(self, "End")
         }
-
-        fn no_op(&mut self, opcode: Opcode) -> Result<(), Error> {
-            self.calls.push(Call::NoOp(opcode.as_u8()));
-            Ok(())
-        }
-
-        fn set_render_target_set(&mut self, set: RenderTargetSet) -> Result<(), Error> {
-            self.calls.push(Call::RenderTargetSet {
-                count: set.count,
-                render_targets: set.render_targets,
-                depth_stencil: set.depth_stencil,
-                state_id: set.state_id,
-            });
-            Ok(())
-        }
-
-        fn resolve_render_target_set(&mut self) -> Result<(), Error> {
-            self.calls.push(Call::ResolvePending);
-            Ok(())
-        }
-
-        fn clear_render_target_view(&mut self, view: u64, colour: [f32; 4]) -> Result<(), Error> {
-            self.calls.push(Call::ClearRender { view, colour });
-            Ok(())
-        }
-
-        fn clear_depth_stencil_view(
-            &mut self,
-            view: u64,
-            flags: u32,
-            depth: f32,
-            stencil: u8,
-        ) -> Result<(), Error> {
-            self.calls.push(Call::ClearDepthStencil {
-                view,
-                flags,
-                depth,
-                stencil,
-            });
-            Ok(())
-        }
-
-        fn draw(&mut self, vertex_count: u32, start_vertex: u32) -> Result<(), Error> {
-            self.calls.push(Call::Draw {
-                vertex_count,
-                start_vertex,
-            });
-            Ok(())
-        }
-
-        fn draw_instanced(
-            &mut self,
-            vertex_count: u32,
-            instance_count: u32,
-            start_vertex: u32,
-            start_instance: u32,
-        ) -> Result<(), Error> {
-            self.calls.push(Call::DrawInstanced {
-                vertex_count,
-                instance_count,
-                start_vertex,
-                start_instance,
-            });
-            Ok(())
-        }
-
-        fn draw_indexed(
-            &mut self,
-            index_count: u32,
-            start_index: u32,
-            base_vertex: i32,
-        ) -> Result<(), Error> {
-            self.calls.push(Call::DrawIndexed {
-                index_count,
-                start_index,
-                base_vertex,
-            });
-            Ok(())
-        }
-
-        fn draw_indexed_instanced(
-            &mut self,
-            index_count: u32,
-            instance_count: u32,
-            start_index: u32,
-            base_vertex: i32,
-            start_instance: u32,
-        ) -> Result<(), Error> {
-            self.calls.push(Call::DrawIndexedInstanced {
-                index_count,
-                instance_count,
-                start_index,
-                base_vertex,
-                start_instance,
-            });
-            Ok(())
-        }
-
-        fn set_viewport(&mut self, viewport: Viewport) -> Result<(), Error> {
-            self.calls.push(Call::Viewport(viewport));
-            Ok(())
-        }
-
-        fn set_scissor_rect(&mut self, rect: ScissorRect) -> Result<(), Error> {
-            self.calls.push(Call::Scissor(rect));
-            Ok(())
-        }
-
-        fn dispatch(&mut self, x: u32, y: u32, z: u32) -> Result<(), Error> {
-            self.calls.push(Call::Dispatch { x, y, z });
-            Ok(())
-        }
-
         fn missing_opcode(&mut self, opcode: u32) -> Result<(), Error> {
-            self.calls.push(Call::Missing(opcode));
-            Ok(())
+            log!(self, "Missing {opcode:#x}")
         }
-
-        fn open(&mut self, opcode: Opcode, _reason: &'static str) -> Result<(), Error> {
-            self.calls.push(Call::Open(opcode.as_u8()));
-            Ok(())
+        fn open(&mut self, opcode: Opcode, reason: &'static str) -> Result<(), Error> {
+            log!(self, "Open {} {reason}", opcode.name())
+        }
+        fn open_call(&mut self, call: OpenCall) -> Result<(), Error> {
+            log!(self, "OpenCall {call:?}")
+        }
+        fn buffer_copy(&mut self, record: BufferCopy) -> Result<(), Error> {
+            log!(self, "BufferCopy {record:?}")
+        }
+        fn texture_region_copy(&mut self, record: TextureRegionCopy) -> Result<(), Error> {
+            log!(self, "TextureRegionCopy {record:?}")
+        }
+        fn update_subresource(&mut self, record: UpdateSubresource) -> Result<(), Error> {
+            log!(self, "UpdateSubresource {record:?}")
+        }
+        fn texture_readback(&mut self, record: UpdateSubresource) -> Result<(), Error> {
+            log!(self, "TextureReadback {record:?}")
+        }
+        fn copy_resource(&mut self, record: ResourcePair) -> Result<(), Error> {
+            log!(self, "CopyResource {record:?}")
+        }
+        fn copy_resource_objects(&mut self, record: ResourcePair) -> Result<(), Error> {
+            log!(self, "CopyResourceObjects {record:?}")
+        }
+        fn clear_render_target_view(&mut self, record: ClearRenderTargetView) -> Result<(), Error> {
+            log!(
+                self,
+                "ClearRenderTargetView {:?} {:?}",
+                record.view,
+                record.colour
+            )
+        }
+        fn clear_depth_stencil_view(&mut self, record: ClearDepthStencilView) -> Result<(), Error> {
+            log!(
+                self,
+                "ClearDepthStencilView {} {} {} {}",
+                record.view,
+                record.flags,
+                record.depth,
+                record.stencil
+            )
+        }
+        fn clear_unordered_access_view_float(
+            &mut self,
+            record: ClearUnorderedAccessView,
+        ) -> Result<(), Error> {
+            log!(self, "ClearUAVFloat {record:?}")
+        }
+        fn clear_unordered_access_view_uint(
+            &mut self,
+            record: ClearUnorderedAccessView,
+        ) -> Result<(), Error> {
+            log!(self, "ClearUAVUint {record:?}")
+        }
+        fn resolve_subresource(&mut self, record: ResolveSubresource) -> Result<(), Error> {
+            log!(self, "ResolveSubresource {record:?}")
+        }
+        fn render_target_set(&mut self, record: RenderTargetSet) -> Result<(), Error> {
+            log!(
+                self,
+                "RenderTargetSet {} {:#x} {:#x}",
+                record.count,
+                record.render_targets,
+                record.depth_stencil
+            )
+        }
+        fn render_target_apply(&mut self) -> Result<(), Error> {
+            log!(self, "RenderTargetApply")
+        }
+        fn graphics_reset(&mut self, record: ObjectRecord) -> Result<(), Error> {
+            log!(self, "GraphicsReset {:#x}", record.object)
+        }
+        fn render_state_apply(&mut self, record: ObjectRecord) -> Result<(), Error> {
+            log!(self, "RenderStateApply {:#x}", record.object)
+        }
+        fn constant_buffers(&mut self, record: StageBind) -> Result<(), Error> {
+            log!(
+                self,
+                "ConstantBuffers {:?} {} {} {}",
+                record.stage,
+                record.start,
+                record.descriptors.len(),
+                record.descriptors[0].view
+            )
+        }
+        fn shader_resources(&mut self, record: StageBind) -> Result<(), Error> {
+            log!(
+                self,
+                "ShaderResources {:?} {} {} {}",
+                record.stage,
+                record.start,
+                record.descriptors.len(),
+                record.descriptors[0].view
+            )
+        }
+        fn unordered_access_views(&mut self, record: StageBind) -> Result<(), Error> {
+            log!(
+                self,
+                "UnorderedAccessViews {:?} {} {}",
+                record.stage,
+                record.start,
+                record.descriptors.len()
+            )
+        }
+        fn samplers(&mut self, record: SamplerBind) -> Result<(), Error> {
+            log!(
+                self,
+                "Samplers {} {} {:?}",
+                record.stage_index,
+                record.start,
+                record.samplers
+            )
+        }
+        fn constant_upload(&mut self, record: ConstantUpload) -> Result<(), Error> {
+            log!(
+                self,
+                "ConstantUpload {} {} {:#x} {}",
+                record.stage,
+                record.start,
+                record.key,
+                record.size
+            )
+        }
+        fn index_buffer(&mut self, record: IndexBuffer) -> Result<(), Error> {
+            log!(self, "IndexBuffer {record:?}")
+        }
+        fn vertex_buffers(&mut self, record: VertexBuffers) -> Result<(), Error> {
+            log!(
+                self,
+                "VertexBuffers {} {:?} {:?} {:?}",
+                record.start,
+                record.buffers,
+                record.strides,
+                record.offsets
+            )
+        }
+        fn draw(&mut self, record: Draw) -> Result<(), Error> {
+            log!(
+                self,
+                "Draw {} {} {} {}",
+                record.vertex_count,
+                record.instance_count,
+                record.start_vertex,
+                record.start_instance
+            )
+        }
+        fn draw_indexed(&mut self, record: DrawIndexed) -> Result<(), Error> {
+            log!(
+                self,
+                "DrawIndexed {} {} {} {} {}",
+                record.index_count,
+                record.instance_count,
+                record.start_index,
+                record.base_vertex,
+                record.start_instance
+            )
+        }
+        fn dynamic_alloc_pair(
+            &mut self,
+            opcode: Opcode,
+            record: DynamicAllocPair,
+        ) -> Result<(), Error> {
+            log!(self, "DynamicAllocPair {} {record:?}", opcode.name())
+        }
+        fn set_viewport(&mut self, viewport: Viewport) -> Result<(), Error> {
+            log!(
+                self,
+                "Viewport {:?} {:?} {:?} {:?}",
+                viewport.x,
+                viewport.y,
+                viewport.width,
+                viewport.height
+            )
+        }
+        fn set_scissor_rect(&mut self, rect: ScissorRect) -> Result<(), Error> {
+            log!(
+                self,
+                "Scissor {:?} {:?} {:?} {:?}",
+                rect.left,
+                rect.top,
+                rect.right,
+                rect.bottom
+            )
+        }
+        fn set_stencil_ref(&mut self, reference: u8) -> Result<(), Error> {
+            log!(self, "StencilRef {reference}")
+        }
+        fn set_blend_factor(&mut self, factor: [f32; 4]) -> Result<(), Error> {
+            log!(self, "BlendFactor {factor:?}")
+        }
+        fn compute_reset(&mut self, record: ObjectRecord) -> Result<(), Error> {
+            log!(self, "ComputeReset {:#x}", record.object)
+        }
+        fn compute_shader(&mut self, record: ObjectRecord) -> Result<(), Error> {
+            log!(self, "ComputeShader {:#x}", record.object)
+        }
+        fn dispatch(&mut self, counts: [u32; 3]) -> Result<(), Error> {
+            log!(self, "Dispatch {counts:?}")
+        }
+        fn dispatch_indirect(&mut self, record: DispatchIndirect) -> Result<(), Error> {
+            log!(self, "DispatchIndirect {record:?}")
+        }
+        fn generate_mips(&mut self, record: ObjectRecord) -> Result<(), Error> {
+            log!(self, "GenerateMips {:#x}", record.object)
+        }
+        fn begin_event(&mut self, name: Handle) -> Result<(), Error> {
+            log!(self, "BeginEvent {name:#x}")
+        }
+        fn end_event(&mut self) -> Result<(), Error> {
+            log!(self, "EndEvent")
+        }
+        fn set_marker(&mut self, name: Handle) -> Result<(), Error> {
+            log!(self, "SetMarker {name:#x}")
+        }
+        fn query_begin(&mut self, record: QuerySlot) -> Result<(), Error> {
+            log!(self, "QueryBegin {record:?}")
+        }
+        fn query_end(&mut self, record: QuerySlot) -> Result<(), Error> {
+            log!(self, "QueryEnd {record:?}")
+        }
+        fn query_row_append(&mut self, record: QueryRow) -> Result<(), Error> {
+            log!(self, "QueryRow {record:?}")
+        }
+        fn query_begin_disjoint(&mut self, record: DisjointQuery) -> Result<(), Error> {
+            log!(self, "QueryBeginDisjoint {record:?}")
+        }
+        fn query_end_disjoint(&mut self, record: DisjointQuery) -> Result<(), Error> {
+            log!(self, "QueryEndDisjoint {record:?}")
+        }
+        fn query_marker_row(&mut self, record: QueryMarkerRow) -> Result<(), Error> {
+            log!(self, "QueryMarkerRow {record:?}")
         }
     }
 
-    fn record(opcode: u8, size: usize, fields: &[(usize, &[u8])]) -> Vec<u8> {
-        let mut bytes = vec![0u8; size];
-        bytes[0x10..0x14].copy_from_slice(&(opcode as u32).to_le_bytes());
-        bytes[0x14..0x18].copy_from_slice(&(size as u32).to_le_bytes());
-        for (offset, value) in fields {
-            bytes[*offset..*offset + value.len()].copy_from_slice(value);
-        }
-        bytes
-    }
-
-    fn f32_bytes(values: &[f32]) -> Vec<u8> {
-        values.iter().flat_map(|v| v.to_le_bytes()).collect()
-    }
-
-    #[test]
-    fn the_opcode_table_matches_the_client() {
-        assert_eq!(OPCODE_TABLE, 0x0001_4267_1154);
-        assert_eq!(MISSING_OPCODE_LOG, 0x0001_4349_83d0);
-        assert_eq!(RECORD_OPCODE_OFFSET, 0x10);
-        assert_eq!(RECORD_SIZE_OFFSET, 0x14);
-        assert_eq!(RECORD_HEADER_SIZE, 0x18);
-        assert_eq!(HANDLER_TARGETS[0], 0x1426_7102d);
-        assert_eq!(HANDLER_TARGETS[4], 0x1426_6ce03);
-        assert_eq!(HANDLER_TARGETS[7], 0x1426_6d1ab);
-        assert_eq!(HANDLER_TARGETS[8], 0x1426_6d1ed);
-        assert_eq!(Opcode::ClearDepthStencilView.target(), 0x1426_6d1ed);
-        assert_eq!(HANDLER_TARGETS[0x1d], 0x1426_6c736);
-        assert_eq!(HANDLER_TARGETS[0x25], 0x1426_701c9);
-        assert_eq!(HANDLER_TARGETS[0x26], 0x1426_70267);
-        assert_eq!(HANDLER_TARGETS[0x29], 0x1426_704b7);
-        assert_eq!(HANDLER_TARGETS[0x2a], 0x1426_70538);
-        assert_eq!(HANDLER_TARGETS[0x30], 0x1426_7072a);
-        assert_eq!(HANDLER_TARGETS[0x3f], 0x1426_70f3b);
-        // The target list is strictly increasing except for the opcode-0
-        // epilogue and the opcode-0x1d loop-head entry, which are read from
-        // their own table slots.
-        let mut sorted = HANDLER_TARGETS;
-        sorted.sort_unstable();
-        assert_eq!(sorted.len(), OPCODE_COUNT);
-        assert_eq!(sorted[0], 0x1426_6c736);
-        assert_eq!(*sorted.last().unwrap(), 0x1426_7102d);
-    }
-
-    #[test]
-    fn the_64_opcode_enum_is_complete_and_indexed_by_byte() {
-        assert_eq!(Opcode::ALL.len(), OPCODE_COUNT);
-        for (index, opcode) in Opcode::ALL.iter().enumerate() {
-            assert_eq!(opcode.as_u8() as usize, index);
-            assert_eq!(Opcode::from_u8(index as u8), Some(*opcode));
-            assert!(!opcode.name().is_empty());
-            assert!(opcode.target() >= 0x1426_6c736);
-        }
-        assert_eq!(Opcode::from_u8(0x3f), Some(Opcode::Op3f));
-        assert_eq!(Opcode::from_u8(0x40), None);
-        assert_eq!(Opcode::from_u8(0xff), None);
-    }
-
-    #[test]
-    fn the_record_header_is_little_endian_and_includes_the_header() {
-        let bytes = record(0x26, 0x30, &[]);
-        let header = RecordHeader::parse(&bytes).unwrap();
-        assert_eq!(header.opcode, 0x26);
-        assert_eq!(header.size, 0x30);
-        let parsed = Record::parse(&bytes).unwrap();
-        assert_eq!(parsed.payload().len(), 0x18);
-        assert_eq!(parsed.opcode(), Some(Opcode::DrawIndexed));
-    }
-
-    #[test]
-    fn clear_render_target_view_arguments_are_exact() {
-        let colour = [0.5f32, 0.25, 0.125, 1.0];
-        let bytes = record(
-            0x07,
-            0x30,
-            &[
-                (0x18, &0xdead_beef_0123_4567u64.to_le_bytes()),
-                (0x20, &f32_bytes(&colour)),
-            ],
-        );
-        let mut sink = RecordingSink::default();
-        execute(&bytes, &mut sink).unwrap();
-        assert_eq!(
-            sink.calls,
-            vec![Call::ClearRender {
-                view: 0xdead_beef_0123_4567,
-                colour,
-            }]
-        );
-    }
-
-    #[test]
-    fn clear_depth_stencil_view_arguments_are_exact() {
-        // 0x08 is ClearDepthStencilView (+0x1a8), not a table dispatch.
-        // The client reads the clear flags from +0x20, the depth float from
-        // +0x24 and the stencil byte from +0x28 (low byte of the dword).
-        let bytes = record(
-            0x08,
-            0x30,
-            &[
-                (0x18, &0xfeed_face_1234_5678u64.to_le_bytes()),
-                (0x20, &3u32.to_le_bytes()),
-                (0x24, &0.25f32.to_le_bytes()),
-                (0x28, &0x1234_5678u32.to_le_bytes()),
-            ],
-        );
-        let mut sink = RecordingSink::default();
-        execute(&bytes, &mut sink).unwrap();
-        assert_eq!(
-            sink.calls,
-            vec![Call::ClearDepthStencil {
-                view: 0xfeed_face_1234_5678,
-                flags: 3,
-                depth: 0.25,
-                stencil: 0x78,
-            }]
-        );
-    }
-
-    #[test]
-    fn render_target_set_fields_are_carried_to_the_sink() {
-        let bytes = record(
-            0x0c,
-            0x38,
-            &[
-                (0x18, &2u32.to_le_bytes()),
-                (0x20, &0x1111u64.to_le_bytes()),
-                (0x28, &0x2222u64.to_le_bytes()),
-                (0x30, &0x3333u64.to_le_bytes()),
-            ],
-        );
-        let mut sink = RecordingSink::default();
-        execute(&bytes, &mut sink).unwrap();
-        assert_eq!(
-            sink.calls,
-            vec![Call::RenderTargetSet {
-                count: 2,
-                render_targets: 0x1111,
-                depth_stencil: 0x2222,
-                state_id: 0x3333,
-            }]
-        );
-    }
-
-    #[test]
-    fn opcode_0d_calls_the_pending_resolve() {
-        let bytes = record(0x0d, 0x18, &[]);
-        let mut sink = RecordingSink::default();
-        execute(&bytes, &mut sink).unwrap();
-        assert_eq!(sink.calls, vec![Call::ResolvePending]);
-    }
-
-    #[test]
-    fn draw_selects_the_client_shortcut_and_the_instanced_call() {
-        let draw = record(
-            0x25,
-            0x28,
-            &[
-                (0x18, &36u32.to_le_bytes()),
-                (0x1c, &1u32.to_le_bytes()),
-                (0x20, &12u32.to_le_bytes()),
-                (0x24, &0u32.to_le_bytes()),
-            ],
-        );
-        let instanced = record(
-            0x25,
-            0x28,
-            &[
-                (0x18, &36u32.to_le_bytes()),
-                (0x1c, &4u32.to_le_bytes()),
-                (0x20, &12u32.to_le_bytes()),
-                (0x24, &2u32.to_le_bytes()),
-            ],
-        );
-        let mut sink = RecordingSink::default();
-        execute(&draw, &mut sink).unwrap();
-        execute(&instanced, &mut sink).unwrap();
-        assert_eq!(
-            sink.calls,
-            vec![
-                Call::Draw {
-                    vertex_count: 36,
-                    start_vertex: 12,
-                },
-                Call::DrawInstanced {
-                    vertex_count: 36,
-                    instance_count: 4,
-                    start_vertex: 12,
-                    start_instance: 2,
-                },
-            ]
-        );
-    }
-
-    #[test]
-    fn draw_indexed_selects_the_client_shortcut_and_the_instanced_call() {
-        let indexed = record(
-            0x26,
-            0x30,
-            &[
-                (0x18, &300u32.to_le_bytes()),
-                (0x1c, &1u32.to_le_bytes()),
-                (0x20, &6u32.to_le_bytes()),
-                (0x24, &(-2i32).to_le_bytes()),
-                (0x28, &0u32.to_le_bytes()),
-            ],
-        );
-        let instanced = record(
-            0x26,
-            0x30,
-            &[
-                (0x18, &300u32.to_le_bytes()),
-                (0x1c, &3u32.to_le_bytes()),
-                (0x20, &6u32.to_le_bytes()),
-                (0x24, &(-2i32).to_le_bytes()),
-                (0x28, &1u32.to_le_bytes()),
-            ],
-        );
-        let mut sink = RecordingSink::default();
-        execute(&indexed, &mut sink).unwrap();
-        execute(&instanced, &mut sink).unwrap();
-        assert_eq!(
-            sink.calls,
-            vec![
-                Call::DrawIndexed {
-                    index_count: 300,
-                    start_index: 6,
-                    base_vertex: -2,
-                },
-                Call::DrawIndexedInstanced {
-                    index_count: 300,
-                    instance_count: 3,
-                    start_index: 6,
-                    base_vertex: -2,
-                    start_instance: 1,
-                },
-            ]
-        );
-    }
-
-    #[test]
-    fn viewport_and_scissor_arguments_are_exact() {
-        let viewport = Viewport {
-            x: 1.0,
-            y: 2.0,
-            width: 1280.0,
-            height: 720.0,
-            min_depth: 0.0,
-            max_depth: 1.0,
-        };
-        let viewport_record = record(
-            0x29,
-            0x30,
-            &[
-                (0x18, &f32_bytes(&[1.0, 2.0, 1280.0, 720.0])),
-                (0x28, &f32_bytes(&[0.0, 1.0])),
-            ],
-        );
-        let scissor_record = record(
-            0x2a,
-            0x28,
-            &[
-                (0x18, &10i32.to_le_bytes()),
-                (0x1c, &20i32.to_le_bytes()),
-                (0x20, &100u32.to_le_bytes()),
-                (0x24, &50u32.to_le_bytes()),
-            ],
-        );
-        let mut sink = RecordingSink::default();
-        execute(&viewport_record, &mut sink).unwrap();
-        execute(&scissor_record, &mut sink).unwrap();
-        assert_eq!(
-            sink.calls,
-            vec![
-                Call::Viewport(viewport),
-                Call::Scissor(ScissorRect {
-                    left: 10,
-                    top: 20,
-                    right: 110,
-                    bottom: 70,
-                }),
-            ]
-        );
-    }
-
-    #[test]
-    fn dispatch_arguments_are_exact() {
-        let bytes = record(
-            0x30,
-            0x28,
-            &[
-                (0x18, &8u32.to_le_bytes()),
-                (0x1c, &4u32.to_le_bytes()),
-                (0x20, &2u32.to_le_bytes()),
-            ],
-        );
-        let mut sink = RecordingSink::default();
-        execute(&bytes, &mut sink).unwrap();
-        assert_eq!(sink.calls, vec![Call::Dispatch { x: 8, y: 4, z: 2 }]);
-    }
-
-    #[test]
-    fn the_missing_opcode_path_logs_and_continues() {
-        let missing = record(0x40, 0x18, &[]);
-        let clear = record(
-            0x07,
-            0x30,
-            &[
-                (0x18, &1u64.to_le_bytes()),
-                (0x20, &f32_bytes(&[0.0, 0.0, 0.0, 1.0])),
-            ],
-        );
-        let mut stream = missing;
-        stream.extend_from_slice(&clear);
-        let mut sink = RecordingSink::default();
-        let summary = execute(&stream, &mut sink).unwrap();
-        assert_eq!(summary.records, 2);
-        assert_eq!(summary.missing, 1);
-        assert_eq!(summary.implemented, 1);
-        assert_eq!(
-            sink.calls,
-            vec![
-                Call::Missing(0x40),
-                Call::ClearRender {
-                    view: 1,
-                    colour: [0.0, 0.0, 0.0, 1.0],
-                },
-            ]
-        );
-    }
-
-    #[test]
-    fn a_truncated_header_is_an_error() {
-        let bytes = vec![0u8; 0x10];
-        let mut sink = RecordingSink::default();
-        assert_eq!(
-            execute(&bytes, &mut sink),
-            Err(Error::TruncatedHeader {
-                offset: 0,
-                available: 0x10,
-            })
-        );
-        assert!(sink.calls.is_empty());
-    }
-
-    #[test]
-    fn a_truncated_record_is_an_error() {
-        let mut bytes = record(0x30, 0x28, &[]);
-        bytes.truncate(0x20);
-        let mut sink = RecordingSink::default();
-        assert_eq!(
-            execute(&bytes, &mut sink),
-            Err(Error::TruncatedRecord {
-                offset: 0,
-                size: 0x28,
-                available: 0x20,
-            })
-        );
-        assert!(sink.calls.is_empty());
-    }
-
-    #[test]
-    fn a_record_smaller_than_the_header_is_an_error() {
-        let mut bytes = vec![0u8; 0x18];
-        bytes[0x10..0x14].copy_from_slice(&0x30u32.to_le_bytes());
-        bytes[0x14..0x18].copy_from_slice(&0x10u32.to_le_bytes());
-        let mut sink = RecordingSink::default();
-        assert_eq!(
-            execute(&bytes, &mut sink),
-            Err(Error::InvalidRecordSize {
-                offset: 0,
-                size: 0x10,
-            })
-        );
-        assert!(sink.calls.is_empty());
-    }
-
-    #[test]
-    fn an_open_opcode_reports_open_and_never_calls_an_operation() {
-        let bytes = record(0x03, 0x20, &[]);
-        let mut sink = RecordingSink::default();
-        let summary = execute(&bytes, &mut sink).unwrap();
-        assert_eq!(summary.open, 1);
-        assert_eq!(summary.implemented, 0);
-        assert_eq!(sink.calls, vec![Call::Open(0x03)]);
-        match Opcode::Op03.handler() {
-            Handler::Open(reason) => assert!(reason.contains("UpdateSubresource")),
-            Handler::Implemented(method) => panic!("0x03 must be open, got {method}"),
+    fn descriptor(view: Handle, first: u32, num: u32) -> BindDescriptor {
+        BindDescriptor {
+            view,
+            first,
+            num,
+            resource: 0x100,
+            usage: 0,
         }
     }
 
     #[test]
-    fn every_open_opcode_reports_open_and_calls_no_operation() {
-        for opcode in Opcode::ALL {
-            if !matches!(opcode.handler(), Handler::Open(_)) {
-                continue;
-            }
-            let bytes = record(opcode.as_u8(), 0x18, &[]);
-            let mut sink = RecordingSink::default();
-            let summary = execute(&bytes, &mut sink).unwrap();
-            assert_eq!(summary.open, 1, "opcode 0x{:02x}", opcode.as_u8());
-            assert_eq!(summary.implemented, 0, "opcode 0x{:02x}", opcode.as_u8());
-            assert_eq!(
-                sink.calls,
-                vec![Call::Open(opcode.as_u8())],
-                "opcode 0x{:02x} must only report open",
-                opcode.as_u8()
-            );
+    fn a_recorded_frame_replays_to_the_same_calls() {
+        let mut stream = CommandStream::new();
+        let mut side = CommandStream::new();
+        let mut sides = SideArrays::new();
+        {
+            let mut recorder = Recorder::new(&mut stream, &mut side, &mut sides);
+            recorder.clear_render_target_view(0x11, [0.25, 0.5, 0.75, 1.0]);
+            recorder.clear_depth_stencil_view(0x22, 3, 1.0, 0);
+            recorder.set_viewports(&crate::record::Viewport {
+                x: 0.0,
+                y: 0.0,
+                width: 1280.0,
+                height: 720.0,
+                min_depth: 0.0,
+                max_depth: 1.0,
+            });
+            recorder.set_scissor_rects(&crate::record::ScissorRect {
+                left: 0,
+                top: 0,
+                right: 1280,
+                bottom: 720,
+            });
+            recorder.set_stencil_ref(0x7f);
+            recorder.set_blend_factor([0.5, 0.5, 0.5, 1.0]);
+            recorder.draw(3, 1, 0, 0);
+            recorder.draw_indexed(6, 4, 2, -1, 0);
+            recorder.dispatch(8, 4, 1);
+            recorder.end();
         }
-    }
-
-    #[test]
-    fn the_state_cache_and_bind_batch_is_open_with_a_named_gap() {
-        // 0x0e..=0x1b: every handler carries a state block or descriptor
-        // array pointer, so the record bytes alone cannot form the call.
-        assert_eq!(
-            Opcode::Op0c.handler(),
-            Handler::Implemented("set_render_target_set")
-        );
-        assert_eq!(
-            Opcode::Op0d.handler(),
-            Handler::Implemented("resolve_render_target_set")
-        );
-        let expected: [(u8, &str); 14] = [
-            (0x0e, "state block pointer is out-of-band"),
-            (0x0f, "state block is out-of-band"),
-            (0x10, "VSSetConstantBuffers cache"),
-            (0x11, "HSSetConstantBuffers cache"),
-            (0x12, "DSSetConstantBuffers cache"),
-            (0x13, "GSSetConstantBuffers cache"),
-            (0x14, "PSSetConstantBuffers cache"),
-            (0x15, "CSSetConstantBuffers cache"),
-            (0x16, "VSSetShaderResources cache"),
-            (0x17, "HSSetShaderResources cache"),
-            (0x18, "DSSetShaderResources cache"),
-            (0x19, "GSSetShaderResources cache"),
-            (0x1a, "PSSetShaderResources cache"),
-            (0x1b, "CSSetShaderResources cache"),
-        ];
-        for (byte, needle) in expected {
-            let opcode = Opcode::from_u8(byte).expect("opcode in 0..=0x3f");
-            match opcode.handler() {
-                Handler::Open(reason) => {
-                    assert!(
-                        reason.contains(needle),
-                        "opcode 0x{byte:02x} must name '{needle}', got: {reason}"
-                    );
-                    assert!(
-                        reason.contains("out-of-band"),
-                        "opcode 0x{byte:02x} must name its out-of-band gap"
-                    );
-                }
-                Handler::Implemented(method) => {
-                    panic!("opcode 0x{byte:02x} must stay open, got {method}")
-                }
-            }
-            let bytes = record(byte, 0x18, &[]);
-            let mut sink = RecordingSink::default();
-            let summary = execute(&bytes, &mut sink).unwrap();
-            assert_eq!(summary.open, 1, "opcode 0x{byte:02x}");
-            assert_eq!(summary.implemented, 0, "opcode 0x{byte:02x}");
-            assert_eq!(
-                sink.calls,
-                vec![Call::Open(byte)],
-                "opcode 0x{byte:02x} must only report open"
-            );
-        }
-    }
-
-    #[test]
-    fn an_open_bind_record_never_dereferences_its_descriptor_pointer() {
-        // A synthetic bind record carries a deliberately invalid descriptor
-        // array pointer. The executor must report the opcode open and must
-        // not read through the pointer.
-        let bytes = record(
-            0x10,
-            0x30,
-            &[
-                (0x18, &0x0000_0001_0000_0000u64.to_le_bytes()),
-                (0x20, &4u32.to_le_bytes()),
-                (0x28, &0xdead_beef_dead_beefu64.to_le_bytes()),
-            ],
-        );
-        let mut sink = RecordingSink::default();
-        let summary = execute(&bytes, &mut sink).unwrap();
-        assert_eq!(summary.open, 1);
-        assert_eq!(summary.implemented, 0);
-        assert_eq!(sink.calls, vec![Call::Open(0x10)]);
-    }
-
-    #[test]
-    fn every_open_opcode_says_why_and_every_implemented_opcode_names_a_sink_method() {
-        for opcode in Opcode::ALL {
-            match opcode.handler() {
-                Handler::Open(reason) => {
-                    assert!(
-                        !reason.is_empty(),
-                        "opcode 0x{:02x} must name its read gap",
-                        opcode.as_u8()
-                    );
-                }
-                Handler::Implemented(method) => {
-                    assert!(
-                        !method.is_empty(),
-                        "opcode 0x{:02x} must name its sink method",
-                        opcode.as_u8()
-                    );
-                }
-            }
-        }
-        let implemented = Opcode::ALL
-            .iter()
-            .filter(|opcode| matches!(opcode.handler(), Handler::Implemented(_)))
-            .count();
-        assert_eq!(implemented, 11);
-    }
-
-    #[test]
-    fn a_mixed_stream_preserves_the_client_order() {
-        let mut stream = Vec::new();
-        stream.extend_from_slice(&record(
-            0x07,
-            0x30,
-            &[
-                (0x18, &2u64.to_le_bytes()),
-                (0x20, &f32_bytes(&[0.1, 0.2, 0.3, 1.0])),
-            ],
-        ));
-        stream.extend_from_slice(&record(
-            0x29,
-            0x30,
-            &[
-                (0x18, &f32_bytes(&[0.0, 0.0, 1920.0, 1080.0])),
-                (0x28, &f32_bytes(&[0.0, 1.0])),
-            ],
-        ));
-        stream.extend_from_slice(&record(
-            0x26,
-            0x30,
-            &[
-                (0x18, &12u32.to_le_bytes()),
-                (0x1c, &1u32.to_le_bytes()),
-                (0x20, &0u32.to_le_bytes()),
-                (0x24, &0i32.to_le_bytes()),
-                (0x28, &0u32.to_le_bytes()),
-            ],
-        ));
-        stream.extend_from_slice(&record(
-            0x30,
-            0x28,
-            &[
-                (0x18, &1u32.to_le_bytes()),
-                (0x1c, &2u32.to_le_bytes()),
-                (0x20, &3u32.to_le_bytes()),
-            ],
-        ));
-        stream.extend_from_slice(&record(0x00, 0x18, &[]));
-        let mut sink = RecordingSink::default();
-        let summary = execute(&stream, &mut sink).unwrap();
-        assert_eq!(summary.records, 5);
-        assert_eq!(summary.implemented, 5);
+        let mut log = Log::default();
+        let summary = execute(&stream, &sides, &mut log).expect("the frame replays");
+        assert!(summary.ended);
+        assert_eq!(summary.records, 10);
+        assert_eq!(summary.implemented, 10);
         assert_eq!(summary.open, 0);
-        assert_eq!(summary.missing, 0);
-        assert_eq!(summary.bytes_consumed, stream.len());
         assert_eq!(
-            sink.calls,
-            vec![
-                Call::ClearRender {
-                    view: 2,
-                    colour: [0.1, 0.2, 0.3, 1.0],
-                },
-                Call::Viewport(Viewport {
-                    x: 0.0,
-                    y: 0.0,
-                    width: 1920.0,
-                    height: 1080.0,
-                    min_depth: 0.0,
-                    max_depth: 1.0,
-                }),
-                Call::DrawIndexed {
-                    index_count: 12,
-                    start_index: 0,
-                    base_vertex: 0,
-                },
-                Call::Dispatch { x: 1, y: 2, z: 3 },
-                Call::End,
+            log.calls,
+            [
+                "ClearRenderTargetView 17 [0.25, 0.5, 0.75, 1.0]",
+                "ClearDepthStencilView 34 3 1 0",
+                "Viewport 0.0 0.0 1280.0 720.0",
+                "Scissor 0 0 1280 720",
+                "StencilRef 127",
+                "BlendFactor [0.5, 0.5, 0.5, 1.0]",
+                "Draw 3 1 0 0",
+                "DrawIndexed 6 4 2 -1 0",
+                "Dispatch [8, 4, 1]",
+                "End",
             ]
         );
     }
 
     #[test]
-    fn the_end_opcode_stops_the_stream() {
-        let mut stream = record(0x00, 0x18, &[]);
-        stream.extend_from_slice(&record(0x30, 0x28, &[]));
-        let mut sink = RecordingSink::default();
-        let summary = execute(&stream, &mut sink).unwrap();
-        assert_eq!(summary.records, 1);
-        assert_eq!(summary.bytes_consumed, 0x18);
-        assert_eq!(sink.calls, vec![Call::End]);
+    fn the_depth_clear_keeps_the_handler_field_order() {
+        // `0x14266d1ed`: flags = dword +0x10, depth = f32 +0x14, stencil =
+        // byte +0x18 of the record.
+        let mut stream = CommandStream::new();
+        let mut side = CommandStream::new();
+        let mut sides = SideArrays::new();
+        {
+            let mut recorder = Recorder::new(&mut stream, &mut side, &mut sides);
+            recorder.clear_depth_stencil_view(0x22, 3, 1.0, 0x5a);
+            recorder.end();
+        }
+        let records = records(&stream, &sides).unwrap();
+        match &records[0].payload {
+            Some(Payload::ClearDepthStencilView(record)) => {
+                assert_eq!(record.flags, 3);
+                assert_eq!(record.depth, 1.0);
+                assert_eq!(record.stencil, 0x5a);
+            }
+            other => panic!("unexpected payload {other:?}"),
+        }
     }
 
     #[test]
-    fn the_no_op_opcode_is_the_loop_head() {
-        let bytes = record(0x1d, 0x18, &[]);
-        let mut sink = RecordingSink::default();
-        let summary = execute(&bytes, &mut sink).unwrap();
+    fn the_stage_binds_round_trip_with_their_descriptors() {
+        let mut stream = CommandStream::new();
+        let mut side = CommandStream::new();
+        let mut sides = SideArrays::new();
+        let descriptors = [descriptor(0x1000, 0, 16), descriptor(0x2000, 4, 8)];
+        {
+            let mut recorder = Recorder::new(&mut stream, &mut side, &mut sides);
+            recorder
+                .set_constant_buffers(Stage::Vs, 2, 2, &descriptors)
+                .unwrap();
+            recorder
+                .set_shader_resources(Stage::Ps, 0, 1, &[descriptor(0x3000, 0, 0)])
+                .unwrap();
+            recorder
+                .set_unordered_access_views(Stage::Ps, 1, 1, &[descriptor(0x4000, 0, 0)])
+                .unwrap();
+            recorder
+                .set_unordered_access_views(Stage::Cs, 0, 1, &[descriptor(0x5000, 0, 0)])
+                .unwrap();
+            recorder.end();
+        }
+        let mut log = Log::default();
+        let summary = execute(&stream, &sides, &mut log).unwrap();
+        assert_eq!(summary.implemented, 5);
+        assert_eq!(
+            log.calls,
+            [
+                "ConstantBuffers Vs 2 2 4096",
+                "ShaderResources Ps 0 1 12288",
+                "UnorderedAccessViews Ps 1 1",
+                "UnorderedAccessViews Cs 0 1",
+                "End",
+            ]
+        );
+        let records = records(&stream, &sides).unwrap();
+        match &records[0].payload {
+            Some(Payload::ConstantBuffers(bind)) => {
+                assert_eq!(bind.kind, BindKind::ConstantBuffers);
+                assert_eq!(bind.start, 2);
+                assert_eq!(bind.descriptors, descriptors);
+            }
+            other => panic!("unexpected payload {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_ia_records_round_trip() {
+        let mut stream = CommandStream::new();
+        let mut side = CommandStream::new();
+        let mut sides = SideArrays::new();
+        {
+            let mut recorder = Recorder::new(&mut stream, &mut side, &mut sides);
+            recorder.ia_set_index_buffer(0x77, 0, 43, false);
+            recorder
+                .ia_set_vertex_buffers(0, 2, &[0x88, 0x99], &[0, 16], &[24, 24], &[0, 0])
+                .unwrap();
+            recorder.end();
+        }
+        let mut log = Log::default();
+        execute(&stream, &sides, &mut log).unwrap();
+        assert_eq!(
+            log.calls,
+            [
+                "IndexBuffer IndexBuffer { buffer: 119, offset: 0, format: 43, tracked: 57 }",
+                "VertexBuffers 0 [136, 153] [24, 24] [0, 16]",
+                "End",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_pipeline_records_carry_their_sampler_rows() {
+        let mut stream = CommandStream::new();
+        let mut side = CommandStream::new();
+        let mut sides = SideArrays::new();
+        let pipeline = crate::pm::PipelineState {
+            table_index: 0,
+            bind_rows: Vec::new(),
+            samplers: vec![
+                crate::pm::SamplerEntry {
+                    stage: 6,
+                    start: 3,
+                    sampler: 0xab,
+                },
+                crate::pm::SamplerEntry {
+                    stage: 0,
+                    start: 0,
+                    sampler: 0xcd,
+                },
+            ],
+            requeue_masks: [!0; 11],
+            compute_masks: [0; 3],
+        };
+        {
+            let mut recorder = Recorder::new(&mut stream, &mut side, &mut sides);
+            recorder.set_pipeline_state(0x50, &pipeline);
+            recorder.set_render_state(0x60);
+            recorder.set_compute_pipeline_state(0x51, &pipeline);
+            recorder.set_compute_shader(0x61);
+            recorder.end();
+        }
+        let mut log = Log::default();
+        execute(&stream, &sides, &mut log).unwrap();
+        assert_eq!(
+            log.calls,
+            [
+                "GraphicsReset 0x50",
+                "Samplers 6 3 [171]",
+                "Samplers 0 0 [205]",
+                "RenderStateApply 0x60",
+                "ComputeReset 0x51",
+                "Samplers 6 3 [171]",
+                "Samplers 0 0 [205]",
+                "ComputeShader 0x61",
+                "End",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_query_records_round_trip() {
+        let mut stream = CommandStream::new();
+        let mut side = CommandStream::new();
+        let mut sides = SideArrays::new();
+        {
+            let mut recorder = Recorder::new(&mut stream, &mut side, &mut sides);
+            recorder.begin_query(0x10, 1, 0);
+            recorder.end_query(0x10, 1, 0);
+            assert!(recorder.append_query_row(0x11, 0, 7, 9, 0x12, 11));
+            assert!(recorder.begin_disjoint_query(0x10, 1, 2));
+            assert!(recorder.end_disjoint_query(0x10, 1, 2));
+            assert!(recorder.append_query_row(0x13, 1, 1, 2, 0x14, 3));
+            recorder.end();
+        }
+        let mut log = Log::default();
+        execute(&stream, &sides, &mut log).unwrap();
+        assert_eq!(
+            log.calls,
+            [
+                "QueryBegin QuerySlot { set: 16, slot: 1, sub: 0 }",
+                "QueryEnd QuerySlot { set: 16, slot: 1, sub: 0 }",
+                // `+0x18` is the writer's `q`: low = first sub, high = count.
+                "QueryRow QueryRow { set: 17, word_00: 38654705671, first_sub: 18, count: 0, word_08: 11 }",
+                "QueryBeginDisjoint DisjointQuery { set: 16, index: 2 }",
+                "QueryEndDisjoint DisjointQuery { set: 16, index: 2 }",
+                "QueryMarkerRow QueryMarkerRow { word_00: 19, word_08: 8589934593, word_10: 20, word_14: 0, word_18: 3 }",
+                "End",
+            ]
+        );
+    }
+
+    #[test]
+    fn open_handlers_are_logged_and_never_executed() {
+        let mut stream = CommandStream::new();
+        {
+            let mut writer = stream.alloc_record::<0x20>(0x24);
+            writer.u32(8, 1);
+            let mut writer = stream.alloc_record::<0x10>(0x2d);
+            writer.f32(8, 1.0);
+            let mut writer = stream.alloc_record::<0x18>(0x3c);
+            writer.u64(8, 0x10);
+            writer.u8(0x10, 1);
+            stream.end();
+        }
+        let sides = SideArrays::new();
+        let mut log = Log::default();
+        let summary = execute(&stream, &sides, &mut log).unwrap();
+        assert_eq!(summary.open, 3);
         assert_eq!(summary.implemented, 1);
-        assert_eq!(sink.calls, vec![Call::NoOp(0x1d)]);
-        assert_eq!(Opcode::NoOp.target(), 0x1426_6c736);
+        assert_eq!(
+            log.calls
+                .iter()
+                .filter(|call| call.starts_with("Open"))
+                .count(),
+            3
+        );
+        assert_eq!(log.calls.last().unwrap(), "End");
     }
 
     #[test]
-    fn the_stage_constants_are_declared() {
-        assert_eq!(STAGE, "D4");
-        assert_eq!(HANDLER_STAGE, "D5");
-        assert_eq!(OPCODE_COUNT, 64);
+    fn missing_opcodes_are_logged_and_the_walk_continues() {
+        let mut stream = CommandStream::new();
+        {
+            stream.alloc_record::<8>(0x40);
+            stream.alloc_record::<8>(0xff);
+            stream.end();
+        }
+        let sides = SideArrays::new();
+        let mut log = Log::default();
+        let summary = execute(&stream, &sides, &mut log).unwrap();
+        assert_eq!(summary.missing, 2);
+        assert_eq!(log.calls, ["Missing 0x40", "Missing 0xff", "End"]);
+    }
+
+    #[test]
+    fn the_walk_follows_the_segments_in_order() {
+        let mut stream = CommandStream::new();
+        let mut side = CommandStream::new();
+        let mut sides = SideArrays::new();
+        {
+            let mut recorder = Recorder::new(&mut stream, &mut side, &mut sides);
+            // 0x18 bytes each: more than one 0x1ff0-byte segment holds.
+            for index in 0..600u32 {
+                recorder.draw(index, 1, 0, 0);
+            }
+            recorder.end();
+        }
+        assert!(stream.segments.len() > 1, "the frame spans segments");
+        let mut log = Log::default();
+        let summary = execute(&stream, &sides, &mut log).unwrap();
+        assert_eq!(summary.implemented, 601);
+        assert_eq!(log.calls[599], "Draw 599 1 0 0");
+        assert_eq!(log.calls.last().unwrap(), "End");
+    }
+
+    #[test]
+    fn a_record_past_its_segment_is_an_error() {
+        let mut stream = CommandStream::new();
+        {
+            let mut writer = stream.alloc_record::<0x18>(0x25);
+            writer.u32(8, 3);
+            // Pretend the segment holds fewer bytes than the record needs.
+            stream.end();
+        }
+        let segment = stream.segments.last_mut().unwrap();
+        let used = segment.used();
+        segment.truncate_used(used - 12);
+        let sides = SideArrays::new();
+        let mut log = Log::default();
+        let error = execute(&stream, &sides, &mut log).unwrap_err();
+        assert!(matches!(error, Error::TruncatedRecord { .. }), "{error}");
     }
 }

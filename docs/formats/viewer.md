@@ -65,5 +65,7 @@ The library tests cover the camera controls.
 
 `ow-viewer` is not the client's pass catalogue, pipeline or shaders; it does
 not replay the client's command stream and does not prove any client pixel
-stage ([`renderer.md`](renderer.md)). Its camera defaults, lighting model and
+stage ([`renderer.md`](renderer.md)). The replay's own visual check is the
+`ow-render` example `d3d11_frame`, a synthetic frame on the pm creators and
+record writers, not the viewer. Its camera defaults, lighting model and
 presentation buffers are viewer choices.
