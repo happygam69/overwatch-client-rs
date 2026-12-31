@@ -40,12 +40,12 @@ use windows::Win32::Graphics::Direct3D::{
     D3D_DRIVER_TYPE_UNKNOWN, D3D_FEATURE_LEVEL, D3D_SRV_DIMENSION_TEXTURE2D,
 };
 use windows::Win32::Graphics::Direct3D11::{
-    D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11RenderTargetView,
-    ID3D11ShaderResourceView, ID3D11Texture2D, ID3D11UnorderedAccessView, D3D11_CREATE_DEVICE_FLAG,
-    D3D11_RENDER_TARGET_VIEW_DESC, D3D11_RENDER_TARGET_VIEW_DESC_0, D3D11_RTV_DIMENSION_TEXTURE2D,
-    D3D11_SDK_VERSION, D3D11_SHADER_RESOURCE_VIEW_DESC, D3D11_SHADER_RESOURCE_VIEW_DESC_0,
-    D3D11_TEX2D_RTV, D3D11_TEX2D_SRV, D3D11_TEX2D_UAV, D3D11_TEXTURE2D_DESC,
-    D3D11_UAV_DIMENSION_TEXTURE2D, D3D11_UNORDERED_ACCESS_VIEW_DESC,
+    D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11DeviceContext1,
+    ID3D11RenderTargetView, ID3D11ShaderResourceView, ID3D11Texture2D, ID3D11UnorderedAccessView,
+    D3D11_CREATE_DEVICE_FLAG, D3D11_RENDER_TARGET_VIEW_DESC, D3D11_RENDER_TARGET_VIEW_DESC_0,
+    D3D11_RTV_DIMENSION_TEXTURE2D, D3D11_SDK_VERSION, D3D11_SHADER_RESOURCE_VIEW_DESC,
+    D3D11_SHADER_RESOURCE_VIEW_DESC_0, D3D11_TEX2D_RTV, D3D11_TEX2D_SRV, D3D11_TEX2D_UAV,
+    D3D11_TEXTURE2D_DESC, D3D11_UAV_DIMENSION_TEXTURE2D, D3D11_UNORDERED_ACCESS_VIEW_DESC,
     D3D11_UNORDERED_ACCESS_VIEW_DESC_0,
 };
 use windows::Win32::Graphics::Dxgi::Common::{DXGI_ALPHA_MODE, DXGI_FORMAT, DXGI_SAMPLE_DESC};
@@ -66,9 +66,14 @@ pub const VIEW_STAGE: &str = "D2";
 /// The stages this module now carries.
 pub const STAGES: &str = "D1+D2";
 
-/// The client's D3D11 adapter enumeration starts at index 0. The preference
-/// order the client applies after enumeration is **open**, so D1 takes the
-/// first adapter that can create a device.
+/// The client's D3D11 adapter enumeration starts at index 0. After
+/// enumeration the client sorts the adapters with `FUN_14262ba20`
+/// (introsort) and comparator `FUN_142636220`: a u32 rank from table
+/// `0x14348f0b8` (mode 1) or `0x14348f0d0` (mode 2), indexed by the adapter
+/// type byte `+0x22`, ascending, with ties broken by a display-mode compare
+/// (vt+0x58), then LUID `+0x28`, then enumeration index `+0x40`.
+/// The rank-table contents were never read from the image, so the numeric
+/// order is unread; D1 keeps index 0.
 pub const ADAPTER_INDEX: u32 = 0;
 
 /// The colour D1 clears to. No client clear constant is read, and the colour
@@ -158,6 +163,9 @@ pub struct Device {
     adapter_name: String,
     device: ID3D11Device,
     context: ID3D11DeviceContext,
+    /// The client caches its contexts on the device object; the Context1 cast
+    /// happens once here instead of per frame.
+    context1: ID3D11DeviceContext1,
     /// The level D3D11 actually selected.
     feature_level: u32,
     /// The flag word passed in, from the client's expression.
@@ -183,6 +191,10 @@ impl Device {
 
     pub fn context(&self) -> &ID3D11DeviceContext {
         &self.context
+    }
+
+    pub fn context1(&self) -> &ID3D11DeviceContext1 {
+        &self.context1
     }
 }
 
@@ -532,6 +544,9 @@ fn create_device(request: &DeviceRequest) -> Result<Device, Error> {
         factory,
         adapter_name,
         device,
+        context1: context
+            .cast()
+            .map_err(|e| Error::windows("ID3D11DeviceContext::cast", e))?,
         context,
         feature_level: level.0 as u32,
         creation_flags: flags,

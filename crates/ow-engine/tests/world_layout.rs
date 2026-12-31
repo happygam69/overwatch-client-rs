@@ -171,7 +171,7 @@ fn the_last_write_to_the_460_field_encodes_the_object_address() {
     // for this one address.
     let addr = 0x0000_0000_1a2b_3c4d_5e6f_u64;
     assert_eq!(World::encode_obj_460(addr), 0xbda3_de7e_a220_d42f);
-    assert_eq!(OBJ_460.revert(World::encode_obj_460(addr)), addr);
+    assert_eq!(OBJ_460.revert(World::encode_obj_460(addr)).unwrap(), addr);
     assert_eq!(World::encode_obj_460(0), 0x9b3d_0f76_a220_e758);
 }
 
@@ -182,7 +182,7 @@ fn the_pointer_field_starts_as_the_encoded_null() {
     // the interface codec's encoding of zero.
     assert_eq!(w.enc_ptr_58, 0x4daa_5a97_3c08_08b6);
     assert_eq!(w.enc_ptr_58, INTERFACE_ARRAY.apply(0));
-    assert_eq!(INTERFACE_ARRAY.revert(w.enc_ptr_58), 0);
+    assert_eq!(INTERFACE_ARRAY.revert(w.enc_ptr_58).unwrap(), 0);
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn the_back_pointer_codec_round_trips_an_address() {
     let w = World::new();
     let encoded = w.back_pointer_to();
     let codec: Codec = ow_engine::codec::BACK_PTR;
-    assert_eq!(codec.revert(encoded), &w as *const World as u64);
+    assert_eq!(codec.revert(encoded).unwrap(), &w as *const World as u64);
 }
 
 /// The constructor writes each of the three encoded fields twice: the codec's

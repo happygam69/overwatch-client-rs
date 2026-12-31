@@ -14,6 +14,7 @@ claim is established and proved is [`provenance.md`](provenance.md).
 | know what is open, and the next anchor | [`open-questions.md`](open-questions.md), then `python dev/queue.py --next` |
 | know what is **not** 1 to 1, per crate | [`not-1-to-1.md`](not-1-to-1.md) |
 | know how evidence and proof tiers work | [`provenance.md`](provenance.md) |
+| run a cheap verification pass, and keep it from being redone | [`verification.md`](verification.md) |
 | port a client function | [`port-playbook.md`](port-playbook.md) |
 | know the crates and the data flow | [`architecture.md`](architecture.md) |
 | look up a term | [`glossary.md`](glossary.md) |

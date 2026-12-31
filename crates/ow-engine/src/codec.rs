@@ -51,7 +51,9 @@ pub enum Op {
 }
 
 impl Op {
-    /// The step that undoes this one.
+    /// The step paired with this one in the client's read/write twins. The
+    /// `shl`/`shr` arms are **not** inverses — shifts discard bits — and
+    /// [`Codec::revert`] refuses them instead of ever reaching here.
     #[must_use]
     pub const fn inverse(self) -> Self {
         match self {
@@ -110,13 +112,27 @@ impl Codec {
 
     /// Value as used: the inverse transform, which the client's paired helper
     /// performs on the way out.
-    #[must_use]
-    pub fn revert(self, stored: u64) -> u64 {
-        self.ops
-            .iter()
-            .rev()
-            .fold(stored, |v, op| op.inverse().forward(v))
+    ///
+    /// Shifts are refused: `shl`/`shr` discard bits, so no inverse exists.
+    /// shortcut: the client has paired reader/writer twins and no shift op
+    /// at all, so this port refuses to revert them rather than inventing a
+    /// lossy inverse.
+    ///
+    /// # Errors
+    /// [`RevertError::Shift`] when the transform contains a `shl` or `shr`.
+    pub fn revert(self, stored: u64) -> Result<u64, RevertError> {
+        self.ops.iter().rev().try_fold(stored, |v, op| match op {
+            Op::Shl(_) | Op::Shr(_) => Err(RevertError::Shift),
+            _ => Ok(op.inverse().forward(v)),
+        })
     }
+}
+
+/// Why a transform cannot be reverted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RevertError {
+    /// A `shl`/`shr` step discards bits; no inverse exists.
+    Shift,
 }
 
 /// The transform on the world-interface array (`world+0x188`) and on the
@@ -333,7 +349,7 @@ mod tests {
             for v in SAMPLES {
                 assert_eq!(
                     codec.revert(codec.apply(v)),
-                    v,
+                    Ok(v),
                     "codec {:?} did not round trip {v:#018x}",
                     codec.ops()
                 );
@@ -444,5 +460,19 @@ mod tests {
         assert_eq!(Op::Shl(64).forward(1), 1);
         assert_eq!(Op::Add(u64::MAX).forward(1), 0);
         assert_eq!(Op::Neg.forward(1), u64::MAX);
+    }
+
+    #[test]
+    fn a_shift_step_is_refused_on_the_revert_path() {
+        // shifts discard bits, so their "inverse" would be a lie; revert
+        // errors instead of silently returning a wrong value
+        let codec = Codec::new(&[Op::Xor(1), Op::Shl(4)]);
+        assert_eq!(codec.revert(codec.apply(0xff)), Err(RevertError::Shift));
+        assert_eq!(
+            Codec::new(&[Op::Shr(4)]).revert(0xff),
+            Err(RevertError::Shift)
+        );
+        // forward stays an x86 shift either way
+        assert_eq!(Op::Shl(4).forward(0xff), 0xff0);
     }
 }

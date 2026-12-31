@@ -2,45 +2,46 @@
 //! driver that runs a recorded command stream through it.
 //!
 //! The order is read from the engine frame functions and the `pm_dx11` /
-//! `pm_dxgi` leaves they reach (R4 §9, `docs/formats/renderer.md`). Each step
-//! names the read call site. A step whose body is not read is
-//! [`Body::Open`]: the driver logs it and does **not** fake the operation.
+//! `pm_dxgi` leaves they reach (`dev/data/render_units.csv` rows 249–274,
+//! `docs/formats/renderer.md`). Each step names the read call site. A step
+//! whose body is not read is [`Body::Open`]: the driver logs it and does
+//! **not** fake the operation.
 //!
 //! 1. **FrameBegin** — frame-begin slot 129 (`0x1433585d0`) →
-//!    `FUN_141ef0600`: finish the pending frame (per-view submit and
-//!    swap-chain update), release the deferred frame-slot targets, recycle a
-//!    descriptor block.
+//!    `FUN_141ef0600`: finish the pending frame — `FUN_141f0caa0(p, 0)` at
+//!    `0x141ef0687` (per-view submit) and `FUN_14265e620` at `0x141ef06aa` —
+//!    release the deferred frame-slot targets, recycle a descriptor block.
 //! 2. **GpuWait** — wait/pacing slot 130 (`0x1433585d8`) →
-//!    `FUN_141ef9c80`: GPU-pacing/marker step and deferred-target release.
-//! 3. **ScenePrepare** — `FUN_141ef8140`: per-frame buffer update, resource
-//!    transitions, record `0x30` for the frame command lists.
-//! 4. **UploadFlush** — `FUN_142650340` → `FUN_142650430`
-//!    (`CmdQueue::FinishInternal`): flush, signal the fence, then a blocking
-//!    `WaitForSingleObject(INFINITE)`.
-//! 5. **CommandReplay** — the flush dispatches through the queue vtable
-//!    `+0x50` to `pm_dx11::CmdQueueImpl::Submit` (`0x142677da0` →
-//!    `0x142677dc0`), whose immediate path calls `FUN_14266c690` under the
-//!    device lock. **Executed**: the stream is replayed into the
-//!    [`D3d11Sink`](crate::d3d11_sink::D3d11Sink).
-//! 6. **FenceWait** — the pm fence object's completed-value/set-event wait
-//!    (`FUN_14265adf0` in the per-view submit path).
-//! 7. **PerViewSubmit** — `FUN_141f0caa0`: emit the `0x30` records, flush
-//!    (`FUN_142650800`), wait on the frame's fence, release the slot.
-//! 8. **FrameEnd** — frame-end slot 131 (`0x1433585e0`) →
-//!    `FUN_141ef0800`: final composite/blit records, the two `0x387` batch
-//!    records, per-view submit, then present.
-//! 9. **Present** — `FUN_14265e8f0` → `pm_dxgi::Instance::Present`
+//!    `FUN_141ef9c80`: a CAS spin on `+0x486d8` and the pacing ring — not a
+//!    fence wait; also drains the A-slots (`FUN_141f0edd0` at `0x141ef9de9`).
+//! 3. **CommandReplay** — the flush `FUN_142652600` is `pm_dx12`'s
+//!    `FlushInternal`; on the D3D11 path the submit pair
+//!    `0x142677da0 → 0x142677dc0` (`pm_dx11::CmdQueueImpl::Submit`) calls
+//!    `FUN_14266c690` under the device lock. **Executed**: the stream is
+//!    replayed into the [`D3d11Sink`](crate::d3d11_sink::D3d11Sink).
+//! 4. **FrameEnd** — frame-end slot 131 (`0x1433585e0`) →
+//!    `FUN_141ef0800`: final composite `FUN_141df2280` and blit
+//!    `FUN_141f97240` per view, the two `0x387` batch records, the fence wait
+//!    `FUN_14265adf0` at `0x141ef0e55`, per-view submit, then present —
+//!    `FUN_14265e8f0` at `0x141ef0fac` per view → `pm_dxgi::Instance::Present`
 //!    (`0x142630790`) → `IDXGISwapChain::Present(sync interval, flags)`.
+//! 5. **AdvanceFrame** — slot 132 (`0x1433585e8`) → `FUN_141efa380`:
+//!    `p+8 += 1`, `p+0x48260 = (p+8) % 3`, fence wait `FUN_14265adf0`, then
+//!    the batch-A/B drains `FUN_141f0edd0` / `FUN_141f0e5f0` when their
+//!    frame counts are non-zero.
+//!
+//! The pm fence `FUN_14265adf0` is not a standalone step: the client calls it
+//! inside `FUN_141f0caa0` (`0x141f0cc1d`), `FUN_141ef0800` (`0x141ef0e55`)
+//! and `FUN_141efa380`. Present is likewise inside FrameEnd, per view.
 //!
 //! **What is not read.** The caller that invokes the shared frame slots is
 //! not identified, so the adjacency of steps 1 and 2 comes from their vtable
 //! slots (129 then 130), not from a read call site. The engine ring →
 //! pm_dx11 record translation is open (`renderer.md`), so the stream the
 //! driver replays is the one a [`crate::record::Recorder`] wrote from the
-//! draw list, not a captured client stream. The D3D11 fence/query wait body
-//! is not read.
-
-use windows::core::ComInterface;
+//! draw list, not a captured client stream. `FUN_141fa7b70` is not a
+//! per-frame prep call: its callers run at window teardown/initialization
+//! (`0x141ef8140` drains query/view/pool resources there).
 
 use crate::d3d11::{Error, WindowSurface};
 use crate::device::DeviceResources;
@@ -50,18 +51,14 @@ use crate::stream::CommandStream;
 /// Which stage of the client's renderer this module implements.
 pub const STAGE: &str = "D3";
 
-/// One step of the read frame order.
+/// One step of the client's read frame order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Step {
     FrameBegin,
     GpuWait,
-    ScenePrepare,
-    UploadFlush,
     CommandReplay,
-    FenceWait,
-    PerViewSubmit,
     FrameEnd,
-    Present,
+    AdvanceFrame,
 }
 
 /// Whether the step's D3D11 body is read (and therefore executed) or open
@@ -77,16 +74,12 @@ pub enum Body {
 
 impl Step {
     /// The read order, top to bottom. The unit test pins it.
-    pub const ORDER: [Step; 9] = [
+    pub const ORDER: [Step; 5] = [
         Step::FrameBegin,
         Step::GpuWait,
-        Step::ScenePrepare,
-        Step::UploadFlush,
         Step::CommandReplay,
-        Step::FenceWait,
-        Step::PerViewSubmit,
         Step::FrameEnd,
-        Step::Present,
+        Step::AdvanceFrame,
     ];
 
     /// The step name used in the runtime log.
@@ -94,13 +87,9 @@ impl Step {
         match self {
             Step::FrameBegin => "FrameBegin",
             Step::GpuWait => "GpuWait",
-            Step::ScenePrepare => "ScenePrepare",
-            Step::UploadFlush => "UploadFlush",
             Step::CommandReplay => "CommandReplay",
-            Step::FenceWait => "FenceWait",
-            Step::PerViewSubmit => "PerViewSubmit",
             Step::FrameEnd => "FrameEnd",
-            Step::Present => "Present",
+            Step::AdvanceFrame => "AdvanceFrame",
         }
     }
 
@@ -109,13 +98,11 @@ impl Step {
         match self {
             Step::FrameBegin => "0x141ef0600 (frame-begin slot 129, 0x1433585d0)",
             Step::GpuWait => "0x141ef9c80 (wait/pacing slot 130, 0x1433585d8)",
-            Step::ScenePrepare => "0x141ef8140 (scene prepare / buffer update)",
-            Step::UploadFlush => "0x142650340 -> 0x142650430 (queue finish, flush + wait)",
             Step::CommandReplay => "0x142677dc0 -> 0x14266c690 (pm_dx11 submit -> replay)",
-            Step::FenceWait => "0x14265adf0 (pm fence wait)",
-            Step::PerViewSubmit => "0x141f0caa0 (per-view submit)",
-            Step::FrameEnd => "0x141ef0800 (frame-end slot 131, 0x1433585e0)",
-            Step::Present => "0x14265e8f0 -> 0x142630790 (pm_dxgi present)",
+            Step::FrameEnd => {
+                "0x141ef0800 (frame-end slot 131, 0x1433585e0; present 0x14265e8f0 -> 0x142630790)"
+            }
+            Step::AdvanceFrame => "0x141efa380 (advance-frame slot 132, 0x1433585e8)",
         }
     }
 
@@ -123,29 +110,17 @@ impl Step {
     pub const fn body(self) -> Body {
         match self {
             Step::CommandReplay => Body::Executed,
-            Step::Present => Body::Executed,
+            Step::FrameEnd => Body::Executed,
             Step::FrameBegin => Body::Open(
                 "the pending submit, deferred-target release and descriptor recycle are read; \
                  the D3D11 leaves are the read submit path and D2 resize",
             ),
-            Step::GpuWait => {
-                Body::Open("the wait is a pm fence object; its D3D11 implementation is not read")
-            }
-            Step::ScenePrepare => Body::Open(
-                "the engine ring -> pm_dx11 record translation is open; the stream this driver \
-                 replays is the recorder's, built from the draw list",
+            Step::GpuWait => Body::Open(
+                "the body is a CAS spin on +0x486d8 and a pacing ring, not a fence wait; \
+                 its D3D11 leaves are not read",
             ),
-            Step::UploadFlush => Body::Open(
-                "the flush body is read; on the immediate path there is no deferred command list \
-                 to finish",
-            ),
-            Step::FenceWait => Body::Open("the pm fence object's D3D11 implementation is not read"),
-            Step::PerViewSubmit => Body::Open(
-                "record emission is open; the pm queue and the submit/present leaves are read",
-            ),
-            Step::FrameEnd => Body::Open(
-                "the final-composite and blit pass bodies are engine-ring records whose \
-                 translation is open; Present is the read leaf",
+            Step::AdvanceFrame => Body::Open(
+                "the frame advance and batch drains are read; their D3D11 leaves are not",
             ),
         }
     }
@@ -174,8 +149,8 @@ pub fn run_replay<S: crate::replay::Sink>(
     crate::replay::execute(stream.stream, stream.sides, sink)
 }
 
-/// Run the pinned step order, logging one `renderer: D3:` line per step and
-/// handing each step to `visit`.
+/// Run the pinned step order, handing each step to `visit` and collecting
+/// the log entries it produces.
 pub fn run_steps<F>(mut visit: F) -> Result<Vec<FrameLogEntry>, Error>
 where
     F: FnMut(Step, Body) -> Result<(), Error>,
@@ -183,12 +158,6 @@ where
     let mut log = Vec::with_capacity(Step::ORDER.len());
     for step in Step::ORDER {
         let body = step.body();
-        match body {
-            Body::Executed => println!("renderer: D3: {}", step.label()),
-            Body::Open(reason) => {
-                println!("renderer: D3: {} (open: {reason})", step.label());
-            }
-        }
         visit(step, body)?;
         log.push(FrameLogEntry { step, body });
     }
@@ -214,9 +183,9 @@ impl FrameReport {
 /// Run one frame of the D3D11 path through the step list.
 ///
 /// `stream` is the frame's command stream as a [`crate::record::Recorder`]
-/// wrote it; without one the `CommandReplay` step is skipped and only
-/// `Present` runs. `resources` is the device's resource table the stream's
-/// handles resolve through. `tracked_constant_buffers` is
+/// wrote it; without one the `CommandReplay` step is skipped and only the
+/// FrameEnd present leaf runs. `resources` is the device's resource table the
+/// stream's handles resolve through. `tracked_constant_buffers` is
 /// `([device+0x390] >> 0x1d) & 1` (`FUN_142661c40`).
 pub fn run_frame(
     surface: &WindowSurface,
@@ -234,11 +203,9 @@ pub fn run_frame(
                     return Ok(());
                 };
                 let context = surface.device().context();
-                let context1: windows::Win32::Graphics::Direct3D11::ID3D11DeviceContext1 =
-                    context.cast().map_err(|e| Error::windows("context1", e))?;
                 let mut sink = crate::d3d11_sink::D3d11Sink::new(
                     context,
-                    &context1,
+                    surface.device().context1(),
                     surface.device().raw(),
                     resources,
                     stream.sides,
@@ -252,7 +219,7 @@ pub fn run_frame(
                 report.open_calls = sink.open_calls().to_vec();
                 report.replay = Some(summary);
             }
-            Step::Present => surface.present()?,
+            Step::FrameEnd => surface.present()?,
             _ => {}
         }
         Ok(())
@@ -287,14 +254,14 @@ mod tests {
             [
                 "FrameBegin",
                 "GpuWait",
-                "ScenePrepare",
-                "UploadFlush",
                 "CommandReplay",
-                "FenceWait",
-                "PerViewSubmit",
                 "FrameEnd",
-                "Present",
+                "AdvanceFrame",
             ]
+        );
+        assert_eq!(
+            Step::FrameEnd.client_entry(),
+            "0x141ef0800 (frame-end slot 131, 0x1433585e0; present 0x14265e8f0 -> 0x142630790)"
         );
         assert_eq!(STAGE, "D3");
     }
@@ -312,13 +279,13 @@ mod tests {
         assert!(Step::FrameBegin.client_entry().contains("0x141ef0600"));
         assert!(Step::GpuWait.client_entry().contains("0x141ef9c80"));
         assert!(Step::FrameEnd.client_entry().contains("0x141ef0800"));
-        assert!(Step::PerViewSubmit.client_entry().contains("0x141f0caa0"));
-        assert!(Step::Present.client_entry().contains("0x142630790"));
+        assert!(Step::FrameEnd.client_entry().contains("0x14265e8f0"));
+        assert!(Step::AdvanceFrame.client_entry().contains("0x141efa380"));
     }
 
     #[test]
-    fn replay_and_present_are_executed_and_every_open_step_says_why() {
-        assert_eq!(Step::Present.body(), Body::Executed);
+    fn replay_and_the_present_leaf_are_executed_and_every_open_step_says_why() {
+        assert_eq!(Step::FrameEnd.body(), Body::Executed);
         assert_eq!(Step::CommandReplay.body(), Body::Executed);
         let open = Step::ORDER
             .iter()
@@ -334,6 +301,13 @@ mod tests {
                 );
             }
         }
+        // The fence wait is inside FrameBegin's submit, FrameEnd and the
+        // frame advance, not a step of its own; the GpuWait body is a CAS
+        // spin, not the pm fence object.
+        assert!(!Step::ORDER
+            .iter()
+            .any(|step| step.label().contains("FenceWait")));
+        assert!(Step::GpuWait.body() != Body::Executed);
     }
 
     #[test]
@@ -346,7 +320,7 @@ mod tests {
         .expect("the pure driver has no GPU call");
         assert_eq!(seen, Step::ORDER.to_vec());
         assert_eq!(log.len(), Step::ORDER.len());
-        assert_eq!(log.last().unwrap().step, Step::Present);
+        assert_eq!(log.last().unwrap().step, Step::AdvanceFrame);
     }
 
     /// A sink that records the opcode names it is asked to execute.
@@ -668,13 +642,7 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(
             seen,
-            vec![
-                Step::FrameBegin,
-                Step::GpuWait,
-                Step::ScenePrepare,
-                Step::UploadFlush,
-                Step::CommandReplay,
-            ]
+            vec![Step::FrameBegin, Step::GpuWait, Step::CommandReplay,]
         );
     }
 }

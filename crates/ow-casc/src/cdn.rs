@@ -558,6 +558,9 @@ fn request(
                 if std::time::Instant::now() >= deadline {
                     return Err(Error::Io(e));
                 }
+                // shortcut: a busy wait burns a core without advancing the
+                // read; a short yield below the deadline is enough
+                std::thread::sleep(Duration::from_millis(50));
             }
             Err(e) => return Err(Error::Io(e)),
         }

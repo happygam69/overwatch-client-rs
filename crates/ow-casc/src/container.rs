@@ -1272,7 +1272,7 @@ pub fn select_page(
     key_bytes: u8,
     key: &[u8],
     key_len: u8,
-) -> u32 {
+) -> std::result::Result<u32, &'static str> {
     let cmp_len = usize::from(key_bytes.min(key_len));
     let stride = u32::from(key_bytes);
     let (mut lo, mut hi) = (0u32, page_count);
@@ -1280,7 +1280,10 @@ pub fn select_page(
     while lo != hi {
         let mid = lo + (hi - lo) / 2;
         let at = mid.wrapping_mul(stride) as usize;
-        let cmp = last_keys[at..at + cmp_len].cmp(&key[..cmp_len]);
+        let page_key = last_keys
+            .get(at..at + cmp_len)
+            .ok_or("last-key-outside-buffer")?;
+        let cmp = page_key.cmp(&key[..cmp_len]);
         if cmp == std::cmp::Ordering::Less {
             lo = mid + 1;
         } else {
@@ -1293,9 +1296,9 @@ pub fn select_page(
         page = lo;
     }
     if page < page_count {
-        page
+        Ok(page)
     } else {
-        PAGE_MISS
+        Ok(PAGE_MISS)
     }
 }
 
@@ -1548,8 +1551,8 @@ fn key_checksum_matches(terminal: &[u8], footer: &[u8], key: &[u8; 16]) -> bool 
 /// The `bodies`, `tail` and terminal offsets are the client's: `pageCount *
 /// pageSize` and `lastKeyBytes + checksumBytes` are 32-bit products (they
 /// wrap), then added in 64 bits. A descriptor whose products wrap describes a
-/// file the client would read outside its buffer; this port needs `data` to
-/// cover `len` and will panic rather than read past it (a fixture never does).
+/// file the client would read outside its buffer; This port needs `data` to cover `len` and refuses
+/// (returns status 8) rather than read past it (a fixture never does).
 pub fn parse_index_file(key: &[u8; 16], data: &[u8], len: u32, out: &mut [u8; 0x30]) -> u8 {
     if data.len() < len as usize {
         // The client reads `len` bytes from the pointer it was given; a
@@ -1566,6 +1569,14 @@ pub fn parse_index_file(key: &[u8; 16], data: &[u8], len: u32, out: &mut [u8; 0x
     let tail_start = bodies as usize;
     let terminal_at = tail_start + tail as usize;
     let checksum_size = usize::from(footer.checksum_size);
+    // The 32-bit products above wrap, so the computed offsets can leave the
+    // buffer; the client would read past its pointer, this port refuses.
+    let region_ok = tail_start <= data.len()
+        && terminal_at >= tail_start
+        && terminal_at.checked_add(checksum_size).is_some_and(|end| end <= data.len());
+    if !region_ok {
+        return 8;
+    }
     if !terminal_checksum_matches(
         &data[tail_start..terminal_at + checksum_size],
         checksum_size,
@@ -1627,6 +1638,12 @@ pub fn verify_page_checksums(file: &[u8], len: u32, footer: &IndexFooter) -> u8 
     let mut digest = [0u8; 16];
     for page in 0..footer.page_count {
         let at = page.wrapping_mul(footer.page_size) as usize;
+        // The 32-bit wraps above can land a page or its checksum outside the
+        // buffer; the client would read past its pointer, this port reports
+        // the short-file status instead of panicking.
+        if file.len() < at.saturating_add(page_size) {
+            return 3;
+        }
         blte::md5_init(&mut ctx);
         blte::md5_update(&mut ctx, &file[at..at + page_size]);
         blte::md5_final(&mut ctx, &mut digest);
@@ -1635,8 +1652,13 @@ pub fn verify_page_checksums(file: &[u8], len: u32, footer: &IndexFooter) -> u8 
         // either pointer, so the client returns 0 for a `checksumSize` of 0
         // even where the array's address is past the buffer. The guard keeps
         // that case from needing the bytes.
-        if checksum_size != 0 && file[stored..stored + checksum_size] != digest[..checksum_size] {
-            return 8;
+        if checksum_size != 0 {
+            if file.len() < stored.saturating_add(checksum_size) {
+                return 3;
+            }
+            if file[stored..stored + checksum_size] != digest[..checksum_size] {
+                return 8;
+            }
         }
     }
     0
@@ -1881,8 +1903,10 @@ impl PageIndex {
             self.footer.key_bytes,
             key,
             16,
-        );
-        (page != PAGE_MISS).then_some(page)
+        )
+        .ok()
+        .filter(|&page| page != PAGE_MISS)?;
+        Some(page)
     }
 
     /// Page `page`, always `pageSize` bytes, at the client's `page * pageSize`.

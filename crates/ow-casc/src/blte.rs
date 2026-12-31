@@ -308,7 +308,7 @@ pub fn decode(data: &[u8], keyring: &BTreeMap<u64, [u8; 16]>) -> Result<Vec<u8>>
                 // data), so the shipped `Z` path stays on the reference-derived
                 // decoder. See `docs/formats/casc.md`.
                 let mut buf = Vec::new();
-                let mut decoder = flate2::read::ZlibDecoder::new(body);
+                let decoder = flate2::read::ZlibDecoder::new(body);
                 // Cap the expansion at the declared decoded size (+1 so an
                 // over-long body is caught by the size check below rather
                 // than read to the end): a corrupt chunk must not turn a
@@ -321,9 +321,16 @@ pub fn decode(data: &[u8], keyring: &BTreeMap<u64, [u8; 16]>) -> Result<Vec<u8>>
                             .map_err(|e| Error::Zlib(e.to_string()))?;
                     }
                     None => {
+                        // No declared size (direct container): the client caps
+                        // the expansion at 64 MiB; only excess is an error.
+                        const Z_CAP: u64 = 64 * 1024 * 1024;
                         decoder
+                            .take(Z_CAP + 1)
                             .read_to_end(&mut buf)
                             .map_err(|e| Error::Zlib(e.to_string()))?;
+                        if buf.len() as u64 > Z_CAP {
+                            return Err(Error::Malformed("zlib chunk exceeds 64 MiB cap"));
+                        }
                     }
                 }
                 buf
@@ -466,6 +473,11 @@ fn decode_lz4_chunk(block: &[u8], expected: Option<usize>) -> Result<Vec<u8>> {
         }
         out.extend_from_slice(&decoded);
         pos += take;
+    }
+    // The LZ4 header declares the chunk's decoded size; the client leans on
+    // the final digest, but produced != declared means the block header lied.
+    if out.len() != declared as usize {
+        return Err(Error::Malformed("LZ4 produced size differs from declared"));
     }
     if let Some(expected) = expected {
         if out.len() != expected {
@@ -1337,7 +1349,7 @@ mod tests {
     fn lz4_chunk(data: &[u8], exponent: u8) -> Vec<u8> {
         let compressed = lz4_literals(data);
         let mut out = vec![b'4', 1];
-        out.extend_from_slice(&(compressed.len() as u64).to_be_bytes());
+        out.extend_from_slice(&(data.len() as u64).to_be_bytes());
         out.push(exponent);
         out.extend_from_slice(&compressed);
         out
@@ -1429,6 +1441,38 @@ mod tests {
         let malformed = vec![b'4', 1, 0, 0, 0, 0, 0, 0, 0, 1, 9, 0xF0];
         let data = container(FRAME_TYPE_NORMAL, &[&malformed], &[plain.len()]);
         assert!(decode(&data, &BTreeMap::new()).is_err());
+    }
+
+    #[test]
+    fn lz4_produced_size_must_match_the_declared_header() {
+        let plain = b"declared size";
+        let mut chunk = lz4_chunk(plain, 9);
+        // Lie in the LZ4 header's declared u64.
+        chunk[2..10].copy_from_slice(&((plain.len() + 1) as u64).to_be_bytes());
+        let data = container(FRAME_TYPE_NORMAL, &[&chunk], &[plain.len()]);
+        assert!(matches!(
+            decode(&data, &BTreeMap::new()),
+            Err(Error::Malformed("LZ4 produced size differs from declared"))
+        ));
+    }
+
+    #[test]
+    fn an_uncapped_z_chunk_above_64mib_is_an_error() {
+        use flate2::write::ZlibEncoder;
+        use flate2::Compression;
+        use std::io::Write;
+
+        // A direct container (no frame header) has no declared size, so the
+        // only limit on the `Z` expansion is the 64-MiB class cap.
+        let mut z = ZlibEncoder::new(Vec::new(), Compression::fast());
+        z.write_all(&vec![0u8; 64 * 1024 * 1024 + 1]).unwrap();
+        let mut data = b"BLTE\0\0\0\0".to_vec();
+        data.push(b'Z');
+        data.extend_from_slice(&z.finish().unwrap());
+        assert!(matches!(
+            decode(&data, &BTreeMap::new()).unwrap_err(),
+            Error::Malformed("zlib chunk exceeds 64 MiB cap")
+        ));
     }
 
     #[test]

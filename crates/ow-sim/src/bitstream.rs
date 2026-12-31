@@ -83,14 +83,15 @@ pub fn read_bits(block: &mut [u8], count: u32) -> u64 {
             u64_at(block, base + index as usize * 8)
         };
         out |= ((1u64.wrapping_shl(left)).wrapping_sub(1) & next).wrapping_shl(take);
-        let newpos = pos + count;
+        // the client's 32-bit `add` wraps; only the port's debug `+` would panic
+        let newpos = pos.wrapping_add(count);
         block[POS..POS + 4].copy_from_slice(&newpos.to_le_bytes());
         // the cross-word path stores `next` back into the window unconditionally
         // - including the 0 it substituted for an out-of-range word
         block[WINDOW..WINDOW + 8].copy_from_slice(&next.to_le_bytes());
         return out;
     }
-    let newpos = pos + count;
+    let newpos = pos.wrapping_add(count);
     block[POS..POS + 4].copy_from_slice(&newpos.to_le_bytes());
     let next_word = newpos >> 6;
     if next_word != word {

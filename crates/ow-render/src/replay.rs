@@ -25,8 +25,12 @@
 //! target object is not in the image stay [`Handler::Open`] and are logged,
 //! never faked: `0x24` (stage-cache apply, `0x14266f919` not decoded),
 //! `0x2d` (the profiler's `+0x48`, `0x142670639`), `0x3c..=0x3f` (the
-//! profiler's `+0x30`/`+0x38`) and `0x21` (no producer, field meaning
-//! unsettled). Inside executed handlers the unresolved pm-internal calls
+//! profiler's `+0x30`/`+0x38`). `0x21` is the tracked twin of the `0x20`
+//! constant upload — the `mapNoOverwriteOnDynamicConstantBuffer` feature
+//! bit selects it in the `CreateRootSignature` bind-row writer (opcode
+//! `0x20 | ((device+0x390 >> 0x1d) & 1)`, `chunk_1817.txt:4173`) — so it
+//! replays as a [`ConstantUpload`]. Inside executed handlers the unresolved
+//! pm-internal calls
 //! are reported through [`Sink::open_call`] and skipped.
 //!
 //! **No capture oracle.** A capture of the client is impossible, so the
@@ -87,7 +91,7 @@ pub enum Opcode {
     UnorderedAccessViewsOm = 0x1e,
     UnorderedAccessViewsCs = 0x1f,
     ConstantUpload = 0x20,
-    Op21 = 0x21,
+    TrackedConstantUpload = 0x21,
     IndexBuffer = 0x22,
     VertexBuffers = 0x23,
     Op24 = 0x24,
@@ -155,7 +159,7 @@ impl Opcode {
         Opcode::UnorderedAccessViewsOm,
         Opcode::UnorderedAccessViewsCs,
         Opcode::ConstantUpload,
-        Opcode::Op21,
+        Opcode::TrackedConstantUpload,
         Opcode::IndexBuffer,
         Opcode::VertexBuffers,
         Opcode::Op24,
@@ -236,7 +240,7 @@ impl Opcode {
             Opcode::UnorderedAccessViewsOm => "UnorderedAccessViewsOm",
             Opcode::UnorderedAccessViewsCs => "UnorderedAccessViewsCs",
             Opcode::ConstantUpload => "ConstantUpload",
-            Opcode::Op21 => "Op21",
+            Opcode::TrackedConstantUpload => "TrackedConstantUpload",
             Opcode::IndexBuffer => "IndexBuffer",
             Opcode::VertexBuffers => "VertexBuffers",
             Opcode::Op24 => "Op24",
@@ -406,9 +410,6 @@ impl Opcode {
     /// The handler state of every opcode.
     pub const fn handler(self) -> Handler {
         match self {
-            Opcode::Op21 => Handler::Open(
-                "no producer writes 0x21 and the handler's field meaning is unsettled (R2)",
-            ),
             Opcode::Op24 => {
                 Handler::Open("the stage-cache apply at 0x14266f919 (0x2b0 bytes) is not decoded")
             }
@@ -570,7 +571,12 @@ pub struct SamplerBind {
     pub samplers: Vec<Handle>,
 }
 
-/// `0x20` (`0x14266f5a6`).
+/// `0x20` (`0x14266f5a6`), and its tracked twin `0x21`
+/// (`chunk_1818.txt:4763-4780`): the `CreateRootSignature` bind-row writer
+/// emits `0x20 | ((device+0x390 >> 0x1d) & 1)` — the
+/// `mapNoOverwriteOnDynamicConstantBuffer` feature bit picks `0x21`, whose
+/// handler does `SyncBufferForUsage` plus the `PTR_LAB_143496c30` stage
+/// call. Same decode shape.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ConstantUpload {
     pub stage: u8,
@@ -963,13 +969,12 @@ pub fn records(
 ) -> Result<Vec<Record>, Error> {
     let mut out = Vec::new();
     for reference in stream.records() {
-        check_bounds(stream, reference)?;
+        let reference = reference.map_err(stream_error)?;
         let bytes = reference.bytes(stream);
         let Some(opcode) = Opcode::from_u32(reference.opcode) else {
-            out.push(Record {
-                opcode: Opcode::End,
-                payload: None,
-            });
+            // The client logs `D3D11: missing op code: %u` and the walk
+            // continues over the fixed-stride record ring.
+            eprintln!("D3D11: missing op code: {}", reference.opcode);
             continue;
         };
         let payload = match opcode.handler() {
@@ -984,31 +989,31 @@ pub fn records(
     Ok(out)
 }
 
-/// The walk's two safety checks: a record below the 8-byte prefix cannot be
-/// advanced past, and a record past its segment's `used` bytes is not read.
-fn check_bounds(
-    stream: &crate::stream::CommandStream,
-    reference: crate::stream::RecordRef,
-) -> Result<(), Error> {
-    let segment = &stream.segments[reference.segment];
-    let used = segment.used() as usize;
-    let cursor = reference.offset - crate::stream::SEGMENT_HEADER;
-    if reference.size < crate::stream::RECORD_PREFIX as u32 {
-        return Err(Error::InvalidRecordSize {
-            segment: reference.segment,
-            offset: reference.offset,
-            size: reference.size,
-        });
-    }
-    if cursor + reference.size as usize > used {
-        return Err(Error::TruncatedRecord {
-            segment: reference.segment,
-            offset: reference.offset,
-            size: reference.size,
+/// Map the stream's record-safety error to the replay error of the same
+/// shape (the iterator has performed the check before yielding).
+fn stream_error(error: crate::stream::RecordsError) -> Error {
+    match error {
+        crate::stream::RecordsError::InvalidRecordSize {
+            segment,
+            offset,
+            size,
+        } => Error::InvalidRecordSize {
+            segment,
+            offset,
+            size,
+        },
+        crate::stream::RecordsError::TruncatedRecord {
+            segment,
+            offset,
+            size,
             used,
-        });
+        } => Error::TruncatedRecord {
+            segment,
+            offset,
+            size,
+            used,
+        },
     }
-    Ok(())
 }
 
 fn field(bytes: &[u8], opcode: Opcode, at: usize, width: usize) -> Result<&[u8], Error> {
@@ -1091,6 +1096,12 @@ fn side_array<T>(
     let Some(bytes) = sides.get(handle) else {
         return Err(Error::SideArrayOutOfRange { handle, needed: 0 });
     };
+    // The count comes off the stream: the client trusts its own memory, the
+    // port replays a file, so cap it by the array's bytes before allocating.
+    let needed = count * crate::pm::BindDescriptor::SIZE;
+    if needed > bytes.len() {
+        return Err(Error::SideArrayOutOfRange { handle, needed });
+    }
     let mut out = Vec::with_capacity(count);
     for index in 0..count {
         let at = index * crate::pm::BindDescriptor::SIZE;
@@ -1307,12 +1318,14 @@ pub fn parse(
                 samplers,
             })
         }
-        Opcode::ConstantUpload => Payload::ConstantUpload(ConstantUpload {
-            stage: field(bytes, opcode, 0x08, 1)?[0],
-            start: u32_at(bytes, opcode, 0x0c)?,
-            key: u64_at(bytes, opcode, 0x10)?,
-            size: u32_at(bytes, opcode, 0x1c)?,
-        }),
+        Opcode::ConstantUpload | Opcode::TrackedConstantUpload => {
+            Payload::ConstantUpload(ConstantUpload {
+                stage: field(bytes, opcode, 0x08, 1)?[0],
+                start: u32_at(bytes, opcode, 0x0c)?,
+                key: u64_at(bytes, opcode, 0x10)?,
+                size: u32_at(bytes, opcode, 0x1c)?,
+            })
+        }
         Opcode::IndexBuffer => Payload::IndexBuffer(IndexBuffer {
             buffer: u64_at(bytes, opcode, 0x08)?,
             offset: u32_at(bytes, opcode, 0x10)?,
@@ -1415,13 +1428,9 @@ pub fn parse(
             word_14: u32_at(bytes, opcode, 0x1c)?,
             word_18: u32_at(bytes, opcode, 0x20)?,
         }),
-        Opcode::Op21
-        | Opcode::Op24
-        | Opcode::Op2d
-        | Opcode::Op3c
-        | Opcode::Op3d
-        | Opcode::Op3e
-        | Opcode::Op3f => return Ok(None),
+        Opcode::Op24 | Opcode::Op2d | Opcode::Op3c | Opcode::Op3d | Opcode::Op3e | Opcode::Op3f => {
+            return Ok(None)
+        }
         _ => unreachable!("the stage-bind records are matched by their guard"),
     };
     Ok(Some(payload))
@@ -1436,7 +1445,7 @@ pub fn execute<S: Sink>(
 ) -> Result<Summary, Error> {
     let mut summary = Summary::default();
     for reference in stream.records() {
-        check_bounds(stream, reference)?;
+        let reference = reference.map_err(stream_error)?;
         summary.records += 1;
         let Some(opcode) = Opcode::from_u32(reference.opcode) else {
             sink.missing_opcode(reference.opcode)?;
@@ -1504,7 +1513,9 @@ fn dispatch<S: Sink>(opcode: Opcode, payload: Option<Payload>, sink: &mut S) -> 
             sink.unordered_access_views(take!(UnorderedAccessViews))
         }
         Opcode::Samplers => sink.samplers(take!(Samplers)),
-        Opcode::ConstantUpload => sink.constant_upload(take!(ConstantUpload)),
+        Opcode::ConstantUpload | Opcode::TrackedConstantUpload => {
+            sink.constant_upload(take!(ConstantUpload))
+        }
         Opcode::IndexBuffer => sink.index_buffer(take!(IndexBuffer)),
         Opcode::VertexBuffers => sink.vertex_buffers(take!(VertexBuffers)),
         Opcode::Draw => sink.draw(take!(Draw)),
@@ -1528,7 +1539,6 @@ fn dispatch<S: Sink>(opcode: Opcode, payload: Option<Payload>, sink: &mut S) -> 
         Opcode::QueryEndDisjoint => sink.query_end_disjoint(take!(QueryEndDisjoint)),
         Opcode::QueryMarkerRow => sink.query_marker_row(take!(QueryMarkerRow)),
         Opcode::End
-        | Opcode::Op21
         | Opcode::Op24
         | Opcode::Op2d
         | Opcode::Op3c
@@ -1542,7 +1552,7 @@ fn dispatch<S: Sink>(opcode: Opcode, payload: Option<Payload>, sink: &mut S) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pm::{BindDescriptor, SideArrays};
+    use crate::pm::{BindDescriptor, BindRow, SideArrays};
     use crate::record::Recorder;
     use crate::stream::CommandStream;
 
@@ -1808,6 +1818,53 @@ mod tests {
             resource: 0x100,
             usage: 0,
         }
+    }
+
+    #[test]
+    fn constant_upload_bind_rows_round_trip() {
+        // `CreateRootSignature` (`chunk_1817.txt:4173`) writes the
+        // constant-slot bind row with opcode `0x20 |
+        // ((device+0x390 >> 0x1d) & 1)`: `0x20` untracked, `0x21` the
+        // mapNoOverwrite tracked twin. `Recorder::bind_row` copies the
+        // row's opcode into the record, so the round trip is the evidence
+        // both reach the replay as constant uploads. The record's `+0x10`
+        // count dword is the key the `0x20` handler reads at `+0x10`.
+        let row = BindRow {
+            opcode: 0x20,
+            stage: 6,
+            base: 0x10,
+            word_0c: 0,
+            word_10: 0,
+        };
+        let descriptors = [descriptor(0x21, 0, 4)];
+        let mut stream = CommandStream::new();
+        let mut side = CommandStream::new();
+        let mut sides = SideArrays::new();
+        {
+            let mut recorder = Recorder::new(&mut stream, &mut side, &mut sides);
+            recorder.bind_row(&row, 3, 1, &descriptors).expect("fits");
+            let tracked = BindRow {
+                opcode: 0x21,
+                ..row
+            };
+            recorder
+                .bind_row(&tracked, 3, 1, &descriptors)
+                .expect("fits");
+            recorder.end();
+        }
+        let mut log = Log::default();
+        let summary = execute(&stream, &sides, &mut log).expect("the frame replays");
+        assert_eq!(summary.implemented, 3);
+        assert_eq!(summary.open, 0);
+        assert!(summary.ended);
+        assert_eq!(
+            log.calls,
+            [
+                "ConstantUpload 6 19 0x1 0",
+                "ConstantUpload 6 19 0x1 0",
+                "End",
+            ]
+        );
     }
 
     #[test]
@@ -2118,5 +2175,48 @@ mod tests {
         let mut log = Log::default();
         let error = execute(&stream, &sides, &mut log).unwrap_err();
         assert!(matches!(error, Error::TruncatedRecord { .. }), "{error}");
+    }
+
+    #[test]
+    fn a_record_below_the_prefix_is_an_error_and_ends_the_walk() {
+        let mut stream = CommandStream::new();
+        {
+            let mut writer = stream.alloc_record::<8>(0x1d);
+            // Corrupt the record's size below the 8-byte prefix.
+            writer.u32(4, 4);
+        }
+        stream.end();
+        let mut records = stream.records();
+        assert!(matches!(
+            records.next(),
+            Some(Err(crate::stream::RecordsError::InvalidRecordSize {
+                size: 4,
+                ..
+            }))
+        ));
+        // The walk cannot advance past a record it cannot size: the
+        // iterator is poisoned.
+        assert_eq!(records.next(), None);
+    }
+
+    #[test]
+    fn a_side_array_count_past_its_bytes_is_an_error() {
+        let mut stream = CommandStream::new();
+        let mut sides = SideArrays::new();
+        {
+            let array = sides.insert(vec![0u8; 0x20]);
+            let mut writer = stream.alloc_record::<0x20>(0x10);
+            writer.u32(0x08, 0); // stage byte 0 = VS
+            writer.u32(0x0c, 0); // start
+            writer.u32(0x10, 2); // count: 2 * 0x20 descriptors, array holds one
+            writer.u64(0x18, array);
+            stream.end();
+        }
+        let mut log = Log::default();
+        let error = execute(&stream, &sides, &mut log).unwrap_err();
+        assert!(
+            matches!(error, Error::SideArrayOutOfRange { .. }),
+            "{error}"
+        );
     }
 }

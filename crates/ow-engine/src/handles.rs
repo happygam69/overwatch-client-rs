@@ -32,14 +32,17 @@
 //! [`GenerationalTable::mint`] supplies `gen_hi` from its own wider
 //! counter.
 //!
-//! ## What is not modelled
+//! ## Occupancy and the generation
 //!
-//! The generation's advance on release is not recorded — the record gives
-//! the release's LIFO push and the type promotion, not a bump — so this
-//! table bumps nothing and says so; a caller that needs live generations
-//! must read `0x1407dda70` first. The write lock is modelled as a plain
-//! `0x400`-sentinel constant, not a lock, because the port is
-//! single-threaded and the lock's acquisition order is not read.
+//! The client's row carries the leased pointer beside the generation, so
+//! occupancy is the pointer itself: a leased slot holds `Some(ptr)`, a free
+//! slot holds `None`. The generation bumps on every mint — the mint formula
+//! folds it, so a re-minted slot answers a different handle and a stale
+//! (already released and re-leased) handle fails the gen compare on lookup
+//! and release. A double release is a no-op (`ptr.take()` answers `None`
+//! the second time), never a second push onto the free list — which kills
+//! the tail hole a `next_free`-only scheme had, where the tail sentinel could
+//! not tell a leased slot from the free list's tail.
 
 /// The table's slot count (`0x1407dd9c0`).
 pub const SLOTS: usize = 0x2000;
@@ -94,9 +97,9 @@ pub const fn unhandle(handle: u32) -> HandleParts {
 /// One slot: `{ptr, u16 gen, next-free}` as the record lays it out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Slot {
-    /// The leased pointer, or 0 when the slot is free.
-    pub ptr: u64,
-    /// The slot's generation.
+    /// The leased pointer: occupancy itself, `None` when the slot is free.
+    pub ptr: Option<u64>,
+    /// The slot's generation, bumped on every mint.
     pub gen: u16,
     /// The next free slot on the LIFO list, or `None` at the tail. The
     /// record does not give the field's width; `u16` covers `0x2000` slots.
@@ -110,7 +113,8 @@ pub struct Slot {
 /// every slot free and generation zero, in slot order — the first mint
 /// takes slot 0, the second slot 1, and a released slot is retaken first
 /// (LIFO). The wider generation counter that supplies `gen_hi` starts at
-/// zero and does not advance: see the module docs.
+/// zero and does not advance; the per-slot `u16` gen is what bumps, on
+/// every mint of its slot.
 #[derive(Debug)]
 pub struct GenerationalTable {
     slots: Vec<Slot>,
@@ -157,13 +161,16 @@ impl GenerationalTable {
     /// Lease a slot for `ptr` and mint its handle (`0x1407dd910`).
     ///
     /// `None` when the table is full — the client grows through its
-    /// allocator there, which this port does not model.
+    /// allocator there, which this port does not model. The slot's
+    /// generation bumps first and the minted handle carries the new value,
+    /// so every previously minted handle for the slot is stale from here on.
     pub fn mint(&mut self, ptr: u64) -> Option<u32> {
         let head = self.free_head?;
         let next = self.slots[head as usize].next_free;
-        let gen = self.slots[head as usize].gen;
+        let gen = self.slots[head as usize].gen.wrapping_add(1);
         let slot = &mut self.slots[head as usize];
-        slot.ptr = ptr;
+        slot.gen = gen;
+        slot.ptr = Some(ptr);
         slot.next_free = None;
         self.free_head = next;
         self.free_count -= 1;
@@ -173,37 +180,36 @@ impl GenerationalTable {
 
     /// Return a handle's slot to the free list (`0x1407dda70`'s LIFO push).
     ///
-    /// `None` when the handle's generation does not match the slot's — a
-    /// stale handle, which the client's release also refuses — or the slot
-    /// is already free. The generation is **not** advanced here: the record
-    /// does not give a bump, and a port that invents one would mint handles
-    /// the client never mints.
+    /// A stale handle — one whose generation does not match the slot's — is
+    /// refused. A double release is a no-op: occupancy is the pointer
+    /// (`ptr.take().is_some()`), so the freed slot is not pushed twice and
+    /// the free list cannot be corrupted into minting one slot twice.
     pub fn release(&mut self, handle: u32) -> Result<(), ReleaseError> {
         let parts = unhandle(handle);
-        if parts.idx as usize >= self.slots.len() {
+        let Some(slot) = self.slots.get_mut(parts.idx as usize) else {
             return Err(ReleaseError::OutOfRange);
-        }
-        let slot = &mut self.slots[parts.idx as usize];
-        if slot.next_free.is_some() {
-            return Err(ReleaseError::AlreadyFree);
-        }
+        };
         if slot.gen != parts.gen {
             return Err(ReleaseError::Stale);
         }
-        slot.ptr = 0;
-        slot.next_free = self.free_head;
-        self.free_head = Some(parts.idx as u16);
-        self.free_count += 1;
+        if slot.ptr.take().is_some() {
+            slot.next_free = self.free_head;
+            self.free_head = Some(parts.idx as u16);
+            self.free_count += 1;
+        }
         Ok(())
     }
 
     /// Look a handle's slot up: the pointer it leases, when the handle is
-    /// current.
+    /// current — occupancy is the pointer and the generation must match.
     #[must_use]
     pub fn get(&self, handle: u32) -> Option<u64> {
         let parts = unhandle(handle);
         let slot = self.slots.get(parts.idx as usize)?;
-        (slot.next_free.is_none() && slot.gen == parts.gen).then_some(slot.ptr)
+        if slot.gen != parts.gen {
+            return None;
+        }
+        slot.ptr
     }
 }
 
@@ -214,9 +220,8 @@ pub enum ReleaseError {
     /// field is 13 bits, so a 0x2000-slot table cannot mint one — this is a
     /// guard, not a state the client reaches.
     OutOfRange,
-    /// The slot is already on the free list.
-    AlreadyFree,
-    /// The handle's generation does not match the slot's.
+    /// The handle's generation does not match the slot's: the handle names
+    /// a lease that is no longer current.
     Stale,
 }
 
@@ -267,16 +272,12 @@ mod tests {
 
     #[test]
     fn a_stale_generation_is_refused_not_wrapped() {
-        // The port never advances generations, so a forged generation is
-        // stale by construction — the refusal is the recorded discipline.
         let mut t = GenerationalTable::new();
         let a = t.mint(0x1234).expect("the table is not full");
-        let stale = (a & !0xffff) | 0x0001;
+        // a never-minted generation is stale by construction
+        let stale = a & !0xffff;
         assert_eq!(t.release(stale), Err(ReleaseError::Stale));
         assert_eq!(t.get(stale), None);
-        // Releasing twice is the already-free refusal.
-        t.release(a).expect("the handle is current");
-        assert_eq!(t.release(a), Err(ReleaseError::AlreadyFree));
         // The formula's index field is 13 bits wide, so a 0x2000-slot table
         // is exactly the largest table whose handles can name every slot —
         // and no handle can name a slot past it. The out-of-range guard is
@@ -288,17 +289,41 @@ mod tests {
     }
 
     #[test]
+    fn a_double_release_is_a_no_op_and_no_slot_is_minted_twice() {
+        let mut t = GenerationalTable::new();
+        let a = t.mint(0xaaaa).expect("the table is not full");
+        t.release(a).expect("the handle is current");
+        // the second release finds the slot already free: no-op, no second
+        // push onto the free list
+        t.release(a).expect("a double release is a no-op");
+        assert_eq!(t.free_count(), SLOTS as u32, "the released slot counts once");
+        // the slot is minted once: the next mint takes it, the one after
+        // takes a fresh slot, and the stale first handle is rejected
+        let b = t.mint(0xbbbb).expect("the released slot is free");
+        let c = t.mint(0xcccc).expect("slot 1 is free");
+        assert_eq!(unhandle(b).idx, unhandle(a).idx);
+        assert_eq!(unhandle(c).idx, unhandle(a).idx + 1);
+        assert_eq!(t.get(b), Some(0xbbbb));
+        assert_eq!(t.get(a), None, "the stale handle leases nothing");
+        assert_eq!(t.release(a), Err(ReleaseError::Stale));
+    }
+
+    #[test]
     fn the_table_exhausts_instead_of_growing() {
         // The client grows through its allocator when the list is empty;
         // this port refuses, which the module docs state.
         let mut t = GenerationalTable::new();
+        let mut first = None;
         for i in 0..SLOTS {
-            assert!(t.mint(i as u64).is_some(), "slot {i} mints");
+            let h = t.mint(i as u64).expect("slot {i} mints");
+            if i == 0 {
+                first = Some(h);
+            }
         }
         assert_eq!(t.free_count(), 0);
         assert!(t.mint(1).is_none(), "a full table mints nothing");
-        t.release(super::mint(0, 0, 0))
-            .expect("slot 0 was minted with gen 0");
+        t.release(first.expect("slot 0 was minted"))
+            .expect("the handle is current");
         assert!(t.mint(1).is_some(), "the released slot is retaken");
     }
 
@@ -316,7 +341,7 @@ mod tests {
         assert_eq!(
             Slot::default(),
             Slot {
-                ptr: 0,
+                ptr: None,
                 gen: 0,
                 next_free: None
             }

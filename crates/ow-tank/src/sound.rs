@@ -1165,7 +1165,12 @@ pub fn parse_wem(bytes: &[u8]) -> WemResult<WemHeader> {
         ext_unk: 0,
         subtype: 0,
         ext_signature_ok: None,
-        cue_count: find(b"cue ").and_then(|c| rd.u32_at(c.offset)),
+        cue_count: find(b"cue ")
+            // Only a chunk that declares at least the count word holds one; a
+            // smaller `cue ` chunk reads as no cues rather than reaching into
+            // its neighbour.
+            .filter(|c| c.size >= 4)
+            .and_then(|c| rd.u32_at(c.offset)),
         loop_count: 0,
         loop_start: 0,
         loop_end: 0,
@@ -1220,19 +1225,30 @@ pub fn parse_wem(bytes: &[u8]) -> WemResult<WemHeader> {
             ));
         }
         // The channel-layout word is only present when the extra-size word says so
-        // (`WwiseRIFFOpus.cs:113-120`).
-        let extra_size = rd.u16_at(fmt.offset + 0x10).unwrap_or(0);
-        if extra_size >= 0x6 {
+        // (`WwiseRIFFOpus.cs:113-120`). Every tail field is gated on the *declared*
+        // fmt size, so a lying size never reads into the next chunk.
+        let extra_size = if fmt_size >= 0x12 {
+            rd.u16_at(fmt.offset + 0x10).unwrap_or(0)
+        } else {
+            0
+        };
+        if extra_size >= 0x6 && fmt_size >= 0x18 {
             header.subtype = rd.u32_at(fmt.offset + 0x14).unwrap_or(0);
         }
-        header.num_samples = rd.u32_at(fmt.offset + 0x18);
+        if fmt_size >= 0x1C {
+            header.num_samples = rd.u32_at(fmt.offset + 0x18);
+        }
         // The reference takes the frame count from the `fmt ` chunk and then reads
         // that many `u16` from the seek chunk (`WwiseRIFFOpus.cs:137`, `:184-188`),
         // so the two must agree for the conversion to stay inside the chunk.
-        header.seek_table_count = rd.u32_at(fmt.offset + 0x1C);
+        if fmt_size >= 0x20 {
+            header.seek_table_count = rd.u32_at(fmt.offset + 0x1C);
+        }
         header.seek_chunk_size = Some(seek.size);
-        header.codec_version = rd.u8_at(fmt.offset + 0x22);
-        header.mapping_family = rd.u8_at(fmt.offset + 0x23);
+        if fmt_size >= 0x24 {
+            header.codec_version = rd.u8_at(fmt.offset + 0x22);
+            header.mapping_family = rd.u8_at(fmt.offset + 0x23);
+        }
         if let Some(version) = header.codec_version {
             if version != 1 {
                 return Err(Error::BadField {
@@ -1350,11 +1366,16 @@ pub fn parse_wem(bytes: &[u8]) -> WemResult<WemHeader> {
     // [`loop_count`](Self::loop_count) is reported as found and every loop this
     // reader accepts is checked.
     if let Some(smpl) = find(b"smpl") {
-        // Loop count at +0x1C, then start and end at +0x2C
-        // (`WwiseRIFFVorbis.cs:219-226`).
-        header.loop_count = rd.u32_at(smpl.offset + 0x1C).unwrap_or(0);
-        header.loop_start = rd.u32_at(smpl.offset + 0x2C).unwrap_or(0);
-        header.loop_end = rd.u32_at(smpl.offset + 0x30).unwrap_or(0);
+        // Loop count at +0x1C, then start and end at +0x2C / +0x30
+        // (`WwiseRIFFVorbis.cs:219-226`). Every read is gated on the declared
+        // chunk size, so a lying `smpl` size cannot reach past the chunk.
+        if smpl.size >= 0x20 {
+            header.loop_count = rd.u32_at(smpl.offset + 0x1C).unwrap_or(0);
+        }
+        if smpl.size >= 0x34 {
+            header.loop_start = rd.u32_at(smpl.offset + 0x2C).unwrap_or(0);
+            header.loop_end = rd.u32_at(smpl.offset + 0x30).unwrap_or(0);
+        }
     }
 
     // ---- vorb -------------------------------------------------------------
@@ -2200,16 +2221,30 @@ pub fn voice_set_ref_of_entity(data: &GameData, entity: u64) -> Result<Option<u6
 
 /// Read the voice set a hero's gameplay entity names, in one step.
 ///
+/// The voice set is a cross-asset reference (`m_resourceKey`/`m_externalSound` in
+/// the voice schema), so its data lives in the set's **own** STU record, not in
+/// the entity's. This dereferences the referenced asset the same way every other
+/// cross-asset STU reference in this crate is resolved, via
+/// [`GameData::stu_of`].
+///
 /// **Not tested end to end, and it cannot work against a stock install.** The set
 /// is in the speech manifest and [`GameData`] does not load it, so on the reference
-/// install this always yields `None` — measured, not assumed. Use
-/// [`voice_set_ref_of_entity`] and then read through a [`SpeechIndex`]; that path
-/// *is* exercised on real data.
+/// install the referenced asset is not resolvable here and this yields `None` —
+/// measured, not assumed. Use [`voice_set_ref_of_entity`] and then read through a
+/// [`SpeechIndex`] (`SpeechIndex::bytes_of` + `Stu::parse`); that path *is*
+/// exercised on real data.
 pub fn voice_set_of_entity(data: &GameData, entity: u64) -> Result<Option<VoiceSet>> {
     let Some(voice_set) = voice_set_ref_of_entity(data, entity)? else {
         return Ok(None);
     };
-    let mut stu = data.stu_of(entity)?;
+    let mut stu = match data.stu_of(voice_set) {
+        Ok(stu) => stu,
+        // shortcut: sets hosted only in the speech manifest need a SpeechIndex
+        // (and the Sources it opens with) to resolve, which this signature does
+        // not carry; that reads as "no set", like voice_set_ref_of_entity does.
+        Err(crate::Error::NotFound(_)) => return Ok(None),
+        Err(e) => return Err(e),
+    };
     Ok(VoiceSet::read_in(&mut stu, voice_set))
 }
 

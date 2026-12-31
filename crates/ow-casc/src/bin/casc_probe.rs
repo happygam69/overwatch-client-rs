@@ -2028,6 +2028,9 @@ fn handle_call(entry: &str, args: Vec<Arg>) -> Result<(String, Vec<Vec<u8>>), St
                     &key,
                     key_len,
                 )
+                // A last-key region that short means the harness object is
+                // bad; that key is simply not found.
+                .unwrap_or(PAGE_MISS)
             };
             // The client reports AL only: 0 on a hit, 6 on a miss, otherwise
             // the resident status. The harness masks both sides to the byte.

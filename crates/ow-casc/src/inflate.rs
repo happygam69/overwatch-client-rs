@@ -30,7 +30,9 @@
 //! Everything here is `unsafe` raw-pointer code on purpose: the client's
 //! function reads and writes a flat struct through pointers, and the
 //! verification harness drives the exact same bytes. The safe wrapper at the
-//! bottom (`inflate_zlib`) is what the BLTE `Z` path uses.
+//! bottom (`inflate_zlib`) is a convenience for tests; the shipped BLTE `Z`
+//! path uses `flate2` (`blte.rs`), because this port fails on some
+//! repetitive payloads — see `docs/formats/casc.md`.
 
 use std::ptr;
 

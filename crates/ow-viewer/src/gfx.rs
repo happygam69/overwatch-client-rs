@@ -43,7 +43,7 @@ use windows::Win32::Graphics::Direct3D11::{
     D3D11_VIEWPORT,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
-    DXGI_FORMAT, DXGI_FORMAT_D32_FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_R16_UNORM,
+    DXGI_FORMAT, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_D32_FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_R16_UNORM,
     DXGI_FORMAT_R32G32B32A32_FLOAT, DXGI_FORMAT_R32G32B32_FLOAT, DXGI_FORMAT_R32G32_FLOAT,
     DXGI_FORMAT_R32_UINT, DXGI_FORMAT_R8G8B8A8_UINT, DXGI_FORMAT_R8G8B8A8_UNORM,
     DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, DXGI_FORMAT_UNKNOWN, DXGI_SAMPLE_DESC,
@@ -413,6 +413,14 @@ impl Renderer {
         unsafe {
             back_buffer.GetDesc(&mut back_desc);
         }
+        // Match the back buffer's own format (the swap-chain BufferDesc.Format)
+        // for the staging copy; fall back to RGBA8 only if the desc came back
+        // unset (the windows-rs GetDesc binding returns no HRESULT).
+        let staging_format = if back_desc.Format != DXGI_FORMAT(0) {
+            back_desc.Format
+        } else {
+            DXGI_FORMAT_R8G8B8A8_UNORM
+        };
         let (width, height) = (back_desc.Width, back_desc.Height);
         if width == 0 || height == 0 {
             return Err(format!("back buffer is empty ({width}x{height})"));
@@ -423,7 +431,7 @@ impl Renderer {
             Height: height,
             MipLevels: 1,
             ArraySize: 1,
-            Format: DXGI_FORMAT_R8G8B8A8_UNORM,
+            Format: staging_format,
             SampleDesc: DXGI_SAMPLE_DESC {
                 Count: 1,
                 Quality: 0,
@@ -441,9 +449,21 @@ impl Renderer {
         }
         let staging = staging.ok_or("CreateTexture2D (staging) returned no texture")?;
 
+        // D3D11 requires the copy source not be bound as a render target;
+        // render() re-binds targets every frame, so no re-bind is needed here.
+        // The RGBA readback below assumes a 4-bytes-per-pixel format — fail
+        // loud if the swap chain reports anything else.
+        if staging_format != DXGI_FORMAT_R8G8B8A8_UNORM
+            && staging_format != DXGI_FORMAT_B8G8R8A8_UNORM
+        {
+            return Err(format!(
+                "unsupported back-buffer format {staging_format:?} (assumed 4 Bpp)"
+            ));
+        }
         let row_bytes = width as usize * 4;
         let mut rgba = vec![0u8; row_bytes * height as usize];
         unsafe {
+            context.OMSetRenderTargets(None, None);
             context.CopyResource(&staging, back_buffer);
             let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
             context
@@ -1019,8 +1039,12 @@ fn upload_texture(
 }
 
 fn encode_bmp(rgba: &[u8], width: u32, height: u32) -> Vec<u8> {
-    let row_bytes = width as usize * 4;
-    let image_size = row_bytes * height as usize;
+    // 24-bit BI_RGB (the client's FUN_14074a990 drops alpha to w*h*3):
+    // bottom-up BGR rows padded to a 4-byte boundary.
+    let src_row_bytes = width as usize * 4;
+    let stride = (width as usize * 3 + 3) & !3;
+    let pad = stride - width as usize * 3;
+    let image_size = stride * height as usize;
     let mut out = Vec::with_capacity(54 + image_size);
 
     out.extend_from_slice(b"BM");
@@ -1032,7 +1056,7 @@ fn encode_bmp(rgba: &[u8], width: u32, height: u32) -> Vec<u8> {
     out.extend_from_slice(&(width as i32).to_le_bytes());
     out.extend_from_slice(&(height as i32).to_le_bytes()); // positive: bottom-up
     out.extend_from_slice(&1u16.to_le_bytes());
-    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&24u16.to_le_bytes());
     out.extend_from_slice(&0u32.to_le_bytes()); // BI_RGB
     out.extend_from_slice(&(image_size as u32).to_le_bytes());
     out.extend_from_slice(&2835i32.to_le_bytes());
@@ -1041,10 +1065,11 @@ fn encode_bmp(rgba: &[u8], width: u32, height: u32) -> Vec<u8> {
     out.extend_from_slice(&0u32.to_le_bytes());
 
     for y in (0..height as usize).rev() {
-        let row = &rgba[y * row_bytes..(y + 1) * row_bytes];
+        let row = &rgba[y * src_row_bytes..(y + 1) * src_row_bytes];
         for pixel in row.chunks_exact(4) {
-            out.extend_from_slice(&[pixel[2], pixel[1], pixel[0], pixel[3]]);
+            out.extend_from_slice(&[pixel[2], pixel[1], pixel[0]]);
         }
+        out.extend_from_slice(&[0u8; 3][..pad]);
     }
     out
 }
@@ -1055,10 +1080,11 @@ mod tests {
     use ow_scene::Vertex;
 
     #[test]
-    fn bmp_layout_is_32bit_bottom_up_bgra() {
+    fn bmp_layout_is_24bit_bottom_up_bgr() {
         // Two pixels: top row red, bottom row blue.
         let rgba = [255, 0, 0, 255, 0, 0, 255, 255];
         let bmp = encode_bmp(&rgba, 1, 2);
+        // 1-pixel 24-bit rows are padded to a 4-byte stride: 2 * 4 = 8.
         assert_eq!(bmp.len(), 54 + 8);
         assert_eq!(&bmp[0..2], b"BM");
         assert_eq!(u32::from_le_bytes(bmp[2..6].try_into().unwrap()), 62);
@@ -1066,11 +1092,11 @@ mod tests {
         assert_eq!(i32::from_le_bytes(bmp[18..22].try_into().unwrap()), 1);
         assert_eq!(i32::from_le_bytes(bmp[22..26].try_into().unwrap()), 2);
         assert_eq!(u16::from_le_bytes(bmp[26..28].try_into().unwrap()), 1);
-        assert_eq!(u16::from_le_bytes(bmp[28..30].try_into().unwrap()), 32);
-        // First stored row is the bottom row (blue) as BGRA.
-        assert_eq!(&bmp[54..58], &[255, 0, 0, 255]);
-        // Second stored row is the top row (red) as BGRA.
-        assert_eq!(&bmp[58..62], &[0, 0, 255, 255]);
+        assert_eq!(u16::from_le_bytes(bmp[28..30].try_into().unwrap()), 24);
+        // First stored row is the bottom row (blue) as BGR, then pad.
+        assert_eq!(&bmp[54..58], &[255, 0, 0, 0]);
+        // Second stored row is the top row (red) as BGR, then pad.
+        assert_eq!(&bmp[58..62], &[0, 0, 255, 0]);
     }
 
     #[test]

@@ -3,15 +3,17 @@
 //! quicksort `FUN_141e62270` (`0x141e62270`), the light depth sort
 //! `FUN_141e63960` (`0x141e63960`) and its key producer `FUN_141e568b0`
 //! (`0x141e568b0`). Pure memory: no D3D11 call. Addresses are current-image
-//! instruction addresses (`work/specs/R4b-drawlist-sorts.md`).
+//! instruction addresses (`dev/data/render_units.csv` rows 208–248).
 //!
 //! **Rows.** A row is [`DRAW_ROW_BYTES`] little-endian bytes modelled as a
 //! byte array with one accessor per offset; every accessor's doc comment
 //! names the store that fills it (`0x141f5f24d..0x141f5f33d`). The draw sort
 //! keys on the `f32` at `+0xb4` (the `(vt+0x50)(item)` result), the light sort
 //! on the `f32` at `+0xb8` (`FUN_141e568b0`'s box-corner minimum). The last
-//! twelve bytes (`+0xc4..+0xcf`) are zeroed by the row acquire and never
-//! written; `FUN_141e62270` moves `0xc4` bytes per row, so they stay with the
+//! twelve bytes (`+0xc4..+0xcf`) are zeroed by the row acquire;
+//! `FUN_141e568b0` writes `+0xcc` on the box path (`0x141e5694b`), the rest
+//! are never written; `FUN_141e62270` moves `0xc4` bytes per row, so they stay
+//! with the
 //! array slot, while `FUN_141e63960` moves the whole row.
 //!
 //! **The sorts** are median-of-three quicksorts with threshold 30 (`n > 30`
@@ -20,12 +22,18 @@
 //! 30-row sentinel pass (`first + 0x1860`). Neither is an introsort. The
 //! quick-phase scans are bounded by the client's own tests against the
 //! *original* first and last rows; the insertion walk has no lower bound and
-//! relies on the sentinel. The comparator returns true when either key is NaN
-//! (`comiss` + `setb`/`jb` take `CF = 1` from the unordered result), so a NaN
-//! key makes the client walk below `first`; the port returns
+//! relies on the sentinel. The draw comparator returns true when either key
+//! is NaN (`comiss` + `setb`/`jb` take `CF = 1` from the unordered result), so
+//! a NaN key makes the client walk below `first`; the port returns
 //! [`SortError::InsertionWalkBelowFirst`] there instead of reading outside the
 //! array, and [`SortError::RowOutOfRange`] where a NaN-driven inverted range
-//! would make the quick phase touch a row outside `[first, last)`.
+//! would make the quick phase touch a row outside `[first, last)`. The light
+//! sort's inlined quick-phase compares differ: its median-of-three skips the
+//! swap on NaN (`comiss` + `jbe`, `0x141e642a4`) and its right scan enters the
+//! loop on NaN and walks it down to the first row (`comiss` + `ja`/`jbe`,
+//! `0x141e64b4a..0x141e64b72`), so a NaN key never drives the light quick
+//! phase outside the array; its left scan and insertion walk keep the draw
+//! NaN-true rules.
 //!
 //! **Open.** What `(vt+0x50)` computes; the item source layout behind
 //! `param_3+0x28` (the fields are named by offset); the frustum test that
@@ -33,8 +41,9 @@
 //! (`0x141f5f3ff`); the allocator behind `func_0x000141c23490`, whose failure
 //! path the client handles by storing through a null row (`0x141f5f1f7`) —
 //! the port's allocation is infallible and [`DrawList::acquire_row`] never
-//! returns `None` for it; the dword `FUN_141f52220` writes at `+0xcc` for box
-//! lights and the `FUN_141e57920` side effect (`0x141e56c04..0x141e56c13`).
+//! returns `None` for it; what `FUN_141f52220` computes for the box-light `+0xcc`
+//! dword and the `FUN_141e57920` side effect (`0x141e568e6..0x141e568f5`,
+//! `0x141e56c04..0x141e56c13`).
 
 use std::fmt;
 
@@ -263,8 +272,8 @@ impl DrawRow {
         /// last dword `FUN_141e62270` moves.
         dword_0xc0, set_dword_0xc0, 0xc0;
         /// `+0xcc` (dword): zeroed by the acquire, never written by the fill;
-        /// `FUN_141e568b0` stores the `FUN_141f52220` result here for a box
-        /// light (`mov %eax,0xcc(%rsi)`, `0x141e5694b`) — open, not written.
+        /// on the box path `FUN_141e568b0` stores the `FUN_141f52220` result
+        /// here (`0x141e5694b`).
         dword_0xcc, set_dword_0xcc, 0xcc;
     }
 }
@@ -419,11 +428,20 @@ pub fn draw_comparator(a: &DrawRow, b: &DrawRow) -> bool {
     comiss_setb(a.sort_key(), b.sort_key())
 }
 
-/// The light comparator `FUN_141e63960` inlines (`movss 0xb8(%rdx),%xmm11;
-/// comiss 0xb8(%r8),%xmm11` + `jb`, e.g. `0x141e63bcf`): the `f32` at `+0xb8`,
-/// `a < b`, NaN true.
+/// The light comparator `FUN_141e63960` inlines for its left scan
+/// (`movss 0xb8(%rdx),%xmm11; comiss 0xb8(%r8),%xmm11` + `jb`,
+/// `0x141e64b18`): the `f32` at `+0xb8`, `a < b`, NaN true.
 pub fn light_comparator(a: &DrawRow, b: &DrawRow) -> bool {
     comiss_setb(a.light_depth_key(), b.light_depth_key())
+}
+
+/// The light quicksort's inlined median-of-three and right-scan compare
+/// (`comiss` + `jbe`, `0x141e642a4`; `comiss` + `ja`, `0x141e64b4a`): true
+/// only on an ordered strict `a < b` — a NaN key compares false, so the
+/// median does not swap and the right scan enters its loop (Rust's `f32 <`
+/// is exactly the ordered strict compare).
+pub fn light_comparator_ordered(a: &DrawRow, b: &DrawRow) -> bool {
+    a.light_depth_key() < b.light_depth_key()
 }
 
 /// The draw list at `ctx+0x2080`: `{ row* base; int count @+0x2088; int
@@ -535,7 +553,7 @@ pub fn sort_rows(
         return Ok(());
     }
     if n > SORT_THRESHOLD {
-        quick_phase(rows, &cmp, DRAW_SWAP_BYTES)?;
+        quick_phase(rows, &cmp, &cmp, DRAW_SWAP_BYTES)?;
     }
     insertion_sort(rows, &cmp, DRAW_SWAP_BYTES)
 }
@@ -549,7 +567,12 @@ pub fn sort_light_rows(rows: &mut [DrawRow]) -> Result<(), SortError> {
         return Ok(());
     }
     if n > SORT_THRESHOLD {
-        quick_phase(rows, &light_comparator, DRAW_ROW_BYTES)?;
+        quick_phase(
+            rows,
+            &light_comparator,
+            &light_comparator_ordered,
+            DRAW_ROW_BYTES,
+        )?;
     }
     light_insertion_sort(rows)
 }
@@ -594,10 +617,14 @@ fn row_at(rows: &[DrawRow], index: isize, site: &'static str) -> Result<usize, S
 
 /// The quick phase both sorts share (`0x141e62330..0x141e635c4` in
 /// `FUN_141e62270`, `0x141e63a40..0x141e65054` in `FUN_141e63960`): the
-/// ranges are inclusive `[lo, hi]` row indices.
+/// ranges are inclusive `[lo, hi]` row indices. `cmp` is the left-scan
+/// comparison; `ordered` is the median-of-three and right-scan comparison —
+/// the same callback for the draw sort, but the light sort inlines a
+/// NaN-false `comiss` there (`0x141e642a4`, `0x141e64b4a`).
 fn quick_phase(
     rows: &mut [DrawRow],
     cmp: &impl Fn(&DrawRow, &DrawRow) -> bool,
+    ordered: &impl Fn(&DrawRow, &DrawRow) -> bool,
     width: usize,
 ) -> Result<(), SortError> {
     let n = rows.len() as isize;
@@ -615,13 +642,13 @@ fn quick_phase(
         let mid_index = row_at(rows, lo + ((hi - lo) >> 1), "median of three")?;
         let lo_index = row_at(rows, lo, "median of three")?;
         let hi_index = row_at(rows, hi, "median of three")?;
-        if cmp(&rows[mid_index], &rows[lo_index]) {
+        if ordered(&rows[mid_index], &rows[lo_index]) {
             swap_rows(rows, mid_index, lo_index, width);
         }
-        if cmp(&rows[hi_index], &rows[mid_index]) {
+        if ordered(&rows[hi_index], &rows[mid_index]) {
             swap_rows(rows, hi_index, mid_index, width);
         }
-        if cmp(&rows[mid_index], &rows[lo_index]) {
+        if ordered(&rows[mid_index], &rows[lo_index]) {
             swap_rows(rows, mid_index, lo_index, width);
         }
         let mut pivot = mid_index;
@@ -643,12 +670,15 @@ fn quick_phase(
                 }
             }
             // Right scan while `!(right < pivot)`, bounded by the ORIGINAL
-            // first row (`0x141e631c6..0x141e631dd`: `cmp %r13,%rbx; jbe`).
+            // first row (`0x141e631c6..0x141e631dd`: `cmp %r13,%rbx; jbe`);
+            // the light scan's `ja` gate enters the loop on NaN and its
+            // `jbe` loop walks the unordered compare down to the first row
+            // (`0x141e64b4a..0x141e64b72`).
             let mut scan = right;
-            if !cmp(&rows[row_at(rows, scan, "right scan")?], &rows[pivot]) {
+            if !ordered(&rows[row_at(rows, scan, "right scan")?], &rows[pivot]) {
                 while scan > 0 {
                     scan -= 1;
-                    if cmp(&rows[row_at(rows, scan, "right scan")?], &rows[pivot]) {
+                    if ordered(&rows[row_at(rows, scan, "right scan")?], &rows[pivot]) {
                         break;
                     }
                 }
@@ -897,10 +927,11 @@ fn dot_relative(point: [f32; 3], basis: &CameraBasis) -> f32 {
 }
 
 /// `FUN_141e568b0(ctx, row, light)` (`0x141e568b0`): the light depth key.
-/// A box light starts at `+FLT_MAX` / `-FLT_MAX` (`0x141e56927..`,
-/// `0x141e56934`) and folds the eight corners with `minss` / `maxss`,
-/// storing `+0xb8` and `+0xbc` after each; any other type stores
-/// `dot - radius` and `dot + radius` (`0x141e56c43`, `0x141e56c53`).
+/// A box light starts at `+FLT_MAX` / `-FLT_MAX` (loads `0x141e56927` and
+/// `0x141e5692f`, stores `0x141e56937`/`0x141e56941`) and folds the eight
+/// corners with `minss` / `maxss`, storing `+0xb8` and `+0xbc` after each;
+/// any other type stores `dot - radius` and `dot + radius` (`0x141e56c43`,
+/// `0x141e56c53`).
 pub fn write_light_depth_key(row: &mut DrawRow, basis: &CameraBasis, light: &LightShape) {
     match light {
         LightShape::Box { corners } => {
@@ -1407,5 +1438,60 @@ mod tests {
         expected.sort_by(f32::total_cmp);
         sort_light_rows(&mut rows).expect("sort");
         assert_eq!(light_keys(&rows), expected);
+    }
+
+    #[test]
+    fn drawlist_light_quick_phase_comparator_nan_rules_match_the_client() {
+        let light_row = |key: f32| {
+            let mut row = DrawRow::new();
+            row.set_light_depth_key(key);
+            row
+        };
+        let one = light_row(1.0);
+        let two = light_row(2.0);
+        let nan = light_row(f32::NAN);
+        // The left scan keeps the draw NaN-true rule (`comiss` + `jb`).
+        assert!(light_comparator(&nan, &one));
+        assert!(light_comparator(&one, &nan));
+        assert!(light_comparator(&one, &two));
+        assert!(!light_comparator(&one, &one));
+        // The median-of-three and right-scan compare is an ordered strict
+        // `a < b` (`comiss` + `jbe`/`ja`): NaN compares false, so the light
+        // median does not swap on NaN and the right scan enters its loop.
+        assert!(light_comparator_ordered(&one, &two));
+        assert!(!light_comparator_ordered(&two, &one));
+        assert!(!light_comparator_ordered(&one, &one));
+        assert!(!light_comparator_ordered(&nan, &one));
+        assert!(!light_comparator_ordered(&one, &nan));
+        assert!(!light_comparator_ordered(&nan, &nan));
+    }
+
+    #[test]
+    fn drawlist_light_sort_with_a_nan_key_stays_inside_the_array() {
+        // With a NaN key among 40 rows the light quick phase (median no
+        // swap on NaN, right scan entering the loop and stopping at the
+        // first row) never reads outside `[first, last)`: the only failure
+        // mode is the client's own NaN-true insertion walk below `first`.
+        for nan_at in [0usize, 1, 10, 20, 31, 39] {
+            let mut rows: Vec<DrawRow> = (0..40)
+                .map(|i| {
+                    let mut row = DrawRow::new();
+                    row.set_light_depth_key(if i == nan_at {
+                        f32::NAN
+                    } else {
+                        (i * 37 % 41) as f32
+                    });
+                    row.set_ptr_0x00(i as u64);
+                    row
+                })
+                .collect();
+            match sort_light_rows(&mut rows) {
+                Err(SortError::InsertionWalkBelowFirst { .. }) => {}
+                Err(other) => panic!("nan_at {nan_at}: {other:?}"),
+                // The quick phase can leave the NaN far enough right that
+                // the walk never crosses it.
+                Ok(()) => {}
+            }
+        }
     }
 }

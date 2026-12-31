@@ -76,8 +76,12 @@
 //!   (`0x14266c736`). [`Recorder::set_unordered_access_views`] refuses
 //!   those stages with [`RecordError::OpcodeHasNoWriter`];
 //!   [`Recorder::bind_row`] writes whatever opcode its row carries.
-//! - **`0x20` / `0x21`** have no producer among the 67 callers of the
-//!   allocator (R4 §2: open), so there is nothing here to write.
+//! - **`0x20` / `0x21`** are produced by the root-signature bind row:
+//!   `CreateRootSignature` (`FUN_142668d40`, `chunk_1817.txt:4173`) writes
+//!   the constant-slot row with opcode `0x20 | ((device+0x390 >> 0x1d) &
+//!   1)`, so [`Recorder::bind_row`] carries them like any other row; the
+//!   record layout is the shared bind shape. What the image does not have
+//!   is the engine-tier caller that drives the row from the engine ring.
 //!
 //! Two rows of R4 §2 are corrected against the bodies they cite: `0x03`/`0x04`
 //! copy `p[0..5]` as five consecutive qwords (`0x142665566..0x14266557f`,
@@ -2131,7 +2135,7 @@ mod tests {
         let opcodes = [
             0x0eu32, 0x1c, 0x0f, 0x10, 0x07, 0x08, 0x22, 0x26, 0x29, 0x2a, 0x25, 0x00,
         ];
-        let records: Vec<_> = frame.stream.records().collect();
+        let records: Vec<_> = frame.stream.records().map(Result::unwrap).collect();
         let expected: Vec<_> = sizes
             .iter()
             .scan(SEGMENT_HEADER, |offset, size| {
@@ -2251,7 +2255,7 @@ mod tests {
         assert_eq!(frame.side.segments[1].used(), (300 - 255) * 0x20);
         // The same count of 0x20-byte records rolls the main stream alike.
         assert_eq!(frame.stream.segments.len(), 2);
-        let records: Vec<_> = frame.stream.records().collect();
+        let records: Vec<_> = frame.stream.records().map(Result::unwrap).collect();
         assert_eq!(records.len(), 300);
         for (index, record) in records.iter().enumerate() {
             let bytes = record.bytes(&frame.stream);

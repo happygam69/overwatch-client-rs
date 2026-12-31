@@ -161,7 +161,7 @@ impl EncodedPtrArray {
     #[must_use]
     pub fn get(&self, index: u32) -> Option<u64> {
         self.stored(index)
-            .map(|stored| INTERFACE_ARRAY.revert(stored))
+            .and_then(|stored| INTERFACE_ARRAY.revert(stored).ok())
     }
 
     /// Append one pointer, transformed, exactly as `RegisterWorldInterface`

@@ -827,10 +827,18 @@ fn read_placeable(
                 }
                 let type_hash = rd_u32(data, at).unwrap_or(0);
                 let relative = rd_u32(data, at + 4).unwrap_or(0);
-                instance_data.push(InstanceDataRef {
-                    type_hash,
-                    offset: at + relative as usize,
-                });
+                // A record's target is `record_start + relative_offset`; a
+                // target past the asset end is skipped, not stored -- the
+                // client's placeable tier logs-and-skips rather than resolve
+                // a dangling component stream.
+                if let Some(target) = at.checked_add(relative as usize) {
+                    if target <= data.len() {
+                        instance_data.push(InstanceDataRef {
+                            type_hash,
+                            offset: target,
+                        });
+                    }
+                }
                 at += ENTITY_INSTANCE_RECORD_SIZE;
             }
 
@@ -838,6 +846,10 @@ fn read_placeable(
         }
         // Reference reader teMapChunk.cs, teMapPlaceableLight.
         Kind::Light => {
+            // Bounded like Model: a short body reads defaults, not the next
+            // placeable's bytes (the client logs-and-skips mismatched
+            // placeables; it never reads past the declared data).
+            let data = &data[..body_end];
             let rotation = rd_quat(data, body).unwrap_or([0.0; 4]);
             let translation = rd_vec3(data, body + 16).unwrap_or([0.0; 3]);
             placeable.rotation = rotation;
@@ -921,6 +933,9 @@ fn read_placeable(
         // Reference reader teMapChunk.cs, teMapPlaceableText. There is no
         // transform in the structure; the eight floats' meaning is unknown.
         Kind::Text => {
+            // Bounded like Model: a short body reads defaults, not the next
+            // placeable's bytes.
+            let data = &data[..body_end];
             placeable.body = Body::Text(TextBody {
                 floats: [
                     rd_f32(data, body).unwrap_or(0.0),
@@ -939,6 +954,9 @@ fn read_placeable(
         }
         // Reference reader teMapChunk.cs, teMapPlaceableSound.
         Kind::Sound => {
+            // Bounded like Model: a short body reads defaults, not the next
+            // placeable's bytes.
+            let data = &data[..body_end];
             let translation = rd_vec3(data, body + 8).unwrap_or([0.0; 3]);
             let scale = rd_vec3(data, body + 20).unwrap_or([1.0; 3]);
             let rotation = rd_quat(data, body + 32).unwrap_or([0.0, 0.0, 0.0, 1.0]);
@@ -955,6 +973,9 @@ fn read_placeable(
         // Reference reader teMapChunk.cs, teMapPlaceableEffect and
         // teMapPlaceableSequence (which reuses the effect structure).
         Kind::Effect | Kind::Sequence => {
+            // Bounded like Model: a short body reads defaults, not the next
+            // placeable's bytes.
+            let data = &data[..body_end];
             let translation = rd_vec3(data, body + 8).unwrap_or([0.0; 3]);
             let scale = rd_vec3(data, body + 20).unwrap_or([1.0; 3]);
             let rotation = rd_quat(data, body + 32).unwrap_or([0.0, 0.0, 0.0, 1.0]);
@@ -977,6 +998,9 @@ fn read_placeable(
         // reads only the box array; the other four arrays are counted and
         // located but not decoded here either.
         Kind::Area => {
+            // Bounded like Model: a short body reads defaults, not the next
+            // placeable's bytes.
+            let data = &data[..body_end];
             let box_count = rd_u16(data, body + 12).unwrap_or(0);
             let sphere_count = rd_u16(data, body + 14).unwrap_or(0);
             let capsule_count = rd_u16(data, body + 16).unwrap_or(0);

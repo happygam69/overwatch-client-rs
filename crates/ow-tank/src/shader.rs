@@ -173,9 +173,21 @@ pub fn parse_code(data: &[u8]) -> Result<ShaderCode> {
     }
 
     use std::io::Read;
-    let mut decoder = flate2::read::GzDecoder::new(&data[at..]);
-    let mut bytecode = Vec::with_capacity(header.uncompressed_size as usize);
+    // Sanity cap before inflating: the declared size is attacker-controlled, so
+    // nothing is allocated from it up front.
+    const MAX_UNCOMPRESSED: u32 = 64 * 1024 * 1024;
+    if header.uncompressed_size > MAX_UNCOMPRESSED {
+        return Err(Error::Malformed(
+            "declared uncompressed size exceeds the 64-MB cap",
+        ));
+    }
+    let decoder = flate2::read::GzDecoder::new(&data[at..]);
+    // Reading at most `uncompressed_size + 1` bytes makes the length check below
+    // the bound: a payload that inflates past its declared size is detected by
+    // that one extra byte instead of by an unbounded `read_to_end`.
+    let mut bytecode = Vec::new();
     decoder
+        .take(header.uncompressed_size as u64 + 1)
         .read_to_end(&mut bytecode)
         .map_err(|e| Error::Decompress(e.to_string()))?;
     if bytecode.len() != header.uncompressed_size as usize {

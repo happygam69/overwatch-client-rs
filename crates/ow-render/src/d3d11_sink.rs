@@ -40,10 +40,10 @@ use crate::pm::{Handle, SideArrays, TextureWord};
 use crate::record::{DSV_BLOCK_BYTES, RTV_ROW_BYTES};
 use crate::replay::{
     BindKind, ClearDepthStencilView, ClearRenderTargetView, ClearUnorderedAccessView,
-    ConstantUpload, CopyBox, DispatchIndirect, Draw, DrawIndexed, DynamicAllocPair, Error,
-    IndexBuffer, ObjectRecord, Opcode, OpenCall, QueryMarkerRow, QueryRow, QuerySlot,
-    RenderTargetSet, ResolveSubresource, ResourcePair, SamplerBind, ScissorRect, StageBind,
-    TextureRegionCopy, UpdateSubresource, VertexBuffers, Viewport,
+    ConstantUpload, DispatchIndirect, Draw, DrawIndexed, DynamicAllocPair, Error, IndexBuffer,
+    ObjectRecord, Opcode, OpenCall, QueryMarkerRow, QueryRow, QuerySlot, RenderTargetSet,
+    ResolveSubresource, ResourcePair, SamplerBind, ScissorRect, StageBind, TextureRegionCopy,
+    UpdateSubresource, VertexBuffers, Viewport,
 };
 use crate::state::{
     resolve_pending_targets, CacheSink, DepthStencilEntry, RenderTargetEntry, ReplayState,
@@ -767,6 +767,11 @@ impl crate::replay::Sink for D3d11Sink<'_, '_> {
 
     fn buffer_copy(&mut self, record: crate::replay::BufferCopy) -> Result<(), Error> {
         let opcode = Opcode::BufferCopy;
+        // The client carries 64-bit sizes end to end; a size that does not
+        // fit is a corrupt record, not a truncated copy.
+        let size = u32::try_from(record.size).map_err(|_| {
+            Error::Sink(format!("BufferCopy: size {} exceeds u32::MAX", record.size))
+        })?;
         let source = self.calls.sync(opcode, record.source, SYNC_ANY, false)?;
         if source == 0 {
             return Ok(());
@@ -780,7 +785,6 @@ impl crate::replay::Sink for D3d11Sink<'_, '_> {
                 // The readback path (`0x14266c849..`): a staging buffer, a
                 // boxed copy, `Map(READ)`, the memcpy into the CPU data,
                 // `Unmap`.
-                let size = record.size as u32;
                 let desc = D3D11_BUFFER_DESC {
                     ByteWidth: size,
                     Usage: windows::Win32::Graphics::Direct3D11::D3D11_USAGE_STAGING,
@@ -850,13 +854,13 @@ impl crate::replay::Sink for D3d11Sink<'_, '_> {
                 if destination == 0 {
                     return Ok(());
                 }
-                let whole = record.x == 0
-                    && self.calls.buffer_size(record.destination) == Some(record.size as u32);
+                let whole =
+                    record.x == 0 && self.calls.buffer_size(record.destination) == Some(size);
                 let box_ = D3D11_BOX {
                     left: record.offset,
                     top: 0,
                     front: 0,
-                    right: record.offset.wrapping_add(record.size as u32),
+                    right: record.offset.wrapping_add(size),
                     bottom: 1,
                     back: 1,
                 };
@@ -891,26 +895,16 @@ impl crate::replay::Sink for D3d11Sink<'_, '_> {
             self.calls.open_calls.push(OpenCall::StagingTextureCreate);
             return Ok(());
         }
-        let back = record.source_array.wrapping_add(record.z).wrapping_add(
-            record
-                .destination_array
-                .wrapping_mul(destination_word.mips()),
-        );
-        let box_ = CopyBox {
-            left: record.left,
-            top: record.top,
-            front: record.front,
-            right: record.left.wrapping_add(record.width),
-            bottom: record.top.wrapping_add(record.height),
-            back,
-        };
+        // The client's box is 2D (chunk_1818.txt:2795-2818): left/right are
+        // the offset and width, the other extents are the constant texel
+        // depth, and the array/mip select lives in the subresource indices.
         let native = D3D11_BOX {
-            left: box_.left,
-            top: box_.top,
-            front: box_.front,
-            right: box_.right,
-            bottom: box_.bottom,
-            back: box_.back,
+            left: record.left,
+            top: 0,
+            front: 0,
+            right: record.left.wrapping_add(record.width),
+            bottom: 1,
+            back: 1,
         };
         unsafe {
             self.calls.context.CopySubresourceRegion(

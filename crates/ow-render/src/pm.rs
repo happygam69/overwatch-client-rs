@@ -437,9 +437,14 @@ impl SideArrays {
         self.arrays.get(&handle).map(Vec::as_slice)
     }
 
-    /// The `count` qwords at `handle` (the `FUN_142660c80` copy).
+    /// The `count` qwords at `handle` (the `FUN_142660c80` copy). The count
+    /// is stream-supplied, so it is capped by the array's bytes before the
+    /// vector is allocated (the client trusts its own memory).
     pub fn qwords(&self, handle: Handle, count: usize) -> Option<Vec<Handle>> {
         let bytes = self.get(handle)?;
+        if count * 8 > bytes.len() {
+            return None;
+        }
         let mut out = Vec::with_capacity(count);
         for index in 0..count {
             let at = index * 8;
@@ -448,9 +453,14 @@ impl SideArrays {
         Some(out)
     }
 
-    /// The `count` dwords at `handle` (the `FUN_142660bd0` copy).
+    /// The `count` dwords at `handle` (the `FUN_142660bd0` copy); the
+    /// count is capped by the array's bytes before allocating, as
+    /// [`Self::qwords`].
     pub fn dwords(&self, handle: Handle, count: usize) -> Option<Vec<u32>> {
         let bytes = self.get(handle)?;
+        if count * 4 > bytes.len() {
+            return None;
+        }
         let mut out = Vec::with_capacity(count);
         for index in 0..count {
             let at = index * 4;

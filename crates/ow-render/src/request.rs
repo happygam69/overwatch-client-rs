@@ -67,7 +67,11 @@ pub const CREATE_DEVICE_PREVENT_ALTERING_LAYER: u32 = 0x80;
 /// - `debug_layer` is the non-zero dword at `pm_dx11::Instance::Init`'s request
 ///   `+0x1c` (copied to instance `+0x34`); a zero value clears DEBUG.
 /// - `single_threaded` is the non-zero byte at the device-creation descriptor
-///   `+0x40` passed to `pm_dx11::Instance::CreateDevice`.
+///   `+0x40` passed to `pm_dx11::Instance::CreateDevice`. The adjacent byte
+///   `+0x41` of the same descriptor selects the deferred-context mode
+///   (`device+0x450`, ctor `0x142661730`); it is never combined with `+0x40`.
+///   The descriptor also supplies `SetMaximumFrameLatency` with its `+0x20`
+///   dword (`FUN_142673810`).
 /// - `allow_layer_altering` is the non-zero byte at the instance request
 ///   `+0x2c` (copied to instance `+0x44`). The client sets
 ///   PREVENT_ALTERING_LAYER when this byte is **zero**, so `false` sets it.
@@ -137,8 +141,9 @@ impl DeviceRequest {
 /// `pm_dxgi::Instance::InitSwapChain` resolves that index to DXGI 28.
 pub const BACK_BUFFER_FORMAT: u32 = 28;
 /// The engine view's format byte for the default view (`view+0x4c`, request
-/// `+0x2c`). `FUN_141ef6960` writes it; `FUN_142636500` is the alternative
-/// producer and is **open**.
+/// `+0x2c`). `FUN_141ef6960` writes it; `FUN_142636500` (`0x142636500`) is the
+/// platform's supported-format picker (vt+0x88); the default view does not
+/// take it, so `0x1f` stands.
 pub const DEFAULT_ENGINE_FORMAT: u8 = 0x1f;
 /// The engine view's buffer count (`view+0x50`).
 pub const BACK_BUFFER_COUNT: u32 = 3;
@@ -168,10 +173,11 @@ pub const SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH: u32 = 0x2;
 /// `DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT`, set on the read
 /// tearing path.
 pub const SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT: u32 = 0x40;
-/// The additional flag the client sets on the newer-factory flip path when
-/// `instance+0xb0` is non-zero. The enum member is not named by the read code;
-/// the value is pinned, the name is **open**.
-pub const SWAP_CHAIN_FLAG_0X800: u32 = 0x800;
+/// `DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING`, set on the flip path when
+/// `instance+0xb0` supports tearing and the swap effect is 4
+/// (`FUN_14262f9d0`); the companion of `DXGI_PRESENT_ALLOW_TEARING`
+/// (0x200) at present time.
+pub const SWAP_CHAIN_FLAG_ALLOW_TEARING: u32 = 0x800;
 
 /// `DXGI_SWAP_CHAIN_DESC1` as the client builds it, in plain words.
 ///
@@ -284,8 +290,8 @@ impl SwapChainRequest {
     /// The client's `Flags` expression for the `DESC1` path: bit 0 of request
     /// `+0x28` adds `ALLOW_MODE_SWITCH`; the read tearing path adds
     /// `FRAME_LATENCY_WAITABLE_OBJECT`, and the newer-factory flip path adds
-    /// the unnamed `0x800`.
-    pub const fn flags_from_bits(mode_switch: bool, tearing: bool, flip_latency: bool) -> u32 {
+    /// `ALLOW_TEARING` (0x800).
+    pub const fn flags_from_bits(mode_switch: bool, tearing: bool, allow_tearing: bool) -> u32 {
         let mut flags = 0;
         if mode_switch {
             flags |= SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
@@ -293,8 +299,8 @@ impl SwapChainRequest {
         if tearing {
             flags |= SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
         }
-        if flip_latency {
-            flags |= SWAP_CHAIN_FLAG_0X800;
+        if allow_tearing {
+            flags |= SWAP_CHAIN_FLAG_ALLOW_TEARING;
         }
         flags
     }

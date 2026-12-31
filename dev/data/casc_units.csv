@@ -1,0 +1,122 @@
+module,unit,client_addr,status,evidence,date
+pagecache,-,-,done,seed row,2026-12-30
+install,-,-,done,"seed row: 7 claims harness/matched, 3 no-claim; tests pass",2026-12-30
+blte,-,-,done,"seed row: 9 harness, 9 match, 2 unread, 2 no-claim; 27 unit + 1 blte_real pass",2026-12-30
+index,-,-,done,seed row,2026-12-30
+encoding,-,-,done,seed row,2026-12-30
+container,-,-,done,"seed row: 8 match, 7 harness, 1 unread, 1 no-claim; 140 lib + 11 real tests pass (OW_INSTALL=E:/Overwatch)",2026-12-30
+cdn,-,-,done,seed row,2026-12-30
+inflate,-,-,done,seed row; 10 claim rows below (2 mismatches are port/doc status, not client-layout errors),2026-12-30
+install,resolve_layout,0x14248f2a0,match,flavor branch joins '..' then .build.info unconditionally; DAT_14328f440 is '..' (flood chunk_1733),2026-12-30
+install,parse_bool_string,0x1424d8800,harness,ledger tier-2 parse_bool_string vs image tables 0x143472f10/0x143472f50,2026-12-30
+install,select_build_info_index,0x1424aec30,harness,"ledger build_info_select_row: 0xb0 stride, rows +0x20, cnt +0x28, default 0x142f7aa00",2026-12-30
+install,hex_decode,0x14269ab80,harness,ledger tier-2 hex_pair_decode; matched operation for operation,2026-12-30
+install,parse_hex_key,0x14248efd0,harness,ledger tier-2 parse_hex_key incl. whitespace scan 0x14248eff0,2026-12-30
+install,parse_hex_key_id,0x14248f040,harness,ledger tier-2 parse_hex_key_id vs client 8-byte id parser,2026-12-30
+install,config_key_entry_parse,0x1424cebd0,harness,"ledger tier-2 config_key_entry_parse; 24-byte entries, key- dword 0x2d79656b",2026-12-30
+install,BuildInfo::parse,-,no-claim,"install-file table layout only, no client fn; 7 install lib tests pass",2026-12-30
+install,parse_keyring,-,no-claim,two keyring spellings; byte-swap documented; keyring test passes,2026-12-30
+install,config_path,-,no-claim,"config/xx/yy/<key> two-level layout, no client fn claim; layout test passes",2026-12-30
+encoding,write_header_fields,0x142498920,harness,fn/EncodingHeaderParse shipped unit; probe entry encoding_header_parse,2026-12-30
+encoding,page_index_search,0x142498880,harness,"fn/EncodingPageIndexSearch unit; lower-mid search, 26544 install pages",2026-12-30
+encoding,find_ckey_record,0x142498540,harness,fn/EncodingFindCKey unit; low count byte only,2026-12-30
+encoding,find_ekey_record,0x142498610,harness,fn/EncodingFindEKey unit; espec 0xFFFFFFFF terminator,2026-12-30
+encoding,espec_string_index,0x142498a70,harness,"fn/EncodingEspecStringIndex unit; NUL-count walk, empty-string 8",2026-12-30
+encoding,espec strlen helper 0x1426cce30,0x1426cce30,harness,fn/ClientStrlen unit (bytes.rs); claimed as espec helper,2026-12-30
+encoding,resolve_ekey multi walk,0x142498b50,match,"fnread: start count*w+ckw+6, step -w, memcpy each, +8 obj vt+0x28 accept, 7 only at uVar2==ckw+6",2026-12-30
+encoding,resolve caller +0x14/+0x10 fields,0x142498700,match,fnread: +0x10 ready->1; size rec+2->+0x10; +8==0 first-ekey memcpy w=+0x12; esim ptr +0x28 size low4 +0x24; miss 6,2026-12-30
+encoding,SectionLayout::of,0x1424d1c60,match,"fnread: espec@0x16, stride width+0x10, ck bodies, ek stride/bodies, 32-bit int offsets, ptrs +0x28..+0x48",2026-12-30
+encoding,read_section range rule,0x142494d10,match,fnread: reject len<off||(off==len&&size!=0); clamp to len-off; zero size clamps too,2026-12-30
+encoding,EncodingHeaderRead remap,0x1424d1b40,match,fnread: read!=0x16 ->14; parser 8 ->14; page-byte nonzero check else 8 (unreachable after accept),2026-12-30
+encoding,short-read status 14,0x142495470,match,fnread: flag +0x99 -> status -(flag!=0)&0xe = 14,2026-12-30
+encoding,range-reject drain / status 3 merge,0x142496bd0,unread,corpus gap leaf (no .pdata entry; called as func_0x000142496bd0 in chunk_1733/1746, never decompiled); raw bytes at addr are real code (cmp dl/branch chain); reject predicate itself matches 0x142494d10,2026-12-30
+inflate,mode dispatch base/range/table,0x1425233d0,match,fnread: mode@state+8, base 0x3f34, <0x20 cases, switchdataD_142524c8c,2026-12-30
+inflate,z_stream layout state/zalloc/zfree size 0x58,0x1424d8030,match,ctor zeroes 0x50 then fnptrs +0x30/+0x38; inflate entry tests +0x28/+0x30/+0x38; Init(0,ver,0x58),2026-12-30
+inflate,BlteBlockReadZlib call shape,0x1424d7ca0,match,fnread: strm@obj+0x18, sets next_in/avail_in/next_out/avail_out, calls inflate(strm,1)=Z_PARTIAL_FLUSH,2026-12-30
+inflate,skip-adler bit 0 of strm+0x50,0x1424d8030,match,ctor ORs 1 into dword at +0x50; HEAD gates adler32 142527e70 on byte(strm+0x50)&1,2026-12-30
+inflate,inflate_state offsets through +0x4c,0x1425233d0,match,HEAD path: check+0x20 wbits+0x30 head+0x40(-1) hold+0x48 bits+0x4c flags+0x18 dmax+0x1c all as documented,2026-12-30
+inflate,deep semantics all 32 modes,0x1425233d0,unread,prologue+HEAD verified only; body readable (chunk_1761 ratio 7.5, not a window chunk) but deep compare not run,2026-12-30
+inflate,state alloc 0x1bf0 in inflateInit2_,0x142524e12,unread,claim cites an instruction site mid-body of fn 0x142524dce..0x142524e38 (106 B, itself no corpus entry); read containing function to close,2026-12-30
+inflate,module claim: inflate_zlib is the BLTE Z path,0x1424d7ca0,harness,header drift fixed 2026-12-30: doc comment now states Z path ships flate2 (blte.rs:304), matching casc.md + blte_real.rs,2026-12-30
+inflate,port decodes every conforming stream,-,unread,known declared gap (#[ignore]d roundtrip, 2 bad bytes at rec 686 of repetitive payload, lvl 6/9); Z path stays on flate2; documented in not-1-to-1 + casc.md,2026-12-30
+inflate,install decompression harness,-,harness,OW_INSTALL=E:/Overwatch cargo test -p ow-casc blte: census ok (35822 entries, 34 decodes) but via flate2; port lib tests 1 pass 1 ignore,2026-12-30
+blte,parse_frame_header,0x1424a90e0,match,"fnread: 0x24 min; magic; BE size!=0; type 0F/10; u24 cnt!=0; size=0xc+rs*cnt; MD5; memcmp only w/ flag",2026-12-30
+blte,frame_header_open wrappers,0x1424a9590,match,fnread: Open and OpenEx 0x1424a9670 are thin callers of FUN_1424a90e0 (chunk_1738),2026-12-30
+blte,extras existence check,0x1424a9a20,match,fnread: reads out-struct +0x20 extras pointer only; no content consumer,2026-12-30
+blte,blte_is_direct_container,0x1424d8720,unread,corpus gap leaf (no .pdata entry; called as func_0x0001424d8720 x4 in chunk_1738 etc); raw bytes = mov r9,rcx/null-dst-check/cmp edx,8 - real code; direct-form claim rests on blte_real census (0 direct containers found),2026-12-30
+blte,block_read_stored,0x1424d7850,harness,ledger fn/BlteBlockReadStored verified; call-site vtable slot (+8) seen in FUN_1424d601b0 tail,2026-12-30
+blte,stored-reader initializer,0x1424d7840,match,"body unpageable; fnread 0x1424d61b0 shows init(obj; [+0x5c]; 1) at the N dispatch; matches +0x08/+0x10 claim",2026-12-30
+blte,block_read dispatch,0x1424d61b0,match,"fnread: E hdr len>=0xc/'E'/klen 8/iv<=8 zero-extended/'S', ordinal XOR into iv bytes 0..3, then vtable call [obj+8]",2026-12-30
+blte,chunk decrypt,0x1424d68a0,match,"fnread: keyring via (*param_6)(param_7,...), iv=file iv XOR ordinal bytewise, then 0x1424e3230 + 0x1424e32c0",2026-12-30
+blte,salsa20_state_init,0x1424e3230,harness,ledger fn/Salsa20StateInit verified,2026-12-30
+blte,salsa20,0x1424e32c0,harness,ledger fn/Salsa20Xor verified (20 rounds; expand 16-byte k),2026-12-30
+blte,md5_init,0x1426a5100,harness,ledger fn/Md5Init verified; also called directly by FUN_1424a90e0,2026-12-30
+blte,md5_update,0x1426a4f40,harness,ledger fn/Md5Update verified,2026-12-30
+blte,md5_final,0x1426a5010,harness,ledger fn/Md5Final verified,2026-12-30
+blte,md5_transform,0x1426ab530,harness,ledger fn/Md5Transform verified (64 inlined rounds),2026-12-30
+blte,decode_lz4_chunk,0x1424d6e50,match,"fnread: '4'; ver 1; u64 BE cap; exp 5..16; bound bs+0x10+bs/0xff; ret<1 or >bs -> 8",2026-12-30
+blte,lz4_decompress_safe,0x1426201d0,match,fnread 0x1426207f0: param_1[3]==0 -> stateless FUN_1426201d0; body has standard token/0xff u16le-offset loops,2026-12-30
+blte,lz4 wrapper,0x1426207f0,match,fnread: stateless dispatch confirmed; called directly by BlteBlockReadLz4,2026-12-30
+blte,lz4_context_create,0x1426201c0,match,thunk: raw bytes = mov edx,0x20; mov ecx,1; jmp <calloc> = allocate zeroed 1x32-byte block,exactly the zeroed 32-byte-context claim,2026-12-30
+blte,top-level direct reader modes,0x1424eb510,match,"fnread: switch 0x34/0x45/0x4e/0x5a -> readers; 0x46/0x4f -> status 5; default -> 8; no 0x41 case",2026-12-30
+blte,zlib Z path,0x1425233d0,no-claim,inflating body exists (47KB chunk_1761); Rust ships flate2 and claims no 1:1,2026-12-30
+blte,crt memcpy,0x142efe2b0,match,fnread: used by BlteBlockRead/BlteBlockReadLz4 copy paths as docs claim,2026-12-30
+pagecache,slot_find,0x1424fa440,harness,ledger fn/PageSlotFind verified; fnread recheck matches match/busy/exclude/tie/clock-bump,2026-12-30
+pagecache,plan_read_into,0x1424faa20,match,fnread: head +0x30/38/40/50, mid flag+0x58=0,+0x60..70, tail+0x78..98=0,+0=0,args+0x20/28,2026-12-30
+pagecache,read,0x1424fb1c0,match,fnread: head+tail lookup under lock before loads; head miss loads; middle gated on head fully served,2026-12-30
+pagecache,copy_fragment,0x1424f9bf0,match,fnread: full copy slot+0x18+in_page; served=stored-in_page wrap, min vs len; zero-fill; splitmix consts,2026-12-30
+pagecache,read_alignment_bypass,0x1424f9fe0,match,fnread: closed(+0x30) or page-aligned offset&len goes direct to handle read,2026-12-30
+pagecache,close,0x1424f9eb0,match,fnread: sets +0x30=1; populated slots cleared, busy(+0x2e!=0)->+0x2d=1,2026-12-30
+pagecache,reopen,0x1424f9f90,match,gap leaf decoded from image bytes: mov rax,[rcx+0x30]; test rax; je+4; mov byte[rax+0x30],0; ret = clear closed marker, matches claim,2026-12-30
+pagecache,invalidate_all,0x1424fab50,match,fnread: same slot invalidate pass as close, without the closed flag,2026-12-30
+pagecache,invalidate_range,0x1424fabd0,match,fnread: overlap page<off+len && off<page+psize(+0xc), archive filter, busy->+0x2d=1,2026-12-30
+pagecache,page_table_layout,0x1424f8790,match,fnread PageCacheInit: 0x38 table (count+8,psize+0xc,base+0x28,closed+0x30), 0x70 slots,2026-12-30
+pagecache,page_size_default,0x1424a7d70,match,fnread ConfigureCache: 0x10000 default when params page-size field is 0,2026-12-30
+pagecache,params_copy,0x1424a6df0,match,fnread ApplyParams copies open-params struct fields into reader+0x58 region,2026-12-30
+pagecache,geometry_open_path,0x141fd20f0,unread,claim cites instruction site mid-body of 44-B fn 0x141fd20d0..0x141fd20fc (no corpus entry); 16 slots/0x10000 page confirmed via configure-cache + census,2026-12-30
+pagecache,archive_set_contains,0x1424fcc80,harness,ledger fn/ArchiveSetContains verified; corpus has no body at the address,2026-12-30
+pagecache,load,0x1424fa540,match,fnread PageLoad: slot_find pass, busy +0x2e, page read into slot+0x18, hit copies fragment,2026-12-30
+pagecache,read_page_statuses,0x1424fcd20,match,fnread: archive=loc>>shift(+0x1d0); >0x3fe or cross-archive ->10; len 0 ->0 pre-IO; mask +0x1c8,2026-12-30
+index,bucket_of,0x142501b40,match,fnread: XOR key[9], (b^(b>>4))+salt &0xf, lock mgr+0xa58+b*8, resolve via mgr+0x208; callers=3
+index,segment_name,0x14250e400,match,fnread: '0' + hex digit (bucket<0x10), segment %08x, '.idx'; opens when cached seg <= requested
+index,parse_segment_file_name,0x14250e720,match,fnread: 10 hex digits both cases, '.', opt '_', ci 'idx'; bucket<0x10; keeps highest segment
+index,parse_bucket_file,0x14250fcf0,match,fnread: all 15 checks incl /0x12 no remainder, page@ (blk+hdr+0x1007)&~0xfff, min 0x7800, keyhash|bit31
+index,hash_index,0x142512c60,harness,ledger fn/DynamicIndexHash verified 100%, no divergences
+index,key_hash,0x142513230,harness,ledger fn/DynamicIndexKeyHash verified 100%
+index,find_entry,0x1425111a0,harness,ledger fn/DynamicIndexFindEntry verified 91.3%; grow-path gaps declared
+index,resolve_range,0x1425115d0,harness,ledger fn/DynamicIndexResolveRange verified 100%
+index,decode_entries,0x1425209a0,harness,ledger fn/DynamicIndexDecodeEntries verified 100%
+index,sink,0x142520590,harness,ledger fn/DynamicIndexEntrySink verified 100%
+index,append_interval,0x142520700,harness,ledger fn/DynamicIndexAppendInterval verified (no-grow body); grow gap declared
+index,normalize_intervals,0x1425208d0,harness,ledger fn/DynamicIndexNormalizeIntervals verified 100%
+index,range_is_resident,0x142520c60,unread,corpus gap leaf (no .pdata entry; called as func_0x000142520c60 in chunk_1757); raw bytes real code (mov r12,[rdx]; mov r11d,[rdx+8]; xor edx)); body needs one-shot decompile,2026-12-30
+index,find_context_init,0x142520520,unread,corpus gap: address is the END word of fn 0x142520390..0x142520520 and start of no-entry code (chunk_1757 callers only); offsets +0x10/+0x18/+0x128 exercised by harness FindEntry/ResolveRange fixtures,2026-12-30
+index,read_payload_request,0x1424f48d0,match,fnread: request {location+0x1e, size}; KeyStateLookup salt 0; short read -> log + record range
+index,data_archive_shift,0x1424fcd20,match,fnread: archive = loc >> (byte at +0x1d0); >0x3fe or first/last archive differ -> status 10; mask +0x1c8
+index,archive_name,0x14250c8f0,match,fnread: sprintf "data.%03d" (with dir prefix "%s/data.%03d")
+index,resolve_key_range_wrapper,0x142511540,match,fnread: tail-calls 0x1425115d0 then 0x142520f50(0, ctx[+8]); no extra logic
+container,resolve_range bucket select,0x142501b40,match,fnread: XOR key[0..8]; (b^(b>>4))+salt &0xf with salt-0 callers; matches bucket_of,2026-12-30
+container,resolve_range delegate,0x1425115d0,harness,ledger fn/DynamicIndexResolveRange verified; container claim is delegation (index row),2026-12-30
+container,read_payload request,0x1424f48d0,match,fnread: request {loc+0x1e; len} salt 0 then FUN_1424fcd20; truncation rereads via 0x1424f2580,2026-12-30
+container,read_payload archive checks,0x1424fcd20,match,fnread: >0x3fe or first/last archive differ -> 10; len 0 -> 0; shift byte at +0x1d0,2026-12-30
+container,page zero-fill completion,0x1424f9bf0,match,fnread PageSlotPublish: served=min(frag/stored-in_page) then memset-0 remainder; zero-fill claim exact,2026-12-30
+container,encoding build-config slots,0x1424ccc00,match,fnread 'encoding' case: val0 via ParseHexKey -> base+0x1a0; joined +0x1b4 parses val1,2026-12-30
+container,footer parse,0x1424d9af0,harness,ledger fn/CdnIndexFooterParse; container IndexFooter::parse wraps the same 0x30-byte leaf,2026-12-30
+container,page checksums,0x1424d9f20,harness,ledger fn/CdnIndexPageChecksums; container validator mirrors statuses 0/3/8,2026-12-30
+container,select_page,0x1424da730,harness,ledger fn/CdnIndexPageSelect; lower-bound walk with early equal exit as ported,2026-12-30
+container,resident_page,0x1424da590,match,fnread: whole-file ptr=base+page*pageSize no MD5; streamed needs 0x142522870/0x142522380 reader,2026-12-30
+container,batch select,0x1424da910,harness,ledger fn/CdnIndexPageSelectBatch; cursor-advance claims 0x1424daa6e/0x1424daa70 inside that unit,2026-12-30
+container,file parse,0x1424d9c90,harness,ledger fn/CdnIndexFileParse; covers terminal 0x1424d9e71 and own-key 0x1424d9ed1 sub-checks,2026-12-30
+container,open_archive cache,0x14250c8f0,match,fnread: cache probe via FUN_14251cc30 then sprintf data.%03d; one handle per ordinal (HashMap),2026-12-30
+container,ckey size field,0x142498700,match,fnread: copies record bytes +2..+5 (u32) into out+0x10; matches decoded_size claim,2026-12-30
+container,client memcmp helper,0x142efecf0,harness,ledger fn/Memcmp; bytes::client_memcmp gives the three-way sign,2026-12-30
+container,dir scan enumerator,0x1426a16b0,match,fnread body EXISTS (chunk_1827, 38 lines; worker misjudged): loop over names buffer at +0x258 size 0x104 with .-checks and per-name callbacks - dir-scan enumerator consistent with container.rs:187 claim,2026-12-30
+container,cdn route order,-,no-claim,fetch_stored_remotely comment names TryOpenEKeyFromRemote without an address; order not re-verified,2026-12-30
+cdn,index_footer_range,0x1424c1030,match,"flood ranges/0x1424a16e0-0x1424c9100.md:475-483 CURLOPT_RANGE verbatim ""%s%llu-%llu""",2026-12-30
+cdn,footer_parse_md5,0x1424d9af0,harness,"fn/CdnIndexFooterParse ledger.json:1091; footer 20B, MD5(footer[0..12]+8 zeros)[..8]",2026-12-30
+cdn,file_parse_tail_checksums,0x1424d9c90,harness,"fn/CdnIndexFileParse ledger.json:3264 + fn/CdnIndexPageChecksums:3222",2026-12-30
+cdn,page_select_batch,0x1424da910,harness,"fn/CdnIndexPageSelectBatch ledger.json:4023; monotonic page cursor, BE size/offset",2026-12-30
+cdn,http_transport_routes,-,no-claim,"declared TACTLib port, no client address (docs/not-1-to-1.md 'Ported' table); still the open gap",2026-12-30
+bytes,client_memcmp,0x142efecf0,harness,"fn/Memcmp ledger.json:3976, extent 0x142efecf0..0x142efedb7 (199 B)",2026-12-30
+bytes,client_strlen,0x1426cce30,harness,"fn/ClientStrlen ledger.json:4072; SWAR 0x7efefefefefefeff matches flood chunk_1836",2026-12-30
+lib,module_docs,-,no-claim,"lib.rs is module docs only; no client-address or layout claim",2026-12-30

@@ -1,0 +1,536 @@
+module,unit,client_addr,status,evidence,date
+batch,0x352-layout-and-mark-pending,0x141f99db0,match,dev/fn.py read 0x141f99db0: dword[rsp+0x20]=0x352; qword[rsp+0x28]=[renderer+0xc1d0]; byte[rsp+0x30]=0; dword[rsp+0x34]=[item+0x10]; writes 0x18; call 0x141f11a30 -> dword[item+0x10]=-2,2026-12-30
+batch,0x352-leaf-entry,0x141f99db0,mismatch,batch.rs:17 cites 0x141f99dd0 region; dev/fn.py read 0x141f99dd0: inside FUN_141f99db0 0x20 in; 0x141f99dce je bytes 0f 84 e9 00 00 00 -> 0x141f99dd0 mid-instruction,2026-12-30
+batch,0x387-layout,0x141f02b10,match,"fnread 0x141f02b10: id 0x387, size 0x28; local_30=param_2 at +8; local_28=param_5 +0x10; local_20=param_3 +0x18; local_1c=param_4 +0x1c; local_18=param_6 +0x20; +4/+0x24 uninit",2026-12-30
+batch,0x60-caller-count,0x141f03a80,mismatch,batch.rs:261 'about twenty call sites'; fnread header callers=56,2026-12-30
+batch,0x60-frame-end-call,0x141ef0af7,match,"fnread 0x141ef0800: FUN_141f03a80(ring, view+0xa0=puVar7[0x14], bVar16=*(ushort*)(p+0x48bdc)&0x1f, 0xc0d (u8=0x0d), 0xffffffff)",2026-12-30
+batch,0x60-layout,0x141f03a80,match,"fnread 0x141f03a80: id 0x60, size 0x18; +8 param_2; +0x10 byte param_3; +0x11 byte param_4; +0x14 dword param_5; +4/+0x12..0x13 uninit",2026-12-30
+batch,0x60-padding-width,0x141f03a80,mismatch,batch.rs:27-28 calls +0x12 padding dword; +0x12..+0x13 are 2 bytes before dword at +0x14,2026-12-30
+batch,0x60-tag-kind-prose,0x141f03a80,mismatch,"batch.rs:260 'tag 0x0d'; +0x10 is 5-bit bVar16, +0x11 (kind/param_4) is 0x0d from 0xc0d",2026-12-30
+batch,Batch387-zero-fields,0x141ef0800,match,fnread both calls: param_3=0; second stack value masked &0xffffffff00000000 (low dword 0),2026-12-30
+batch,FRAME_COUNT-3,0x141ef8140,match,"fnread 0x141ef8140 releases +0x1a8,+0x1b0,+0x1b8 and +0xc1d8,+0xc1e0,+0xc1e8; FUN_141ef0600/0x141efa380 use %3",2026-12-30
+batch,batch-A/offsets-capacities-strides,0x141f0edd0,match,"fnread 0x141f0edd0/0x141f0e5f0: base +0x1a0/+0xc1d0; slots +0x1a8/+0xc1d8+frame*8; counts +0x1c0/+0xc1f0+frame*4; items +0x1d0/+0xc200+(i+frame*0x800/0x2800)*8; array spans 0xc1d0-0x1d0=0x1800 qwords=3*0x800, 0x48200-0xc200=0x3c000/8=3*0x2800",2026-12-30
+batch,consumer-FUN_141efbcb0,0x141efbcb0,match,fnread 0x141efbcb0: null/-1 -> 0; state -2 -> frame=idx%3 and if != current and count/slot ready calls FUN_141f0e5f0; state != -3 -> 0; iVar1=*param_2 (32-bit) and returns (iVar1==0)+1,2026-12-30
+batch,consumer-dispatch-0x387/0x352,0x141fa8250,mismatch,fnread 0x141fa8250: case 0x387 -> FUN_141fa7c90 (-> FUN_1426569a0 using record+8/+0x10/+0x18/+0x1c/+0x20); case 0x352 -> func_0x14264f390 -> table+vtable+0x1a8; contradicts open-consumer/no-equality-dispatch claims (docs:696-708; batch.rs:304),2026-12-30
+batch,item-states--1/-2/-3,0x141f11a30,match,0x141f11a30 writes dword[rdx+0x10]=0xfffffffe (-2); A state +0x18 / B +0x10 become 0xfffffffd (-3) in 0x141f0edd0/0x141f0e5f0; -1 (0xffffffff) checked in FUN_141efbcb0,2026-12-30
+batch,readback_b-direction-state,0x141f0e5f0,match,dev/fn.py disasm 0x141f0e661-0x141f0e66f: if dword[r8+0x10]==-2 then rax=[r11+rcx*8]; [r8]=rax; dword[r8+0x10]=-3; unmap; clear count@+0xc1f0+frame*4,2026-12-30
+batch,replay-flat-list-offsets,,unread,batch.rs:4-5 claims replay data pointer cmdlist+0x18 and offset cmdlist+0x20; FUN_142677dc0 passes param_2+0x20 and *(param_2+0x18) to FUN_14266c690; 145KB body not re-read,2026-12-30
+batch,ring-leaf-0x1be,0x141f9fe30,match,fnread 0x141f9fe30: if byte[cmdlist+0x5618]!=0 writes 0x1be 4 bytes to *(cmdlist+0x58) ring; clears ring+0x40 and cmdlist+0x5618,2026-12-30
+batch,ring-leaf-0x30,0x141fa7b70,match,fnread 0x141fa7b70: local_res8[0]=0x30; writes 4 bytes; clears byte[ring+0x2a8] in both branches,2026-12-30
+batch,stride-A-16,0x142655020,match,fnread 0x141f0edd0: Map range count<<4 (0x10/item); copies qwords i*2*8 and i*2*8+8,2026-12-30
+batch,stride-B-08,0x142655020,match,fnread 0x141f0e5f0: Map range count<<3 (0x08/item); copies one qword i*8,2026-12-30
+batch,upload_a-copy-direction,0x141f0edd0,mismatch,"dev/fn.py disasm 0x141f0ee56-0x141f0ee69: mov r8,[r11+r9*8]; mov [r10],r8; mov rax,[r11+rax*8]; mov [r10+8],rax; mov dword[r10+0x18],-3 (mapped -> item); batch.rs:389 copies item.bytes -> slot",2026-12-30
+d3d11,EnumAdapters1(0) until NOT_FOUND,0x14262f6b8,match,"vtable+0x60 from factory; cmp eax,0x887a0002 (DXGI_ERROR_NOT_FOUND); increment index loop; sort 14262ba20",2026-12-30
+d3d11,InitGpus citation 0x14262f0e9,0x14262edc0,mismatch,"entry 0x14262edc0 extent ..0x14262f9c5; 0x14262f0e9 interior (0x329), dom from GUID compare jump",2026-12-30
+d3d11,first adapter only vs PlatformInstance loop,0x1426374b0,unread,D1 declares multi-GPU preference open; client FUN_1426374b0 loops platform+0x3a0 count +0x3a8; crate only EnumAdapters1(0) (comment 'can create' overstates),2026-12-30
+d3d11,vendor wrapper dispatch claim,0x142661a90,mismatch,d3d11.rs:13-14 cites only 0x14267d270; AMD create slot is 0x14267d450 (AGS); Intel vtable 0x143498ba0,2026-12-30
+d3d11_sink,0x00 end record 14-helper order,0x14267102d,match,"six FUN_142660620 CB caches (CS,VS,PS,HS,DS,GS) then 0x678f30,0x6788b0,0x6790e0,0x678bf0/8a50/8570/8710/8d90",2026-12-30
+d3d11_sink,0x01 buffer_copy CPU destination offset,0x14266c956,mismatch,client memcpy dest = [cpu+0x28] + P+0x1c (x); sink uses record.offset P+0x18,2026-12-30
+d3d11_sink,0x01 buffer_copy GPU box/ctx,0x14266ca36,mismatch,client always passes &box (left=P+0x18 right=P+0x18+size) and sync ctx=0 when whole; sink passes None and Some(ctx),2026-12-30
+d3d11_sink,0x02 texture_region_copy box and block path,0x14266caf7,mismatch,client top/front/right/bottom/back from P+0x24/P+0x28/P+0x40/P+0x44/P+0x48; sink hardcodes 0/0/1/1 and skips flags&0x10,2026-12-30
+d3d11_sink,0x03 update_subresource,0x14266cb5b,mismatch,client width/height/depth P+0x34/P+0x38/P+0x3c + block rounding/pitch; replay/sink use P+0x30/P+0x34/P+0x38 and no rounding,2026-12-30
+d3d11_sink,0x05 copy_resource,0x14266d0f4,match,"sync source 0x3fff 0 ctx; dest 0x3fff 1 ctx=0; CopyResource(+0x178)(dest,src) order matches sink except null/ctx edge",2026-12-30
+d3d11_sink,0x06 copy_resource_objects,0x14266d16b,match,"direct +8 native from rec+0x08/0x10 and CopyResource(+0x178)(dest,src); sink requires Resource::Texture",2026-12-30
+d3d11_sink,0x07 clear_render_target_view,0x14266d1ab,match,rec+0x08 view; rec+0x10 colour16; ClearRenderTargetView +0x190,2026-12-30
+d3d11_sink,0x08 clear_depth_stencil_view,0x14266d1ed,match,rec+8 view; rec+0x10 flags; rec+0x14 depth; rec+0x18 stencil byte; +0x1a8,2026-12-30
+d3d11_sink,0x09/0x0a clear UAV sync usage,0x14266d232,mismatch,sync r8d=P+0x28 usage and r9b=1 write and ctx NULL; sink hardcodes 0x3fff and Some(ctx),2026-12-30
+d3d11_sink,0x0b resolve_subresource,0x14266d303,match,dest+8/+0x30/+0x34; src+8/+0x34; table 0x1434965d0; ResolveSubresource +0x1c8 dest/dstSub/src/srcSub/fmt,2026-12-30
+d3d11_sink,0x0c alias-unbind requeue masks,0x14266d7c0,mismatch,"state uses REQUEUE_MASK_INDEX [0,2,4,5,6] but client masks are [0,2,5,7,9]",2026-12-30
+d3d11_sink,0x0c render_target_set rows/block decode,0x14266d36b,match,P+8 count; P+0x10 0x30 rows; P+0x18 0x40 block; row+0x10 action/+0x11 resolve/+0x18 dest/+0x20 colour; block+0x10 depth act/+0x20 depth/+0x28 stencil act/+0x29 release/+0x38 stencil,2026-12-30
+d3d11_sink,0x0d apply resolve/release/unbind,0x14266e5d5,match,"resolve dest +0x18 / src record +8/+0x34; release action 0/2 via DiscardView +0x3b0; final OMSetRenderTargets 0,NULL,NULL +0x108",2026-12-30
+d3d11_sink,0x0e graphics reset masks + flush,0x14266e6d3,match,FUN_1426790e0; clear graphics counters; copy X+0x28..0x80 to sc+0xf298,2026-12-30
+d3d11_sink,0x0f render_state_apply order/args,0x14266e7a7,match,IL +0x88; topo +0xc0; VS +0x58; PS +0x48; DS +0x200; HS +0x1e0; GS +0xb8; DSS +0x120; blend open; BS +0x118; RS +0x158; masks copy,2026-12-30
+d3d11_sink,0x10..0x1f stage bind enqueue/sync,0x142676130,match,CB sync P+0 usage4 write0; SRV/UAV sync P+0x10 usage P+0x18 write0/1; descriptors 0x20 stride; flush order in state,2026-12-30
+d3d11_sink,0x1c samplers,0x14266f2a6,match,stage P+8; start P+0xc; count P+0x10; array P+0x18 0x20 stride first qword; table 0x143496b90,2026-12-30
+d3d11_sink,0x20 constant_upload,0x14266f5a6,mismatch,client packed key uses stage/start/size16 and passes offset=P+0x18 and size=P+0x1c to FUN_1426798c0; sink passes offset 0,2026-12-30
+d3d11_sink,0x22 index_buffer format,0x14266f74f,mismatch,client Format=r8d=P+0x18 and Offset=r9d=P+0x10; sink passes parsed P+0x14 format,2026-12-30
+d3d11_sink,0x23 vertex_buffers null slot,0x14266f85a,mismatch,zero input handle keeps native 0 and continues; sink returns Ok early at native==0 before IASetVertexBuffers,2026-12-30
+d3d11_sink,0x25 draw / 0x26 draw_indexed,0x1426701c9,match,flush +0x18 then instance==1&&start_instance==0 -> Draw +0x68 / DrawIndexed +0x60 else DrawInstanced +0xa8 / DrawIndexedInstanced +0xa0,2026-12-30
+d3d11_sink,0x27/0x28 dynamic_alloc_pair sync/flush/open,0x142670320,match,two syncs usage8 write0 ctx; flush +0x18; pm object [this+0x38] vt +0x50/+0x58 open,2026-12-30
+d3d11_sink,0x29 viewport,0x1426704b7,match,six floats P+8..0x1c into D3D11_VIEWPORT; RSSetViewports +0x160,2026-12-30
+d3d11_sink,0x2a scissor rect,0x142670538,mismatch,client adds left+rec+0x10 and top+rec+0x14 for right/bottom; sink passes raw fields,2026-12-30
+d3d11_sink,0x2b/0x2c stencil ref / blend factor,0x1426705a8,match,"0x2b OMSetDepthStencilState(sc+0x38,ref) +0x120; 0x2c OMSetBlendState(sc+0x40,factor,0xffffffff) +0x118",2026-12-30
+d3d11_sink,0x2e/0x2f compute reset/shader,0x14267067b,match,"0x2e FUN_142678f30 CS UAV flush, clear CS counters, copy X+0x80..0x98; 0x2f CSSetShader +0x228 with [C+8], copy C+0x10..0x28",2026-12-30
+d3d11_sink,0x30/0x31 dispatch compute flush,0x14267073a,mismatch,handler calls [this vtable+0x10] FUN_142674580 before Dispatch +0x148 and DispatchIndirect +0x150; sink omits,2026-12-30
+d3d11_sink,0x32 generate_mips,0x142670803,match,word +0x14 dim/format/mips/array; resolve view; CreateShaderResourceView device+0x38 at 0x14267091d; GenerateMips +0x1b0; Release,2026-12-30
+d3d11_sink,0x33/0x34/0x35 annotation events,0x1426709ae,match,strlen + MultiByteToWideChar(CP_UTF8 0xfde9) + annotation [this+0x18] vt +0x18/+0x20/+0x28,2026-12-30
+d3d11_sink,0x36/0x37 query begin/end and last_begun,0x142670a9d,match,slot array *(Q+0x10+slot*0x18)[sub]; Begin +0xd8/End +0xe0; begin updates *(Q+0x40)[sub]=query,2026-12-30
+d3d11_sink,0x38 query row append,0x142670b49,mismatch,client prepends count=P+0x1c queries from *(Q+0x40)+first_sub*8 into row sub-vector; sink stores record only,2026-12-30
+d3d11_sink,0x39/0x3a disjoint queries,0x142670c3a,mismatch,0x39 only Begin(occlusion) + End(index*2); 0x3a does End(index*2+1)+End(occlusion); sink 0x39 also calls End(index*2+1),2026-12-30
+d3d11_sink,0x3b query marker row,0x142670d02,match,"row fields P+8 qword at +0, P+0x10 qword at +8, P+0x18/P+0x1c/P+0x20 dwords at +0x10/+0x14/+0x18",2026-12-30
+d3d11_sink,header this+0x08/0x10/0x18/0x30/0x38 offsets,0x14266e915,match,+8 context; +0x10 context1; +0x18 annotation (vt +0x18/0x20/0x28); +0x30 device; +0x38 host,2026-12-30
+d3d11_sink,open 0x02 staging create,0x14266ca72,mismatch,handler rounds blocks via FUN_14265b2c0/141f122f0 and calls CopySubresourceRegion 0x14266cbf5; no staging create,2026-12-30
+d3d11_sink,open 0x04 staging create,0x14266ce03,mismatch,FUN_142669b10 body exists chunk_1818; sink skips whole 0x04 readback with false not-in-image comment,2026-12-30
+d3d11_sink,open 0x0f step 9 pm blend [device+0xa0]+0x48,0x14266e915,match,rax=[r14+0x30]; rcx=[rax+0xa0]; call [rax+0x48] at 0x14266e91f,2026-12-30
+d3d11_sink,open 0x22/0x23 dirty-cache note,0x1426608a0,mismatch,FUN_1426608a0 body in chunk_1816 calls OMSetRenderTargetsAndUnorderedAccessViews +0x110; sink skips it as OpenCall,2026-12-30
+d3d11_sink,open 0x27/0x28 cache method this+0x38 +0x50/+0x58,0x1426703bb,match,0x1426703be rcx=[r14+0x38]; r10=[rax+0x50] (0x28 +0x58); args ctx/a/w0/w1/b/state_id,2026-12-30
+d3d11_sink,open opcode 0x21/0x24/0x2d/0x3c..0x3f reasons,0x14266f659,mismatch,0x21 ranged CB SetConstantBuffers1 table 0x143496c30; 0x24 0x8b0-byte Sync(0x2000)/alias-unbind loop; 0x2d/0x3c..3f receiver [this+0x38] not [device+0xa0],2026-12-30
+d3d11_sink,sync helper None result and context arg,0x14266f73f,mismatch,FUN_1426781b0 returns 0 and handler skips (0x14266f745 je 0x142670c30); sink sync returns Err and always Some(ctx),2026-12-30
+device,ADDRESS_TABLE,0x143496a60,match,"dumpva 0x18 = [1,3,2,5,4,0]",2026-12-30
+device,ATTR_SEMANTIC,0x14349310c,match,dumpva --bytes 5 = 41 74 74 72 00 ('Attr\\0'),2026-12-30
+device,BLEND_FACTOR_TABLE,0x143496aa0,mismatch,"dumpva 0x48 = [1,2,3,4,5,6,9,10,7,8,11,14,15,16,17,18,19,0]; crate has only 12 entries; idx12..16 = 15..19 (INV_BLEND_FACTOR..INV_SRC1_ALPHA)",2026-12-30
+device,BLEND_OP_TABLE,0x143496ae8,match,"dumpva 0x18 = [1,2,3,4,5,0]",2026-12-30
+device,BORDER_COLOR_TABLE,0x1434965a0,match,"dumpva 0x30 = 3 f32x4 rows [0,0,0,0],[0,0,0,1],[1,1,1,1]",2026-12-30
+device,COMPARISON_FILTER_TABLE,0x143496a50,match,"dumpva 16 = [0,1,2,3]",2026-12-30
+device,COMPARISON_TABLE,0x143496a78,match,"dumpva 0x20 = [1,2,3,4,5,6,7,8]",2026-12-30
+device,CPU_ACCESS_TABLE,0x143496a28,match,"dumpva 0x143496a28 16 = [0x10000,0x30000,0,0]",2026-12-30
+device,CULL_TABLE,0x143496b00,match,"dumpva 0x10 = [1,2,3,0]",2026-12-30
+device,ENGINE_FORMAT_TABLE,0x1434965d0,match,"dumpva 0x1434965d0 0x228 = 138 dwords identical to crate; 0x00->0, 0x01->61, 0x83..0x89 = 55,40,45,45,20,103,0",2026-12-30
+device,FILTER_TABLE,0x143496a48,match,"dumpva 8 = [0,1]",2026-12-30
+device,FORMAT_FLAG_TABLE,0x143357d60,mismatch,"dword low bytes idx 0x80..0x82 client 0x91,0x11,0x91 vs crate 0x11,0x91,0x11; idx 0x83..0x87 have &0x20; all other 135 low bytes match",2026-12-30
+device,FORMAT_TABLE_LEN doc arithmetic,0x1434967f8,mismatch,"0x143496800-0x1434965d0=0x230 bytes=0x8c dwords not 0x8a; engine table 0x5d0..0x7f7 (0x228), 8 zero bytes 0x7f8..0x7ff, typeless starts 0x800",2026-12-30
+device,OpenDirectMap producer claim,0x142673a15,mismatch,FUN_142673810 Device::Init: 0x142673a15 call vt+0x108 CheckFeatureSupport feature5 D3D11_OPTIONS 0x38; +0x3ec=MapNoOverwriteOnDynamicBufferSRV ([rbp-0x3d]) at 0x142673a2a; +0x3ed=MapNoOverwriteOnDynamicConstantBuffer ([rbp-0x41]) at 0x142673a33; +0x3a0 context at 0x142673bcc (immediate +0x88) or call vt+0xd8 at 0x142673b75,2026-12-30
+device,OpenStreamOutput claim,0x142667f50,mismatch,"copy loop 0x142667f50..f94 at +0/+8/+0x10/+0x14/+0x15/+0x16 = D3D11_SO_DECLARATION_ENTRY x64 layout (0x18 bytes); call 0x142667feb vt+0x70 with pSODeclaration r9=rsp+0x50, count/pStreamToStride/NumStreams/OutputStreamStride from +0xc8/+0xe0/+0xd8/+0xe8",2026-12-30
+device,STENCIL_OP_TABLE,0x143496b28,match,"dumpva 0x20 = [1,2,3,4,5,6,7,8]",2026-12-30
+device,ShaderKind,0x142669ae8,match,"jump table 0x142669ae8: 0->vt+0x60,1->+0x80,2->+0x88,3->+0x68,6->+0x78,7->+0x90; 4/5 default; 0 and 3 store +0x28/+0x30 at 0x14266990f",2026-12-30
+device,TOPOLOGY_TABLE,0x143496b10,match,"dumpva 0x18 = [1,2,3,4,5,0x21]",2026-12-30
+device,TYPELESS_FORMAT_TABLE,0x143496800,match,"dumpva 0x143496800 0x228 = 138 dwords identical to crate; 0x03->60, 0x83..0x89 = 53,39,44,44,19,0,0",2026-12-30
+device,USAGE_TABLE,0x143496a38,match,"dumpva 0x143496a38 16 = [2,3,0,0] (DYNAMIC,STAGING,DEFAULT,DEFAULT)",2026-12-30
+device,ViewRecord layout docs,0x14266aea0,mismatch,"view objects: tex SRV 0x18 {+8 native,+0x10 hash,+0x14 key}; RW tex 0x20 adds +0x18 fmt; buf SRV 0x28 {+0x18 pm buf,+0x20 elem}; RW buf 0x30 {+0x18 fmt,+0x20 pm buf,+0x28 elem}; RTV +8 res,+0x10 RTV,+0x18 hash,+0x1c key; DSV +0x20 DSV,+0x28 hash,+0x2c key,+0x30 fmt,+0x31 sample,+0x34 subres",2026-12-30
+device,address citations (buffer key / DSV key),0x142665a2a,mismatch,"comment :420 end 0x14266a2a outside CreateBuffer (extent ..0x142665cd1), actual store 0x142665a2a; comment :408 0x14266aadc..b2e vs actual 0x142668adc..0x142668b2e in FUN_1426687b0",2026-12-30
+device,blend descriptor offset docs,0x142668430,mismatch,BlendTarget :860 says +0xa+10*i -> actual +0xa+8*i; BlendDescriptor :880 +0x0a..+0x51 and PipelineDescriptor :1107 +0x08..+0x51 -> actual read +0x08..+0x49 (target7 mask +0x49 at 0x142668430; rasterizer +0x4c at 0x142668480),2026-12-30
+device,blend_desc,0x14266802b,match,"0x14266802b..434: alpha +8, independent +9, 8 targets +0xa..+0x49 stride 8; tables 0x143496aa0/0x143496ae8; target mask byte",2026-12-30
+device,buffer.tables,0x143496a28..0x143496a38,match,"dump: CPU_ACCESS [0x10000,0x30000,0,0]; USAGE [2,3,0,0]",2026-12-30
+device,buffer_desc CreateBuffer,0x142665ac2,match,0x142665ac2..b9f: row flags->BindFlags 2/1/4/8/0x80/0x10; Misc 0x10/0x20/0x40; ByteWidth 12 min when row bit3; byte+0x10 stride; tables 0x143496a38/a28,2026-12-30
+device,buffer_desc SyncBufferForUsage,0x1426782b5,match,0x1426782b5..8391: same bind/misc/usage/cpu mapping; stride = key>>17 &0xfff at 0x1426782cb/2df; tables indexed key&3,2026-12-30
+device,buffer_desc stride doc,0x142665b8f,mismatch,CreateBuffer uses full desc+0x10 dword at 0x142665b8f..b92 (loaded from [rsp+0x38] at 0x142665aa5); Sync uses key>>17&0xfff at 0x1426782cb/2df; doc only states Sync form,2026-12-30
+device,buffer_key,0x1426659d7,match,0x1426659d7..0x142665a2a disasm: memory&3 | ((bind&0x3fff | (flags2&1)<<14)<<2) | (stride&0xfff)<<17,2026-12-30
+device,buffer_shader_resource_desc,0x142665d44,match,0x142665d44..deb: raw 0x27 dim0xb first>>2 num>>2 flags1; structured 0 dim1 unshifted; typed engine fmt dim1; elem 0x10/0x20/0x40; view +0x18/+0x20/+0x14=0x40000000,2026-12-30
+device,buffer_unordered_access_desc,0x1426676c1,match,0x1426676c1..749: raw 0x27 dim1 first>>2 num>>2 flags1; kind1 fmt0 dim1; typed table fmt dim1; elem 0x10/0x20/0x40; view +0x18 fmt/+0x20 buf/+0x28 elem/+0x14=0xc0000000,2026-12-30
+device,capability.feature_level,0x14266960c,match,"raw cmp dword [rdi+0x398],0xa000; FLT_MAX 0x7f7fffff at 0x142669626",2026-12-30
+device,capability.frame_serial,0x1426781f5,match,raw [rcx+0x49c] vs [rbx+0x18]; producer inferred/unverified,2026-12-30
+device,capability.large_constant_buffer,0x1426657c9,match,"raw test dword [rcx+0x390],0x20000000; cmp size,0x1000; producer open in FLOOD search",2026-12-30
+device,constant_range_hash,0x142679933,match,"0x142679933..0x142679959 disasm: id^id>>16, *0x85ebca6b, ^>>13, *0xc2b2ae35, ^>>16; value test 1->0x514e28b7",2026-12-30
+device,create_buffer.desc_fields,0x142665b36..0x142665b8f,match,raw USAGE 0x143496a38/CPU 0x143496a28; BindFlags/MiscFlags bits; min12 bit3,2026-12-30
+device,create_buffer.entry,0x142665750,match,fnread header extent 0x142665750..0x142665cd1; raw body matches plan/shadow/loop,2026-12-30
+device,create_buffer.failure_range,0x142665c1a..0x142665cdb,mismatch,release loop is 0x142665c5a..0x142665cc9; 0x142665c1a=GetDeviceRemovedReason; 0x142665cdb=int3 past 0x142665cd1,2026-12-30
+device,create_buffer.plan_buffer,0x1426657b5..0x1426658a3,match,raw bind&4 -> align16; cap 0x20000000+0x1000; row split 0x20/0x2400; key 0x1c,2026-12-30
+device,create_buffer.shadow_cond,0x142665a46..0x142665a6c,match,raw flags2&4 | (mem0&&!bit0) | mem1; create_now (n==1||!flags2&2)&&mem!=1&&n!=0,2026-12-30
+device,create_buffer_view.entry,0x142665ce0,match,raw kinds 0/1/2: BUFFEREX fmt39 dim11 flags1 / BUFFER dim1; sizes 0x10/0x20/0x40; key 0x40000000,2026-12-30
+device,create_buffer_view.sync,0x142665dda..0x142665deb,match,raw r9d=0 bump; [rsp+0x20]=r12=0 ctx; r8d=element size; CreateSRV [rax+0x38] 0x142665ec5,2026-12-30
+device,create_render_pipeline.input_layout,0x142667dbc..0x142667dc2,mismatch,"call [rax+0x58] is 0x142667dbf; 0x142667dbc is mov rax,[rcx]",2026-12-30
+device,create_render_pipeline.order,0x14266843d..0x1426685f6,match,raw blend [rax+0xa0] 0x14266843d; raster [rax+0xb0] 0x1426684e4; depth [rax+0xa8] 0x1426685f0,2026-12-30
+device,create_render_pipeline.stream_output,0x142667f50..0x142667feb,no-claim,logged open; copy 0x142667f50..94; call r11 (+0x70) 0x142667feb; 0x18-byte entries match x64 SO decl; Error 16-byte rationale wrong,2026-12-30
+device,create_render_pipeline.topology,0x142668642..0x142668659,match,raw index==5 -> [rbx+0xc4]+0x20; else table 0x143496b10; store +0x58,2026-12-30
+device,create_render_target_view.dsv_key,0x1426689e4..0x142668b2e,mismatch,"0x1426689e4..9fa byte [rbp+0x40]=desc flags&3; 0x142668b21 cmp [rbp+0x40],0; cmove 0x80000000 -> bit31 iff (flags&3)==0; crate tests format==0",2026-12-30
+device,create_render_target_view.dsv_store,0x142668a9d,match,"raw mov [rbx+0x20],rsi (native DSV at view+0x20)",2026-12-30
+device,create_render_target_view.entry,0x1426687b0,match,raw kind/format sentinels 9/0x89; mip/array resolution; DSV/RTV switch by flag 0x20 at 0x14266894d,2026-12-30
+device,create_render_target_view.null_texture,0x142668909..0x142668934,mismatch,"client derefs [rax+0x14] with rax=texture possibly 0; ""null texture makes record"" not client truth",2026-12-30
+device,create_render_target_view.rtv_key,0x142668c3a,match,"raw FUN_142673600(puVar4+2, rtv, base,1,first,array,1,1) -> view_key(...1,1)",2026-12-30
+device,create_rw_buffer_view.entry,0x142667650,match,raw key 0xc0000000; format byte +0x18 for kind2; element 0x10/0x20/0x40; UAV [rdx+0x40] 0x14266779b,2026-12-30
+device,create_rw_texture_view.entry,0x1426678c0,match,"raw UAV dims 2/3/4/5/8; WSize=-1; key view_key(base,1,first,array,1,1); format +0x18",2026-12-30
+device,create_sampler.entry,0x142669510,match,raw sampler_desc offsets +0..+0x18; call [rax+0xb8] 0x14266964b; feature level 0x14266960c/0x142669626,2026-12-30
+device,create_shader.dispatch,0x14266990c..0x1426699e7,match,raw [rax+0x60]/+0x80/+0x88/+0x68/+0x78/+0x90 for types 0/1/2/3/6/7; default error,2026-12-30
+device,create_shader.entry_version,0x1426697a0,match,fnread header; *piVar3!=3 -> Invalid Shader Version; code+0x30 length/code+0x34 rel,2026-12-30
+device,create_shader.keeps_bytecode,0x14266990f,match,raw stores bytecode ptr+len only cases 0 and 3 (Vertex/Geometry),2026-12-30
+device,create_texture.entry,0x14266a6e0,match,raw dispatch [rax+0x20] 0x14266a853 / [rax+0x28] 0x14266a9a5 / [rax+0x30] 0x14266aab9; pInitialData=0,2026-12-30
+device,create_texture.layers_helper,0x14267fcf0,unread,FLOOD no corpus body (gap leaf); texture_layers pure worker,2026-12-30
+device,create_texture.word_helper,0x142655320,unread,FLOOD no corpus body (gap leaf); texture_word pure worker,2026-12-30
+device,create_texture_view.entry,0x14266aea0,match,"raw call FUN_142673e40 at 0x14266afe2; CreateSRV +0x38; key view_key(base,mip,first,array,1,0)",2026-12-30
+device,depth_stencil_desc,0x142668527,match,"0x142668527..5e6: +0x60 enable,+61 write,+62 func,+64 stencil,+65/66 masks,front/back +67..6e; byte+0x63 -> pipeline+0x40",2026-12-30
+device,depth_stencil_key,0x1426689e4,mismatch,"0x1426689e4..9fa [rbp+0x40] = desc flags&3; 0x142668b21 cmp byte [rbp+0x40],0; cmove 0x80000000 -> bit31 iff flags&3==0; crate tests format==0",2026-12-30
+device,depth_stencil_view_desc,0x14266898c,match,"0x14266898c..9e4 switch: type0->1,1->2,2->3,3/6/7->4,4->5,5->6; flags&3; union first/array; 0x142668956 engine format",2026-12-30
+device,destroy_constant_range,,no-claim,host table removal; no direct client address checked,2026-12-30
+device,destroy_object.belt,0x14266b580..0x14266be10,match,fnread endpoints: 0x14266b580 buffer rows+shadow release; 0x14266be10 two array releases; interiors unchecked,2026-12-30
+device,fmix64,0x142673600 / 0x142673687,mismatch,"raw 0x142673687 shr rax,0x21; 0x14267368e xor eax,ecx -> low32(l^l>>33); Rust folds high32 | 0x142673687/68a/68e: mov rax,rcx; shr rax,0x21; xor eax,ecx; store [rdi+8] (also 0x142668ad3..ae1); crate adds ^(x>>32): fmix64(1) client 0x34c2cb2c vs crate 0x809477d0",2026-12-30
+device,helper.fmix64.inline_dsv,0x142668ad3..0x142668ada,match,raw inline hash is same low32(l^l>>33) formula (contrast Rust fmix64),2026-12-30
+device,helper.plane_format.default_table,0x14348f500,match,552/552 bytes equal to 0x1434965d0,2026-12-30
+device,helper.texture_srv_desc,0x142673e40,match,fnread switch dims 2/3/4/5/6/7/9/10/8; fields +0xc/+0x10/+0x14/+0x18; NumCubes=+0x18/6; plane from +0x1d,2026-12-30
+device,input_elements,0x142667d00,match,"0x142667d00..d76: stream list+0 count, +8 per-instance, +0xc elems count, +0x10 array; elem 0x20: +0 null idx,+4 fmt,+8 off,+0x10 name/+0x18 idx; 'Attr' 0x14349310c; streams then elems",2026-12-30
+device,map_buffer.shadow,0x14267423b,match,raw shadow test 0x14267422f/0x142674236; stamp>word>>8 reset; +0x100; return shadow+offset,2026-12-30
+device,map_buffer.word,0x14267423b..0x142674284,match,raw (word|1); if stamp>(word>>8) word=(stamp<<8)|(word&0xff)|1; word+0x100,2026-12-30
+device,pipeline_topology,0x142668633,match,0x142668633: index5 -> [rbx+0xc4]+0x20 at 0x14266864c; else table 0x143496b10,2026-12-30
+device,plan_buffer,0x1426657b9,match,"0x1426657c9 test [dev+0x390],0x20000000; 0x1426657d8 cmp 0x1000; 0x142665841..8a3 rows 4/rest&~0x201b/+0x600/0x2000; 0x14266588f zero rows -> {1,0}",2026-12-30
+device,plan_buffer shadow and create_now,0x142665a34,match,"0x142665a2e..a46 shadow for flags2&4, mem0&&!(flags2&1), mem1; 0x142665a6c..a89 create_now (n==1||!(flags2&2)) && mem!=1 && n!=0",2026-12-30
+device,plane default table identity,0x14348f500,match,compare 0x228 bytes to 0x1434965d0 = identical,2026-12-30
+device,plane_format,0x142653b90,mismatch,"jump table 0x142653c08: 0x85->0x142653bcf mov eax,0x2e always; 0x86->0x142653bc0 plane0/1->46/47; Rust 0x85 plane1->47 | jump table 0x142653c08: 0x85 idx2 -> 0x142653bcf mov eax,0x2e (46 always); 0x86 idx3 -> plane0 46, plane1 47, plane>=2 default table 45; crate gives 0x85 plane1=47, plane2=45",2026-12-30
+device,rasterizer_desc,0x142668480,match,0x142668480..4de: Fill=3-(byte!=0); cull table; fccw+0x4f; bias+0x50; clamp+0x58; slope+0x54; clip=(+0x5c==0); scissor1; ms0; anti0,2026-12-30
+device,render_target_view_desc,0x142668b42,match,"0x142668b42..bb9 switch: 0->2,1->3,2->4,3/6/7->5,4->6,5->7,8->8 WSize=-1; format 0x142668956 engine table",2026-12-30
+device,resolve_texture_view,0x14266880f,match,"0x14266880f..83c sentinels (+8 type 9, +9 fmt 0x89); 0x14266884a mip; 0x14266886c..8a3 layers-first; null cases 1",2026-12-30
+device,sampler.tables,0x143496a48..0x143496a78,match,"dump: FILTER [0,1]; COMP_FILTER [0,1,2,3]; ADDRESS [1,3,2,5,4,0]; COMPARISON starts [1,2,3]; BORDER rows 0/1",2026-12-30
+device,sampler_desc,0x142669542,match,0x142669542..626: filter formula; aniso>=2 0x55|cmp<<7; addr 0x143496a60; cmp func; border; MaxLOD=FLT_MAX if [dev+0x398]<0xa000,2026-12-30
+device,shader_bytecode,0x1426697c9,match,"0x1426697c9 cmp eax,3; 0x1426698bc..8c7 lea [code+0x34], movsxd rel, len [code+0x30], add",2026-12-30
+device,sync_buffer_for_usage.bump,0x142678535..0x142678560,match,raw stamp_14+1 low24 at 0x14267853a..4e; row low24 +1; rax=[rsi],2026-12-30
+device,sync_buffer_for_usage.copy_row,0x1426784d5..0x142678526,match,raw CopyResource [rax+0x178] at 0x142678520; row stamp update 0x142678526..32,2026-12-30
+device,sync_buffer_for_usage.create_row,0x1426782a7..0x1426783b6,match,raw desc size=+0x20 stride=+0x1c>>17&0xfff mem=+0x1c&3; CreateBuffer [rax+0x18],2026-12-30
+device,sync_buffer_for_usage.early_none,0x14267822e..0x142678231,match,"raw test r14,r14; je 0x1426784b9 (xor eax,eax)",2026-12-30
+device,sync_buffer_for_usage.entry,0x1426781b0,match,fnread header extent 0x1426781b0..0x142678568; returns row native in rax (0x142678560),2026-12-30
+device,sync_buffer_for_usage.frame_reset,0x142678200..0x142678214,mismatch,"client lea ecx,[rdx+0x100] / xor low byte -> word_10+0x100; Rust &=!1",2026-12-30
+device,sync_buffer_for_usage.narrow,0x142678237..0x142678265,match,"raw cmp 0x3fff; (word&0xfe)>2; stamp==0; key&0x1c; mov r11d,7",2026-12-30
+device,sync_buffer_for_usage.row_match,0x142678280..0x1426782a7,match,raw any: stamp==(row.stamp&0xffffff); mask: (row.flags&mask)!=0,2026-12-30
+device,sync_buffer_for_usage.upload,0x142678433..0x14267849e,match,raw Map kind5 at 0x142678444; memcpy 0x14267846d; Unmap [rax+0x78] 0x14267847e; stamp epoch,2026-12-30
+device,texture1d_desc,0x14266a801,match,"0x14266a801..853: W=+0x14, Mips=+0x24, Array=+0x20, fmt, Usage0, bind flags, CPU0, misc",2026-12-30
+device,texture2d_desc,0x14266a8d9,match,"0x14266a8d9..9a5: W+14,H+18,Mips+24,Array=func(kind,+0x20),fmt,Count=1<<(+0x28&0x1f),Quality0,Usage0,bind,CPU0,misc",2026-12-30
+device,texture3d_desc,0x14266aa14,match,"0x14266aa14..aab9: W+14,H+18,D+1c,Mips+24,fmt,Usage0,bind,CPU0,misc",2026-12-30
+device,texture_bind_flags,0x14266a935,match,"0x14266a935..96d: bit0->8, bit1->0x80, bit2->0x20/0x40 depth, bit5->|0x28",2026-12-30
+device,texture_format,0x14266a8f6,match,0x14266a8f6..91f and 0x14266aa14..aa3e: engine table unless typeless(+0x3c)!=0 or (fmt flag &0x20 && flags&1); else typeless 0x143496800,2026-12-30
+device,texture_layers,0x14267fcf0,match,"0x14267fcf0..fd08: type 6/7 -> 6*x else x; callers pass 1 for 3D (0x142668892 mov edx,1; FUN_14266aea0/RWTexture/RTV same)",2026-12-30
+device,texture_misc_flags,0x14266a981,match,"0x14266a973 bt edx,5 -> |1; 0x14266a981 call 0x14267fd30 (type6/7 -> 1) -> |4 via 0x14266a995 cmove; 0x14267fd30 body types 6/7",2026-12-30
+device,texture_shader_resource_view_desc,0x142673e40,match,"0x142673e40 switch: 0->2,1->3,2->4,3->5,4->6,5->7,6->9,7->10 (array/6),8->8; format plane_format(+9,+0x1d)",2026-12-30
+device,texture_unordered_access_view_desc,0x142667a4c,match,"0x1426678c0/0x142667a4c: 0->2,1->3,2->4,3/6/7->5,8->8 WSize=-1; 4/5 invalid; format plane_format(+9,+0x1d)",2026-12-30
+device,texture_word,0x142655320,mismatch,"0x1426553a3..b2 masks sample_log2 with 0x38000000 (3 bits); crate shifts byte <<27 unmasked -> bits30/31 for log2>=8; other fields (kind,fmt,layers,mips) match",2026-12-30
+device,upload_constants.create_desc,0x1426799c3..0x142679a06,mismatch,client only when [rdi]==0; ByteWidth=ebp(size); Usage2 Bind4 CPU0x10000 Misc/Stride0; Rust aligns+recreates,2026-12-30
+device,upload_constants.dirty_copy,0x142679ae7..0x142679b57,match,"raw Sync(0x3fff,0,NULL) at 0x142679afc; box offset/size; CopySubresourceRegion +0x170 9 args",2026-12-30
+device,upload_constants.hash,0x142679933..0x14267995f,match,raw id^(id>>16); *0x85ebca6b; ^>>13; *0xc2b2ae35; ^>>16; mask size-1,2026-12-30
+device,upload_constants.map_copy,0x142679a86..0x142679acf,match,raw Map kind4 at 0x142679a93; memcpy shadow+offset size at 0x142679abe; Unmap +0x78,2026-12-30
+device,upload_constants.whole_buffer,0x142679902..0x14267991f,match,raw offset==0 && size==+0x20; r8d=4; [rsp+0x20]=ctx; call 0x1426781b0,2026-12-30
+device,view_key,0x142673690,match,"0x142673690..0x1426736fb disasm: base nibbles (base,base+count-1); first&0x7ff<<8; (first+array-1)<<19; flags<<30; &0x3fffffff",2026-12-30
+device,view_resource_hash macro order doc,0x142668a86,mismatch,"comment :93-94 says GetResource, hash, release (0x142668a7c..a97); client order GetResource 0x142668a86, Release 0x142668a90, hash 0x142668aa1..ada; FUN_142673600 same (637/642/64f..695); value equal, order claim wrong",2026-12-30
+docs-renderer,0x10-0x15 field offsets,0x14266e9da,mismatch,"renderer.md:444 says stage +0x0c start +0x10 count +0x14; writer FUN_1426600c0 stage +8 (0x142660124), start +0xc (0x142660132), count +0x10 (0x14266013a), S2 +0x18; handler 0x14266e9da reads P+0xc start, P+0x10 count, P+0x18 S2; no stage read",2026-12-30
+docs-renderer,AGS function entry,0x142c0a000,mismatch,renderer.md:176 cites 0x142c0a146 interior; entry 0x142c0a000 extent ..0x142c0a406; 1435e2530 string referenced,2026-12-30
+docs-renderer,Basic Render Driver flag + sort,0x14262f8e7,match,word [desc+0x20]==0x1414 and case-fold name compare vs 14348c8c0 'Microsoft Basic Render Driver' sets desc+0x2a; 14262f879 sort,2026-12-30
+docs-renderer,CreateSwapChainResources GetBuffer/RTV/SRV/UAV,0x14266a060,match,GetBuffer swapchain vt+0x48 IID 14331e8f0; GetDesc +0x50; RTV device vt+0x48; SRV +0x38; UAV +0x40,2026-12-30
+docs-renderer,D2 GetBuffer/SRV failure strings,0x143494248,mismatch,GetBuffer Failed=143494248 (docs says 143497cf0); CreateShaderResourceView Failed=143497cf0 (docs says 143497f88=UAV Failed),2026-12-30
+docs-renderer,Device::Init SetMaximumFrameLatency,0x142673949,match,reads [create_request+0x20]; QI device for IDXGIDevice1 GUID 14331e8a0; calls vt+0x60; failure string 14348c420,2026-12-30
+docs-renderer,Device::Init debug name,0x143497c48,mismatch,bytes = GUID b2daad8b-03d4-4dbf-95eb-32ab4b63d0ab (IID_ID3DUserDefinedAnnotation); QI into device+0x3a8; no debug-name string,2026-12-30
+docs-renderer,InitGpus entry address,0x14262edc0,mismatch,renderer.md:192 cites 0x14262f0e9 (interior); entry 0x14262edc0,2026-12-30
+docs-renderer,InitSwapChain GC/refcount additions,0x14262ff4c,match,"QI swapchain vs 14348c370 (SwapChain1), c380 (2), c390 (3), 14331e8e0; GetParent IID 14331e880 + MakeWindowAssociation R8=1",2026-12-30
+docs-renderer,InitSwapChain factory paths/vtables/strings,0x14262f9d0,match,instance+0x78 nonzero new path -> vt+0x78 CreateSwapChainForHwnd; zero -> vt+0x50 CreateSwapChain; strings 14348c3a0/14348c408,2026-12-30
+docs-renderer,UpdateSwapChain ResizeBuffers args,0x14263255a,match,release callback ctx; edx=req+0x30 count; r8=width r9=height; stack+20=fmt [rsp+40]; stack+28=flags [rbp+c0]=0,2026-12-30
+docs-renderer,alternative producer 142636500 body (stale open),0x142636500,match,"body read: vt+0x88 list search up to 0x40; caller 141ef6b59 list keys 0232,0428,0426,001f; runtime pick still open",2026-12-30
+docs-renderer,default view producer 141ef6960 address,0x141ef6960,mismatch,renderer.md:242 cites 0x14269c...; actual entry 0x141ef6960 extent ..0x141ef6cb7,2026-12-30
+docs-renderer,device request build / flags / levels / args,0x142666980,match,"flag expr, 6-level fallback, override at inst+0xcc, adapter [gpu+0xf0], 0,0, levels/count, SDK 7, provider+0x20/+0x58/+0x48",2026-12-30
+docs-renderer,probe FUN_14265ea70,0x14265ea70,match,"D3D11CreateDevice(adapter,0,0,flags0,levels0,count0,SDK7,...); QI &1434942a8; vt+0x108(0xe,block,0x20); releases",2026-12-30
+docs-renderer,probe FUN_14267e5f0,0x14267e5f0,match,"(*fn)(adapter,0,0,0,0,0,7,&dev,0,&ctx); success -> FUN_14267cd70; releases",2026-12-30
+docs-renderer,renderer_draw_list_builder,0x141e60a00,mismatch,renderer.md:60/598/631/775 and systems-coverage.md:48 name FUN_141e60a00; body has no 0x2080/0x2088/0x208c/0xd0 stores; FLOOD ranges/0x141e41550-0x141e6ec20.md:561 render-item builder; real builder FUN_141f5ea30,2026-12-30
+docs-renderer,vendor selection offsets/vendor ids,0x142661a90,match,0x1002->+0x70; 0x10de->+0xb0; 0x8086->+0x90; default +0x68; gates provider+0xd4 masks 1/0x10/4,2026-12-30
+docs-renderer,vendor vtables/create targets,0x143496c78,mismatch,AMD vtable 143498b28 slot+8=14267d450; Intel 143498ba0 slot+8=14267d270; generic 143496c78 & NVIDIA 143496cf0 slot+8=14267d270,2026-12-30
+drawlist,accessor_blocks_0x10_0x80,0x141f5f265,match,"movups item+0xb0..0x120 -> row+0x10..0x80 at 0x141f5f265..0x141f5f2b9 (8 pairs, verified each)",2026-12-30
+drawlist,accessor_dword_c0,0x141f5f33a,match,item+0x78 -> [rbx+0xc0] @0x141f5f33a/33d (last fill store),2026-12-30
+drawlist,accessor_dwords_0x90_0xb0,0x141f5f2c0,match,item+0x58..0x6c -> row+0x90..0xa4; item+0x130/134/138 -> row+0xa8/0xac/0xb0 @0x141f5f2c0..0x141f5f314,2026-12-30
+drawlist,accessor_light_key_b8_bc,0x141f5f328,match,item+0x70 -> [rbx+0xb8] @0x141f5f328/32b; item+0x74 -> [rbx+0xbc] @0x141f5f331/334,2026-12-30
+drawlist,accessor_ptr_0x00_0x08,0x141f5f24d,match,item+0x98 -> [rbx] @0x141f5f24d/257; item+0x90 -> [rbx+8] @0x141f5f25a/261,2026-12-30
+drawlist,accessor_sort_key_0xb4,0x141f5f31d,match,"mov rax,[rsi]; call [rax+0x50] @0x141f5f31a/31d; movss [rbx+0xb4],xmm0 @0x141f5f320",2026-12-30
+drawlist,acquire_fail_path,0x141f5f1f7,match,"xor ebx,ebx; jmp 0x141f5f24d -> stores through rbx=0",2026-12-30
+drawlist,acquire_gate,0x141f5f1e7,match,"cmp edx(count+1),eax(cap*2>>1); jle skip; call 0x141f5ffe0(rcx=&list, edx=count+1) @0x141f5f1e7..1ee",2026-12-30
+drawlist,acquire_sentinels,0x141f5f21d,match,"mov qword [rdi+rbx],-1 @0x141f5f21d; mov qword [rdi+rbx+8],-1 @0x141f5f225",2026-12-30
+drawlist,box_corner_fold,0x141e56985,match,"8 corners light+0x1a0..0x210; subps [rdi+0x1570], mulps [rdi+0x1560], shufps 0x55/0/0xaa, addps x+y then +z; minss@0x141e56985, maxss@0x141e56989; stores +b8/+bc each corner @0x141e5698d/95",2026-12-30
+drawlist,box_key_init,0x141e56927,mismatch,0x141e56927 movss xmm4 <- 0x7f7fffff @0x142f844d8 OK; cited 0x141e56934 is mid-instruction; -FLT_MAX load 0x141e5692f <- 0xff7fffff @0x142fb8e58; stores 0x141e56937/41,2026-12-30
+drawlist,builder_identity,0x141f5ea30,match,row stores 0x141f5f24d..33d inside extent 0x141f5ea30..0x141f5f42d; acquire 0x141f5f1d2; calls 0x141e6ae90 @0x141f5f407,2026-12-30
+drawlist,camera_basis,0x141e56958,match,subps [rdi+0x1570] (position) @0x141e56958; mulps [rdi+0x1560] (direction) @0x141e5695f,2026-12-30
+drawlist,draw_comparator,0x141e6ae70,match,"movss xmm0,[rcx+0xb4]; comiss xmm0,[rdx+0xb4]; setb al; ret @0x141e6ae70..82 (NaN -> CF=1 -> true)",2026-12-30
+drawlist,draw_list_base_0x2080,0x141f5f1d2,match,"lea r14,[r13+0x2080]; base loaded mov rbx,[r14] @0x141f5f201; wrapper mov rcx,[rcx+0x2080] @0x141e6ae9b",2026-12-30
+drawlist,draw_list_capacity_0x208c,0x141f5f1d9,match,"mov eax,[r14+0xc]; add eax,eax; sar eax,1 @0x141f5f1d9/1e1/1e3; grow reads [rcx+0xc] @0x141f5fffe",2026-12-30
+drawlist,draw_list_count_0x2088,0x141f5f1dd,match,"mov edx,[r14+8]; inc edx; mov [r14+8],eax @0x141f5f1dd/1e5/249; wrapper movsxd rax,[rcx+0x2088] @0x141e6ae90",2026-12-30
+drawlist,eaedd0_at_exit,0x141f5f3ff,match,"call 0x141eaedd0 @0x141f5f3ff; body xor eax,eax; xchg [rcx+0x20],eax; ret",2026-12-30
+drawlist,fill_order,0x141f5f24d,match,disassembly 0x141f5f24d..0x141f5f33d stores in exactly fill_draw_row's order; trailing +c4..cf untouched,2026-12-30
+drawlist,grow_policy,0x141f5ffe0,match,"half=(cap*2)>>1; half!=0 -> ecx=half+(half>>1); max(min_count); min(count,newcap) kept @0x141f60007..0x141f60078",2026-12-30
+drawlist,insertion_sort_light,0x141e65068,match,"ubound=min(first+0x1860,last) @0x141e65075..93; unroll >=0x340 (4 rows) @0x141e650a3..b2; cmovb/jbe compares @0x141e650c0..112; scalar tail 0x141e6512c..149; walk comiss+jb @0x141e6519e/0x141e6539a",2026-12-30
+drawlist,insertion_sort_qsort,0x141e635d3,match,"ubound=min(first+0x1860,last) @0x141e635e4..fe; min scan 0x141e63607..26; 3x0x141e660f0 swap 0x141e6362d..4d; walk cmp @0x141e63723; shift 0x141e63730..3b; no lower bound 0x141e63841..4e",2026-12-30
+drawlist,item_source_param3_0x28,0x141eaed90,match,FUN_141eaed90 returns param_1+0x28 and *param_2=*(param_1+0x30); builder items = *(u64*)(*(param_3+0x28)+i*8),2026-12-30
+drawlist,left_scan_light,0x141e64b18,match,"comiss pivot,left; jb stop @0x141e64b18/1f; bound [rbp+0x128]-0xd0 @0x141e64b21..28; jae loop @0x141e64b43",2026-12-30
+drawlist,left_scan_qsort,0x141e63180,match,"cmp(pivot,left) @0x141e63186; bound r12=orig_last_param-0xd0 @0x141e6318d..94; cmp rdi,r12; jae stop @0x141e631a0..b7",2026-12-30
+drawlist,light_key_callers,0x141e56922,match,FUN_141f52220 call @0x141e56922; store eax -> [rsi+0xcc] @0x141e5694b; both 141e568b0 and 141e63960 called by FUN_141e69cc0,2026-12-30
+drawlist,light_shape_test,0x141e568d8,match,"rbp=[rbx+0xd0] @0x141e568d1; eax=[rbp+0xc8]=200 @0x141e568d8; cmp al,1; jne @0x141e568de/e0",2026-12-30
+drawlist,median_of_three,0x141e62330,match,"mid=first+((last-first)/0xd0>>1) rows @0x141e62330..54; swaps: cmp(mid,lo)@0x141e6254c, cmp(last,mid)@0x141e62ad1, cmp(mid,lo)@0x141e62de4; all copy 0xc4 bytes",2026-12-30
+drawlist,median_of_three_light_nan,0x141e642a4,mismatch,"comiss xmm11(mid),[r13+0xb8](last); jbe skip @0x141e642a4/b0 -> no swap on NaN; crate light_comparator (NaN-true) swaps (drawlist.rs:421-425,621-623)",2026-12-30
+drawlist,minss_maxss_semantics,0x141e56985,match,"SSE minss/maxss dst,src -> src on NaN or both-zero; crate minss/maxss implement exactly (exercised by tests)",2026-12-30
+drawlist,pivot_follow_and_advance,0x141e634c4,match,"cmp rsi,rdi / mov rsi,rbx / cmp rsi,rbx; cmove rsi,rdi; left+=1; right-=1 @0x141e634c4..f1; light 0x141e64f3e..66",2026-12-30
+drawlist,pop_empty,0x141e63566,match,"pop r15=[r12-8], r12-=0x10, rbx=[r12] @0x141e63566..77; light 0x141e64ff1..5005",2026-12-30
+drawlist,right_scan_light_nan,0x141e64b4a,mismatch,"comiss pivot,right; ja skip @0x141e64b4a/51 (NaN enters); loop jbe 0x141e64b60 @0x141e64b72 walks unordered to first row; port NaN-true skips/stops (drawlist.rs:648-655)",2026-12-30
+drawlist,right_scan_qsort,0x141e631b9,match,"call r14 cmp(right,pivot) @0x141e631bf; bound first r13 @0x141e631c6 cmp rbx,r13; jbe stop; loop 0x141e631c6..dd",2026-12-30
+drawlist,row_clear_0x10_0xc0,0x141f5f218,match,"call 0x142efe950 (memset) rcx=rbx+0x10+count*0xd0, edx=0, r8d=0xc0 @0x141f5f204..0x141f5f218",2026-12-30
+drawlist,row_size_0xd0,0x141f5f20a,match,"imul rdi,rax,0xd0 @0x141f5f20a; imul rbx,rcx,0xd0 @0x141f5f23c; imul rbx,rax,0xd0 @0x141e62308; imul rdx,rax,0xd0 @0x141e6aea9",2026-12-30
+drawlist,scan_meet,0x141e634f3,match,"je 0x141e63500 (left==right -> left+=1,right-=1) else break @0x141e634f3..50e; light 0x141e64f6d..8c",2026-12-30
+drawlist,sentinel_rows_30,0x141e635e4,match,"lea rax,[r13+0x1860] @0x141e635e4; 0x1860/0xd0=30; light lea rax,[rdi+0x1860] @0x141e65075",2026-12-30
+drawlist,side_effect_141e57920,0x141e568f5,no-claim,"open; called on box path too: test eax,0x3000 / test r8,r8 / call @0x141e568e6..f5 (crate open note cites only 0x141e56c04..13)",2026-12-30
+drawlist,sort_wrapper,0x141e6ae90,match,"movsxd rax,[rcx+0x2088]; test eax,eax; jle ret @0x141e6ae90/97/99; base 0x2080; imul 0xd0; jmp 0x141e62270 with r8=0x141e6ae70 @0x141e6aea2..b3",2026-12-30
+drawlist,spec_path_ref,:6,mismatch,module doc cites work/specs/R4b-drawlist-sorts.md; work/ absent from repo and research tree,2026-12-30
+drawlist,sphere_key,0x141e56c43,match,movups pos [rbx+0x80]; subss [rbx+0x90] @0x141e56c43 -> [rsi+0xb8] @0x141e56c4b; addss @0x141e56c53 -> [rsi+0xbc] @0x141e56c5b,2026-12-30
+drawlist,stack_empty_test,0x141e635b4,match,"lea rax,[rbp+0x160]; cmp rax,r12; jb loop @0x141e635b4..be (no overflow test); light 0x141e6504a..54",2026-12-30
+drawlist,stack_pairs_31,0x141e6230f,match,"lea rax,[rbp+0x170] @0x141e6230f, canary rbp+0x360 @0x141e62290 -> 31 slots; light lea rax,[rbp+0x210] @0x141e63a1b, canary rbp+0x400 @0x141e6397e",2026-12-30
+drawlist,subrange_dispatch,0x141e6355a,match,">30 both -> push larger side @0x141e6357f..5a6; lsize>30,rsize<=30 -> hi=right @0x141e635ad; lsize<=30,rsize>30 -> [left,last] @0x141e63599",2026-12-30
+drawlist,subrange_sizes,0x141e63523,match,"lsize=(right-first)/0xd0, rsize=(last-left)/0xd0 @0x141e63523..57 (magic 0x4ec4ec4ec4ec4ec5, sar 6)",2026-12-30
+drawlist,swap_width_light_0xd0,0x141e64e69,match,light swaps copy +0xc8/+0xcc @0x141e64e5d/6f and 0x141e6469b; full-row copy func_0x141e661f0 copies +0xc8/+0xcc.. (to +0xcc),2026-12-30
+drawlist,swap_width_qsort_0xc4,0x141e634bb,match,"inline copies end at +0xc0 dword @0x141e634be (0xc4 bytes); func_0x141e660f0 copies +0x00..+0xc3, last load 0x141e661d4 mov eax,[rdx+0xc0]",2026-12-30
+drawlist,tail_never_written_claim,0x141e5694b,mismatch,"module doc :12-15 says +0xc4..cf never written; client writes +0xcc (mov [rsi+0xcc],eax @0x141e5694b, box path)",2026-12-30
+drawlist,threshold_30,0x141e622f9,match,"cmp ecx,0x1e; jle 0x141e635d3 @0x141e622f9/fc; sides cmp r8/rdx,0x1e @0x141e6355a/65a; light @0x141e63a05",2026-12-30
+examples,-,-,no-claim,d3d11_smoke.rs and d3d11_frame.rs build synthetic frames/smoke; no client-address claim,2026-12-30
+frame,AdvanceFrameAndFlushBatches,0x141efa380,match,"fnread 0x141efa380: p+8+=1; p+0x48260=(char)(p+8)%3; calls FUN_14265adf0; if count@+0x1c0+frame*4 !=0 FUN_141f0edd0(p,frame); if count@+0xc1f0+frame*4 !=0 FUN_141f0e5f0(p,frame); FUN_141f0cc60",2026-12-30
+frame,CommandReplay-flush-dispatch-link,0x142652600,mismatch,"FUN_142652600 literal pm_dx12 FlushInternal (0x143493C80); FUN_14265a100 literal ExecuteCommandLists; FUN_14263a710 +0x50 call takes u32 count + list ptr (ID3D12CommandQueue ExecuteCommandLists signature), not pointer-expecting wrapper 0x142677da0",2026-12-30
+frame,CommandReplay-wrapper,0x142677da0,match,"dev/fn.py read 0x142677da0: mov rax,rdx; add rdx,0x28; cmove rdx,0; add rcx,0x20; jmp 0x142677dc0; dumpva 0x143497a70/ae8/b60 = 0x142677da0",2026-12-30
+frame,FenceWait-placement,0x14265adf0,mismatch,"called inside FUN_141f0caa0 at 0x141f0cc1d, FUN_141ef0800 at 0x141ef0e55, and FUN_141efa380; not a standalone step before PerViewSubmit",2026-12-30
+frame,FrameBegin-deferred-release,,unread,"body calls (*_DAT_142f2dd18)([p+0x482a8]+0xe8,0) at 0x141ef072d and (*_DAT_142f2de88)(0) at 0x141ef0735; target semantics not identified",2026-12-30
+frame,FrameEnd-0x387-A-args,0x141ef0c12,match,"fnread 0x141ef0800: FUN_141f02b10(ring=*(cmdlist+0x58), *(p+0x1a0), 0, count=*(u32*)(p+0x1c0+frame*4), *(p+0x1a8+frame*8), 0)",2026-12-30
+frame,FrameEnd-0x387-B-args,0x141ef0c4b,match,"fnread 0x141ef0800: FUN_141f02b10(ring, *(p+0xc1d0), 0, count=*(u32*)(p+0xc1f0+frame*4), *(p+0xc1d8+frame*8), 0)",2026-12-30
+frame,GpuWait-open-reason,0x141ef9c80,mismatch,Body::Open 'the wait is a pm fence object'; body has no FUN_14265adf0 or fence vt+0x40/+0x48 call; only CAS spin on +0x486d8 and pacing ring,2026-12-30
+frame,Present-placement,0x141ef0800,mismatch,FUN_14265e8f0 called at 0x141ef0fac inside FrameEnd per view; not a separate step after FrameEnd,2026-12-30
+frame,Present-pm_dxgi-leaf,0x142630790,match,"fnread 0x142630790: flags 0 or 0x200 (instance+0xb0, sync==0, present+0x48==0, present+0x49!=0); vt+0x40 Present(*(param_3+0x60),flags); literal pm_dxgi::Instance::Present",2026-12-30
+frame,ScenePrepare-0x30-claim,0x141ef8140,mismatch,three FUN_141fa7b70 calls guarded by *(char*)(ring+0x2a8)!=0 during teardown body; not 'for the frame command lists',2026-12-30
+frame,Step::CommandReplay-address,0x142677dc0,match,"fnread 0x142677dc0: char[dev+0x450]==0 -> lock dev+0x30, FUN_14266c690(param_1,param_2+0x20,*(param_2+0x18)); else deferred path vt+0x390",2026-12-30
+frame,Step::FenceWait-leaf,0x14265adf0,match,"fnread 0x14265adf0: vt+0x40 completed value; if < *(param_2+0x18): vt+0x48 SetEventOnCompletion(...,*(param_2+0x10)); (*_DAT_142f2d4e8)(event,param_3/1000000,0)",2026-12-30
+frame,Step::FrameBegin-address,0x141ef0600,match,"fnread 0x141ef0600: 7<iVar3 gate; FUN_141f0caa0(p,0) at 0x141ef0687; FUN_14265e620 at 0x141ef06aa; FUN_141f9fa00 at tail",2026-12-30
+frame,Step::FrameEnd,0x141ef0800,match,fnread 0x141ef0800: FUN_141df2280/FUN_141f97240 per view; 0x4a record; FUN_141f9fe30 at 0x141ef0bd9; FUN_141f02b10 at 0x141ef0c12/0x141ef0c4b; FUN_142659df0; FUN_142650800; FUN_14265adf0; FUN_141f0c950/FUN_141f04f40; FUN_14265e8f0 at 0x141ef0fac,2026-12-30
+frame,Step::GpuWait-address,0x141ef9c80,match,fnread 0x141ef9c80: func_0x14265d570==2 gate; manager vt+0x458; A-slot loop FUN_141f0edd0 at 0x141ef9de9; 16-slot ring +0x14b708/+0x14b710; FUN_141eefe90; cmdlist vt+0x3d8/+0x40,2026-12-30
+frame,Step::PerViewSubmit,0x141f0caa0,match,fnread 0x141f0caa0: FUN_141f9fe30 at 0x141f0cac6; view loop FUN_141fa7b70/FUN_141fa7f70; FUN_142659df0 at 0x141f0cb7f; FUN_142650800 at 0x141f0cb90; FUN_14265adf0 at 0x141f0cc1d; FUN_141ef79e0/FUN_141fa7300/FUN_141f9f960,2026-12-30
+frame,Step::Present-host,0x14265e8f0,match,fnread 0x14265e8f0: lock p+0x28; byte[view+0x3e0]=0; FUN_142652600; if char==0 -> FUN_142630790; unlock; error path,2026-12-30
+frame,Step::ScenePrepare,0x141ef8140,mismatch,"only caller FUN_141efd5d0 at 0x141efef24 after jne; ranges/0x141eec400-0x141f1ae80.md:342 DestroyWindow, :374 InitializeWindow; body drains query/view/pool resources, not per-frame prep",2026-12-30
+frame,Step::UploadFlush,0x142650340,mismatch,fnread 0x142650430 literal pm_dx12::CmdQueueImpl<pm_dx12::CmdQueueTraits>::FinishInternal (0x143493CD0); crossref FUN_142650340 only caller FUN_141ef8140 (teardown),2026-12-30
+frame,UploadFlush-body-flush-signal-wait,0x142650430,match,"fnread 0x142650430: FUN_142652600; [p+0x30] vt+0x70; [p+0x40] vt+0x48; (*_DAT_142f2d4e8)([p+0x48],0xffffffff,0); FUN_142656140",2026-12-30
+frame,frame-slot-129-entry,0x1433585d0,match,dumpva 0x143358580: [0x1433585d0]=0x141ef0600 -> FUN_141ef0600,2026-12-30
+frame,frame-slot-130-entry,0x1433585d8,match,dumpva: [0x1433585d8]=0x141ef9c80 -> FUN_141ef9c80,2026-12-30
+frame,frame-slot-131-entry,0x1433585e0,match,dumpva: [0x1433585e0]=0x141ef0800 -> FUN_141ef0800,2026-12-30
+frame,frame-slot-132-entry,0x1433585e8,match,"dumpva: [0x1433585e8]=0x141efa380 -> FUN_141efa380; fnread 0x141efa380: p+8+=1, p+0x48260=(char)(p+8)%3, calls FUN_141f0edd0/FUN_141f0e5f0 on frame counts",2026-12-30
+frame,tracked_constant_buffers-formula,0x142661c40,match,fnread 0x142661c40: uVar1=*(u32*)(param_2+0x390); bytes = ((u32)uVar1>>0x1d)&1,2026-12-30
+lib,-,-,no-claim,lib.rs is module docs/exports only; no client address or layout claim,2026-12-30
+passes,+0x9fc base zeroed by FUN_141f529b0,0x141f529d1,mismatch,qword [rbx+0x9f8]=0 zeroes +0x9fc; every init reaches it before +0x9fc writes; crate base model wrong,2026-12-30
+passes,41 registrations source order,0x141e6cfa1..0x141e6d29e,match,"fnread 0x141e6ba70 lines 757-848: 41 calls and (type,pass) pairs match REGISTRATIONS",2026-12-30
+passes,Construction enum doc,0x141e65550;0x141f64980,mismatch,"ctors stamp 0x14333b238 / 0x14335c1d0; factory overrides OutlineHQ 0x14333b290, ScreenParticles 0x14333b320",2026-12-30
+passes,FAMILY_SLOT_APPENDS family 0x11,0x141e6d66d;0x141e6d689;0x141e6d6a2;0x141e6d6be,mismatch,"client stores plVar6,local_50,plVar14,plVar19 = AfterDofUnsorted,AfterDofTransparentDecals,AfterDofTranslucency,LensFlares; crate has WaterDecal and omits AfterDofTranslucency",2026-12-30
+passes,FAMILY_SLOT_APPENDS other 44 slots,0x141e6d2a3-0x141e6d70c,match,"fnread tail stores for families 0..0x14 except 0x11 match crate (pass,family,order)",2026-12-30
+passes,FUN_141f529b0 nature/return,0x141f529f9,mismatch,"mov al,1; ret (always 1); base initializer, not an open gate returning through each init",2026-12-30
+passes,MASTER_DIRECT_DISPATCHES r9d-doc,0x141e5f3e8;0x141e5f351,mismatch,"mov r9d,imm at call-9 (imm at call-7), not call-6; family1 mov r9d,esi",2026-12-30
+passes,MasterGuard::Ok cited range,0x141e5e7fd;0x141e5ee5c,mismatch,"RT test starts 0x141e5ee18; 0x141e5e7fd is cmp [r14+0x13dc],0; predicate range 0x141e5e7a1..0x141e5ee7b",2026-12-30
+passes,MasterGuard::Ok predicate,0x141e5e7a1;0x141e5ee18,match,F+0x8e8!=0 && st==0 && D+0xa8!=-1; RT test when V+0x1280!=-1 compares vt+0x298 size,2026-12-30
+passes,PASSES factory +0x9fc masks,0x141e6ba70,match,"fnread stores at 0x141e6bb..: |=0x10,|=0x80,|=0x10,=2,=0x603,=0x681,|=0x2000,=0x2000,=0x2000,|=4,=7,=4 match factory_mask",2026-12-30
+passes,PASSES final vtables,0x14333b358..0x14335c6c0,match,dumpva on 19 vtables: image slots and factory stamps match all PASSES vtables,2026-12-30
+passes,PASSES init +0x9fc masks,0x141f7a730..0x141f33fa0,match,"fnread init bodies: Or/Set values (8,2603,2603,10,3,6d3,200,400,6d3,67,20,4000,47,800,1000,1) match init_mask; six None",2026-12-30
+passes,PASSES init addresses (vt+8),0x141f7a730..0x141f33fa0,match,dumpva vtable +8 equals PASSES.init for all 19 distinct inits,2026-12-30
+passes,PASSES sizes,0x141e6ba70,match,"alloc sizes 0xa20,0xaa8,...,0xa18 match all 28 PASSES.size",2026-12-30
+passes,PASS_COUNT and source order,0x141e6ba70,match,fnread 0x141e6ba70: 28 FUN_141baff30 pass allocs in PASSES/PassId order,2026-12-30
+passes,UNDISPATCHED_FAMILIES,0x141e6b0e0,match,"8 external callers; families 0..e,10,11,12,14 covered; 0xf/0x13 absent; 5dc80 loop array {0xe,0x11}",2026-12-30
+passes,Unknown pages via FUN_141e676b0,0x143a6c678;0x143a6c690,match,fnread 0x141e676b0: decode pages 0x143a6c678 (name 0x684) and 0x143a6c690 (name 0x69c),2026-12-30
+passes,XOR-8 decode loop,0x141e6bb30,match,"fnread 0x141e6ba70: name[i]^=key[i&7], 0x141e6bb30..0x141e6bb58; flag clear 0x141e6bb5a",2026-12-30
+passes,composite constant block,0x141df2667..0x141df2739,match,all four columns/values match; 2.2f=0x400ccccd at 0x143281138; 0/1 at 0x14328113c/140,2026-12-30
+passes,composite field names,na,unread,offsets proven; names are descriptive only; still open,2026-12-30
+passes,composite hdr tmp offsets,0x141df2643;0x141df2679;0x141df2683,mismatch,"tmp=rbp-0x30; reads tmp+0x28 and tmp+0x30 (block+0x58/+0x60), crate doc says tmp+0x58/60",2026-12-30
+passes,composite input branches,0x141df2280,match,"vt+448 gamma, vt+450 setting, vt+458 tmp; hdr=gamma&&param_9; sc 7fc/800/804/80c/81c",2026-12-30
+passes,composite zero/copy,0x141deebd0;0x141df2632;0x141df2764,match,FUN_141deebd0 clears 0x28 bytes; copy 0x30 bytes; stack tail +0x28..0x2f untouched,2026-12-30
+passes,conditional creation OF1/OF2/BG,0x141e6c848;0x141e6cb99,match,OF only when !=1; BG only in else; Creation::NotVariant1/Other match,2026-12-30
+passes,current unit tests,0x141e6d689,mismatch,"cargo test -p ow-render passes: 7/7 pass, but names(17) (lines 1823-1831) pins Water Decal in family 0x11",2026-12-30
+passes,dispatch begin-call arg types,0x141e6b0fe;0x141e6b109,mismatch,"movss xmm3,[+0x18d4] and movss xmm2,[+0x18d0] are f32, crate says u32",2026-12-30
+passes,dispatch doc addresses,0x141e6b0f4;0x141e6b119,mismatch,"0f4=push r12; call [rax+0x90] at 0x141e6b127; 119=interior of mov rsi,rcx; test at 0x141e6b14f",2026-12-30
+passes,family append null-guard count,0x141e6d2a3..0x141e6d70c,mismatch,"7 guarded stores (local_c8 x3, local_b0 x2, local_res8 x2) for 3 passes; doc says three appends",2026-12-30
+passes,family dispatch semantics FUN_141e6b0e0,0x141e6b0e0,match,"fnread: vt+0x90 begin once; count +0x1468; pass+0x9f8>0 then vt+0x30(pass,dc,arg3,family)",2026-12-30
+passes,grid A consumer open item,0x141e66ae0,mismatch,"FUN_141e66ae0 reads ctx+0x10+(byte[+0x4f]*0xf+byte[+0x4e])*8, walks pass[lVar4+3]; open item answered",2026-12-30
+passes,grid A dims/clear,0x141e6ba90;0x141e6ba9c,match,"FUN_141c23430(ctx+0x10,0x9d8)=21*15*8; lea rcx,+0x9e8 + mov edx,0xa80 at 0x141e6ba95/9c",2026-12-30
+passes,grid A fill FUN_141e6b970,0x141e6b970,match,"fnread: +0xa0c gate, ctx+0x14c0 head push, cell (type*0xf+bit)*8, 15-bit loop",2026-12-30
+passes,grid B dims/count array,0x141e6baa1;0x141e6bab2,match,0xa80=21*16*8 at +0x9e8; counts 0x54=21*4 at +0x1468,2026-12-30
+passes,master direct call sites,0x141e5f357..0x141e60705,match,11 call 0x141e6b0e0 sites identical to MASTER_DIRECT_DISPATCHES call_site,2026-12-30
+passes,master direct families,0x141e5f351..0x141e606fc,match,"r9d 1,4,2,3,5,6,7,8,0xe,9,0x10; family1 esi=1 set 0x141e5f210",2026-12-30
+passes,master direct guards,0x141e5f321..0x141e606be,match,"bt 0x13 [S+0x15d8], test dil (ok), cmp [S+0x15e4],0x19, unguarded family6; match enum",2026-12-30
+passes,master indirect call sites/callees/families,0x141e5f2c1..0x141e60856,match,"5 calls and callees match; callees dispatch [0],[1,2,3,e],[a,b,c],[d],[11,12,14]",2026-12-30
+passes,master indirect guard 0x141d4ed00,0x141d4ed00,match,"callee: X+0x14e0 !=0 && [lVar1+0xa10]!=0 then families 10,0xb,0xc",2026-12-30
+passes,master indirect guard 0x141e60856,0x141e6077f;0x141e6081f,mismatch,"test bl,bl; jne call path: runs when st==0 && local_5e2!=0; crate says !local_5e2",2026-12-30
+passes,master target_bind descriptions,0x141e5f365;0x141e5fc4f;0x141e60605,mismatch,"client passes stack copy of *(V+0x1280), not &V+0x1280; order10 omits (vt+0x200)(C,dev+0x68) at 0x141e60678",2026-12-30
+passes,name page layout,0x143a6c2e8,match,"dumpva: key[8], len u24 at +8 masked 0xffffff, flag u8 at +0xb, name at +0xc",2026-12-30
+passes,name pages (28 pass + 2 Unknown),0x143a6c2e8..0x143a6c690,match,dumpva --bytes: all keys/lens/flags/encoded bytes decode to NAME_PAGES order/names,2026-12-30
+passes,per-family names,na,unread,no name table/strings found in factory/master/callees; still open,2026-12-30
+passes,render master FUN_141e6ec20,na,no-claim,passes.rs makes no claim about 0x141e6ec20,2026-12-30
+passes,stored_at ctx offsets,0x141e6c34d;0x141e6ca41;0x141e6bb75;0x141e6cee5,match,"writes to ctx+0x14c8 (Translucency), +0x14e0 (Water), +0x14d8 (Sky), +0x14d0 (Lens) at cited addrs",2026-12-30
+passes,variant ==2 doc sentence,0x141e6c84d,mismatch,doc line 22 says neither OF pass; 0x141e6c84d alloc+ctor 0x141e65500 creates OF1 and OF2 for !=1,2026-12-30
+passes,variant branch on ctx+0x18f0,0x141e6c822;0x141e6cb79;0x141e6cb99,match,"asm cmp [rbx+0x18f0],1; jne; cmp eax,2; else; StandardOpaque 0x603|0x2000|4 / Set 7",2026-12-30
+pm,BindDescriptor field semantics (CB vs SRV/UAV),0x1426761c3,mismatch,FUN_142676130 syncs *P usage 4 and ignores +0x10/+0x18; 0x16 syncs P+0x10 with P+0x18 and copies P+8/+0xc as view key/range (FUN_14265fb90),2026-12-30
+pm,BindDescriptor size 0x20 and byte layout,0x142676130,match,"FUN_142676130 adds rbx,0x20; reads +0,+8,+0xc; 0x16 handler adds rbx,0x20 reads +0x10/+0x18",2026-12-30
+pm,BindDescriptor to_bytes/from_bytes endian,0x142660c80,match,little-endian q/d layout matches fun_142660c80 qword copy and handler strides,2026-12-30
+pm,BindRow 0x14 stride fields,0x142668d40,match,puVar18+0 opcode; +4 byte stage; +8 base; +0xc; +0x10; next +0x14,2026-12-30
+pm,BufferObject rows stride 0x10 usage +0xc,0x1426781b0,match,lVar4=uVar5*0x10; row+0xc &0xffffff compared; +8 array; +0x20 size; +0x28 data,2026-12-30
+pm,ComputeState shader +8 copy +0x10..0x28,0x1426706e5,match,0x1426706fb call [vtable+0x228]; 0x142670701..71d copy C+0x10..0x28,2026-12-30
+pm,CpuBufferObject flags +0x1c&3==1 / size +0x20 / data +0x28,0x14266c849,match,"0x14266c849 movzx ecx,[rbx+0x1c]; and 3; cmp 1; 0x14266c9ab cmp edi,[rbx+0x20]; 0x14266c95f add rcx,[rbx+0x28]",2026-12-30
+pm,Handle 0 is null and Resources lookup,0x1426781b0,match,FUN_1426781b0 if param_2==0 returns; other handlers test view/resource pointers for 0,2026-12-30
+pm,PipelineState bind_rows X+0x18 stride 0x14,0x1426600c0,match,uVar5*0x14 of *(param_2+0x18),2026-12-30
+pm,PipelineState compute_masks X+0x80..0x98,0x14267067b,mismatch,X+0x80/0x88/0x90 copied by 0x2e and written non-zero by FUN_142668d40 CS SRV/UAV/CB; not inferred/unread,2026-12-30
+pm,PipelineState requeue block copy X+0x28..0x80,0x14266e6d3,match,0x14266e75e..0x14266e79a copy 16*4+8 bytes X+0x28..0x80 to sc+0xf298,2026-12-30
+pm,PipelineState requeue_mask stage index map,0x14266d7c0,mismatch,loads [rbp+0xf378]/[f388]/[f3a0]/[f3b0]/[f3c0] = X+0x28/38/50/60/70 = indices 0/2/5/7/9; pm.rs uses 0/2/4/5/6,2026-12-30
+pm,PipelineState samplers X+0x20 count X+0xc,0x142677890,match,writer reads [param_2+0x20] and count [param_2+0xc] stride 0x28,2026-12-30
+pm,PipelineState table_index X+0x10 as byte,0x1426600c0,mismatch,FUN_1426600c0 reads *(byte*)(*(param_2+0x10)+param_3)+param_4; X+0x10 is pointer not byte,2026-12-30
+pm,QuerySet last_begun and slot count,0x142670ade,mismatch,"mov rax,[rdi+0x40]; mov [rax+rsi*8],rbx: +0x40 is pointer; slots[3] overlaps last_begun; only slots 0/1 seen",2026-12-30
+pm,QuerySet slots +0x10+slot*0x18,0x142670ac5,match,"lea rax,[rax+rax*2]; mov rax,[rdi+rax*8+0x10]; mov rbx,[rax+rsi*8]",2026-12-30
+pm,RenderState field offsets S+0x08..0x58,0x14266e7a7,match,S+8 IL; S+0x58 topology; S+0x10 VS; S+0x18 PS; S+0x20 DS; S+0x28 HS; S+0x30 GS; S+0x38 DSS; S+0x40 blend kind; S+0x48 BS; S+0x50 RS,2026-12-30
+pm,RenderState mask comment odd rows,0x14267549a,mismatch,trace flags read at 0xf228/0xf238/0xf250/0xf260/0xf270 = indices 0/2/5/7/9 not odd rows,2026-12-30
+pm,RenderState masks S+0x60..0xb8 indices,0x1426753b5,match,flush reads 0xf230/0xf240/0xf248/0xf258/0xf268/0xf278 = indices 1/3/4/6/8/10,2026-12-30
+pm,SamplerEntry 0x28 stride stage/start/sampler,0x142677890,match,"writer emits stage=entry[0],start=entry+4,count=1,array=entry+8; handler 0x1c reads [entry+8]",2026-12-30
+pm,SideArrays qwords/dwords copier semantics,0x142660c80,match,FUN_142660c80 qwords*8 and FUN_142660bd0 dwords*4 copy into fresh allocation,2026-12-30
+pm,TextureObject native +8 word +0x14,0x14266ca87,match,"0x14266ca77 r14=[rec+0x18]; 0x14266ca87 mov esi,[r14+0x14]; 0x14266cbe0/8 load [obj+8]",2026-12-30
+pm,TextureWord bits (dim/format/array/mips),0x14266ca87,match,"mov esi,[r14+0x14]; shr eax,4 format; shr esi,0x17 &0xf +1 mips; 0x1426708a5/8af/8b2 dim &0xf and array (word>>0xc)&0x7ff +1",2026-12-30
+pm,TextureWord citation 0x14266d326,0x14266d326,mismatch,"0x14266d326 movzx r8d,byte [rdx+0x30] and 0x14266d33f mov r8d,[rdx+0x34] read resolve record; no +0x14 word read",2026-12-30
+pm,TextureWord to_u32/from_u32 round trip,0x14266ca87,match,bit masks 0xf/0xff/0x7ff/0xf match shr 4 / shr 0xc &0x7ff / shr 0x17 &0xf,2026-12-30
+record,0x00 end writer,0x14266c4e0,match,writer alloc ctx+0x28 size 8 align 8 opcode 0 size 8; both flags ctx+0x4c/0x74 cleared (see stream end row),2026-12-30
+record,0x01 copy_resource_words,0x1426654c0,match,0x1426654e7 call alloc 0x28; 0x1426654ec [rax]=1; [rax+4]=0x28; +8=rdx; +10=r8; +18=qword [rsi]; +20=dword [rsi+8],2026-12-30
+record,0x01/0x05 table dst/src labels,0x1426654c0,mismatch,"record.rs:21/25 say q dst,q src; FUN_1426654c0 stores arg2 at P+8 and arg3 at P+0x10; replay 0x14266c805 syncs P+8 and uses P+0x10 as destination; 0x14266d0f4 CopyResource pDst=P+0x10 pSrc=P+8",2026-12-30
+record,0x02 copy_texture_region,0x1426655e0,match,"0x142665607 call alloc 0x50; op2 size 0x50; +8=rdx +10=r8; movups [rsi],[rsi+10],[rsi+20] -> +18,+28,+38; dword [rsi+30] -> +48",2026-12-30
+record,0x03/0x04 update/copy subresource,0x142665520,match,0x142665547/5677 alloc 0x40; op3/op4; +8=rdx +10=r8; movups [rsi]->+18; [rsi+10]->+28; movsd [rsi+20]->+38 (FUN_142665650 same),2026-12-30
+record,0x05 class/size object claim,0x1426656c0,mismatch,doc says class at source+0x1c and size at source+0x20; 0x1426656ca reads [r8+0x1c] (arg3 stored P+0x10 destination); 0x142665730 reads [rdi+0x20] (arg2 stored P+8 source); test comment :1181 wrong,2026-12-30
+record,0x05 copy_resource writer,0x1426656c0,match,"0x1426656ca movzx eax,byte [r8+0x1c]; and al,3; cmp al,1; je 0x14266570f; default op5 size 0x18; branch op1 size 0x28 +18=0 +20=[rdx+0x20]",2026-12-30
+record,0x06 copy_resource_objects,0x142665590,match,0x1426655af alloc 0x18; op6 size 0x18; +8=rdx +10=r8,2026-12-30
+record,0x07 clear_render_target_view,0x142665270,match,0x14266528f alloc 0x20; op7 size 0x20; +8=[rdx+0x10]; movups [r8]->+0x10,2026-12-30
+record,0x08 clear_depth_stencil_view,0x1426652c0,match,"0x1426652ca movzx edi,r8b; +8=[rdx+0x20]; 0x14266530c movss [rax+0x14],xmm6; 0x142665316 [rax+0x18]=cl; 0x142665319 [rax+0x10]=edi",2026-12-30
+record,0x09 clear_uav_float,0x1426651a0,match,0x1426651bf alloc 0x30; op9; +8=[view+8]; 16B values -> +10; +20=[view+20]; +28=[view+28]; FUN_142665210 same with resource/usage zero,2026-12-30
+record,0x0a clear_uav_uint,0x142665330,match,thunk 0x142665190 adds 8; alloc rcx+0x20=S1 size0x30; op0x0a; format [view+0x18]; 0x14266538a flag table 0x143357d60&0x100; count [0x14348fbfc+fmt*0x10]; reverse copy; else 16B copy,2026-12-30
+record,0x0b resolve_subresource,0x142676020,match,0x14267603f alloc 0x18; op0x0b size 0x18; +8=rdx +10=r8; handler 0x14266d303 pDst=P+0x10 pSrc=P+8,2026-12-30
+record,0x0c om_set_render_targets,0x1426649a0,match,S1 alloc 0x28 op0x0c count at +8; S2 count*0x30 align8; S2 0x40 align8 if block; P+10 rows P+18 block; P+20 unwritten; cache ctx+0x88..0x95,2026-12-30
+record,0x0d apply_render_targets,0x14266c640,match,alloc S1 size8 op0x0d size8; 0x14266c67b..680 movups 16B zeroed stack buf -> ctx+0x88,2026-12-30
+record,0x0e/0x2e pipeline writers,0x142677890,match,"0x14267789f store pipeline ctx+0x78; alloc 0x10 op0x0e +8=pipeline; count [pipeline+0xc], rows [pipeline+0x20] stride 0x28; 0x1c rows alloc 0x20 op0x1c +8 byte row[0] +c row[4] +10=1 +18=&row[8]; thunk 0x142676ea0 -> FUN_142676eb0 op0x2e stores ctx+0x80",2026-12-30
+record,0x0f set_render_state,0x1426777d0,match,0x1426777e8 alloc 0x10; op0x0f size0x10; +8=rdx,2026-12-30
+record,0x10-0x1b sibling S2 layouts,0x1426600c0,mismatch,six per-type emitters: 0c0 view/first/num/resource/usage; 1a0 >>4 + resource=view usage=4; 290 src+20/+28; 370 resource/usage=0; 450 only q src+8; 530 >>4 + resource=view usage=4; crate BindDescriptor::to_bytes matches only 0c0,2026-12-30
+record,0x10-0x1b table-driven bind header,0x1426600c0,match,alloc S1 0x20 op=row[0] size0x20; +8=row[4]; +0xc=row[8]+offset; +0x10=count; S2 alloc count<<5 align8; 0x1426600c0..0185 copies 0x20B elements,2026-12-30
+record,0x1c sampler rows,0x142677890,match,"0x1426778e2..7924 alloc 0x20 op0x1c; handler 0x14266f2a6 reads count P+0x10 and qwords P+0x18 stride 0x20 (0x14266f2d3 lea rdx,[rdx+0x20])",2026-12-30
+record,0x1e/0x1f UAV bind,0x1426600c0,match,UAV table 0x143496bd0; bind header same; bind_row writes row opcode; VS/HS/DS/GS 0x1d refused by port (client emitter would write no-op row; documented guard),2026-12-30
+record,0x20/0x21 producers/writers,0x142668d40,mismatch,record.rs:79 says no producer; 0x142668f1d..f32 builds row opcode ((device[0x390]>>29)&1)|0x20; 0x142677570/0x142677600 alloc 0x20 and emit row opcode (0x1426775bc/644); handlers 0x20=0x14266f5a6 0x21=0x14266f659,2026-12-30
+record,0x22 ia_set_index_buffer writer,0x1426772b0,match,0x1426772d7 alloc 0x20; op0x22 size0x20; +8=rdx; 0x14267730f +10=edi(r8d); 0x1426772f7 +14=esi(r9d); tag 0x2a if byte [rsp+0x50]!=0 else 0x39 -> +18,2026-12-30
+record,0x22 replay format field,0x14266f71a,mismatch,"doc says c(+0x14) is format; handler 0x14266f74f movd r9d=P+0x10(Offset), 0x14266f754 psrldq 8, 0x14266f759 movd r8d=P+0x18(Format), 0x14266f76b call [vtable+0x98]; +0x14 unread",2026-12-30
+record,0x23 ia_set_vertex_buffers,0x142677af0,match,"0x142677b24 alloc 0x30 op0x23 slot/count; S2 copies: arg4 qwords +10, arg5 dwords +18, arg7 dwords +20, arg6 dwords +28; handler 0x14266f7dd uses +10 buffers +18 offsets +20 strides; FUN_142677bb0 builds +20 inline from [*(rows[i]+8)+4]",2026-12-30
+record,0x24 commit_bank,0x142677a90,match,0x142677a94 alloc 0x20 op0x24 count +8; +10 S2 qwords (142660c80); +18 S2 dwords (142660bd0); order q then d,2026-12-30
+record,0x25/0x26 draw/draw_indexed,0x14266bf90,match,FUN_14266bf90 alloc 0x18 op0x25 movups [rdx]->+8; FUN_14266bfd0 alloc 0x20 op0x26 movups [rdx]->+8 + dword [rdx+0x10]->+18,2026-12-30
+record,0x27/0x28 dynamic_alloc_pair,0x14266c080,match,alloc 0x28 op0x27/28; +8=rdx q; +10=r8d; +14=r9d; +18=[rsp+0x50] q; +20=[rsp+0x58] d; FUN_14266c010 identical op0x28,2026-12-30
+record,0x29/0x2a/0x2b/0x2c/0x2d,0x142677ca0,match,"viewports 0x20 movups+movsd; scissor 0x18 movups; stencil 0x10 movzx dl -> [rax+8]; blend 0x18 movups; profiler 0x10 movss [rax+8],xmm6; [rax+0xc],xmm7 (0x1426770a8/b2)",2026-12-30
+record,0x2f/0x30/0x31/0x32,0x142676de0,match,0x2f alloc 0x10 +8=rdx; 0x30 alloc 0x18 +8=edx +c=r8d +10=r9d; 0x31 alloc 0x18 +8=rdx +10=r8d; 0x32 alloc 0x10 +8=rdx,2026-12-30
+record,0x33/0x35 name writers,0x142664840,match,"thunks 0x142664830/0x142677360 add 8; FUN_142664840/142677370 call 0x142693640(buf,0x400,fmt,args); S1 alloc 0x10 op33/35; S2 alloc len+1 align1; copy len+1; P+8=S2ptr; FUN_1426647f0/142677320 P+8=name arg3",2026-12-30
+record,0x34 end_event,0x14266c5b0,match,0x14266c5b0 alloc ctx+0x28 size 8 op0x34 size 8,2026-12-30
+record,0x36/0x37 begin/end query,0x142664940,match,alloc 0x18 op36/37; +8=rdx set; +10=r8b slot; +14=r9d sub; handler 0x142670a9d uses slot*0x18 [set+0x10][sub],2026-12-30
+record,0x38/0x3b append_query_row,0x142676080,mismatch,"client writes +8 q desc, +10 q arg5, +18 d w0, +1c d w1, +20 d w2 (0x1426760da..f4); crate pair_like writes w0 +10 w1 +14 q +18; test :2018/2022 wrong bytes",2026-12-30
+record,0x39/0x3a disjoint query replay doc,0x142670c3a,mismatch,handler 0x39 begins [set+0x28][i] (0x142670c6c) ends [set+0x10][2i] (0x142670c85 only); handler 0x3a ends [set+0x10][2i+1] (0x142670cd6) and [set+0x28][i] (0x142670ceb); docs claim both timestamps/three queries,2026-12-30
+record,0x39/0x3a disjoint query writer,0x142679f50,match,"0x142679f5a/fa a cmp byte [rdx+4],1; if ==1 alloc 0x18 op39/3a; +8=rdx set; +10=edi index",2026-12-30
+record,0x3c-0x3f profiler writers,0x1426647a0,match,0x3c 0x18 [rdx+8]->+8 + byte r8b->+10; 0x3d 0x18 +8=rdx +10=r8b; 0x3e 0x10 [rdx+8]->+8; 0x3f 0x10 +8=rdx,2026-12-30
+record,CB_OPCODES table,0x143496b48,match,dumpva --bytes: dwords 10 11 12 13 0 0 14 15; xref only FUN_142668d40 (crossref),2026-12-30
+record,SRV_OPCODES table,0x143496b68,match,dumpva --bytes: dwords 16 17 18 19 0 0 1a 1b,2026-12-30
+record,UAV_ELEMENT_FORMATS table,0x143357d60,match,computed fmt<0x89 with (dword[0x143357d60+4f]&0x100)!=0: 11 12 13 14 15 16 26 27 28 29 2a; counts at 0x14348fbfc+0x10f = 4 4 4 3 4 4 4 4 4 3 4,2026-12-30
+record,UAV_OPCODES table,0x143496bd0,match,dumpva --bytes: dwords 1d 1d 1d 1d 0 0 1e 1f; replay entry 0x1d = 0x14266c736,2026-12-30
+record,name formatter truncation,0x142693640,mismatch,stale open record.rs:869-871; 0x142693640 calls 0x14269ebf0/0x1426a09c0; 0x1426a09c0 clamps ptr to cap-1 and returns cap-1 after NUL (0x1426a09d7..e9) -> client truncates to 0x3ff; crate refuses >0x3ff (NameTooLong),2026-12-30
+replay,alias-predicate,0x14265fb90,match,"chunk_1816 FUN_14265fb90 compares (int)param_1[1]==(int)param_2[1] (+0x08), packed +0x0c fields masks 0xf/>>4&0xf/0x7ff00/>>0xb&0x7ff00, and resources via [view vtable+0x38]",2026-12-30
+replay,alias-unbind-vt-and-caches,0x14266d658..0x14266e4ea,match,"0x14266d658 call [rax+0x220]; 0x14266d790 call 0x1426637d4 -> jmp [rax+0x218]; per-slot helpers 0x142663820 (+0xc8), 0x141f83b10 (+0x40), 0x14266378c (+0x1d8), 0x1426637b0 (+0x1f8), 0x14263dbdc (+0xf8); cache bases rbp+0x29a0/0x49d0/0x6a00/0x8a30/0xaa60/0xca90/0xeef0; per-slot call at 0x14266d8b6..d8db sets r8d=1 and r9=rdi to zeroed qword",2026-12-30
+replay,docs-01-gpu-CopyResource,0x14266c805,mismatch,docs renderer.md:431 says GPU dest uses CopyResource; client GPU branch calls vt+0x170 CopySubresourceRegion at 0x14266ca28/ca52 with box built at 0x14266c9e8-ca36,2026-12-30
+replay,docs-02-block-path,0x14266ca72,mismatch,docs renderer.md:432 says block source needs staging create; client calls 14265b2c0 (0x14266cabe) and 141f122f0 (0x14266cac9) for extent rounding; FUN_142669b10 not called in case 2,2026-12-30
+replay,docs-04-in-image-and-counts,0x14266ce03,mismatch,"docs renderer.md:434 'FUN_142669b10 not in image' and row open vs replay.rs:424 Handler::Implemented and docs :629 '57 executed, 7 open'; FUN_142669b10 body chunk_1818:255 (4894 B), read range 0x142648010-0x14266c690.md:478-482",2026-12-30
+replay,docs-0d-resolve-signature,0x14266e5d2,mismatch,"docs renderer.md:512-514 says +0x1c8 4-vs-5 args unsettled; call sets 5 args: rdx dest, r8d DstSub, r9 src, [rsp+0x20] SrcSub, [rsp+0x28] format (0x14266e598-e5d2); op0x0b same at 0x14266d303-d357",2026-12-30
+replay,docs-20-size,0x14266f5a6,mismatch,docs renderer.md:449 says size+0x18; client qword rec+0x18 >>32 = rec+0x1c then align16 (0x14266f5c2/5d5/5ea); replay parser already uses 0x1c,2026-12-30
+replay,docs-bind-offsets,0x14266e9da,mismatch,"docs renderer.md:444 says stage+0x0c start+0x10 count+0x14; client reads start from qword rec+0x08 >>32 = rec+0x0c, count rec+0x10, array rec+0x18, stage byte rec+0x08 (not read by handler; opcode selects bank)",2026-12-30
+replay,end-flush-0x00,0x14267102d..0x142671107,match,"HANDLER_TARGETS[0]=0x14267102d; 14 calls: 142660620 x6, 142678f30, 1426788b0, 1426790e0, 142678bf0, 142678a50, 142678570, 142678710, 142678d90; then canary 1426c3d40 and ret",2026-12-30
+replay,handler-targets-all-64,0x142671154..0x142671250,match,all 64 dwords +0x140000000 equal HANDLER_TARGETS[0..63]; all 64 disassemble to expected case/loop-head starts (op0 0x14267102d; op1 0x14266c805; ...; op3f 0x142670f3b),2026-12-30
+replay,missing-opcode-path,0x142670fe2 / 0x1434983d0,match,"disasm 0x142670fe2: lea rax,[rip+0xe273e3]=0x1434983d0; mov [rsp+0x30],edx (opcode); call 0x142635e40; 0x142671028 jmp 0x14266c736; dumpva 0x1434983d0 = 'D3D11: missing op code: %u'",2026-12-30
+replay,noop-0x1d,0x14266c736,match,"HANDLER_TARGETS[0x1d]=0x14266c736; disasm 0x14266c736 movabs rdx,0x624dd2f1a9fbe77 then loop at 0x14266c740; decompiled case 0x1d goto loop head",2026-12-30
+replay,op-01-buffer-copy-layout,0x14266c805,match,"case1: source rec+0x08 (sync 0x3fff,0), dest rec+0x10; box.left rec+0x18, DstX rec+0x1c, size low dword rec+0x20; handler uses vt+0x170 CopySubresourceRegion in both paths",2026-12-30
+replay,op-02-texture-region-copy-layout,0x14266ca72,mismatch,"parser replay.rs:1193-1208 ends at height +0x44; client loads xmm6 rec+0x40..0x4f and r12d=rec+0x48 (0x14266ca9d/caa7), box.back=rec+0x28+r12d (0x14266cb91); sink d3d11_sink.rs:900-907 hardcodes 2-D top/front/bottom/back",2026-12-30
+replay,op-03-update-subresource-layout,0x14266cc1a,mismatch,"client reads rec+0x34 width, +0x38 height, +0x3c depth (0x14266cc4b/cc5e/cc63; box 0x14266cd2d/cd43/cd4d); replay.rs:1219-1221 reads width+0x30 height+0x34 depth+0x38",2026-12-30
+replay,op-04-texture-readback-layout,0x14266ce03,mismatch,"client front=rec+0x30 (0x14266cf0a), width=rec+0x34 height=rec+0x38 depth=rec+0x3c; shared parser replay.rs:1209-1222 has width+0x30 height+0x34 depth+0x38 and no front",2026-12-30
+replay,op-05-06-copy-resource-layout,0x14266d0f4 / 0x14266d16b,match,"op5: sync source rec+0x08 (0x3fff,0) and dest rec+0x10 (0x3fff,1), CopyResource vt+0x178 (0x14266d14d); op6: rec+0x08/rec+0x10 native [h+8], vt+0x178 (0x14266d194)",2026-12-30
+replay,op-07-clear-rtv-layout,0x14266d1ab,match,"view rec+0x08, colour rec+0x10..0x1f (xmm0 rec+0x10 -> rbp+0xc8), r8=colour, call [vtable+0x190] at 0x14266d1d6",2026-12-30
+replay,op-08-clear-dsv-layout,0x14266d1ed,match,"view rec+0x08, flags rec+0x10, depth rec+0x14 (shufps lane1), stencil byte rec+0x18 (0x14266d211/215); call [vtable+0x1a8] at 0x14266d219",2026-12-30
+replay,op-09-0a-clear-uav-layout,0x14266d22d / 0x14266d298,mismatch,"parser replay.rs:1250-1255 lacks +0x28; client 0x14266d232 mov r8d,[rec+0x28], r9b=1, sync resource rec+0x20 via 0x1426781b0 at 0x14266d267; sink hardcodes SYNC_UNORDERED=0x3fff (d3d11_sink.rs:1042/1064)",2026-12-30
+replay,op-0b-resolve-subresource-layout,0x14266d303,match,"source rec+0x08, dest rec+0x10; dest record +0x30 format byte via table 0x1434965d0, +0x34 subresource; source [src+8], [src+0x34]; call vt+0x1c8 at 0x14266d357",2026-12-30
+replay,op-0c-render-target-set-layout,0x14266d36b,match,"count rec+0x08, rows ptr rec+0x10, block ptr rec+0x18; rec+0x20 loaded to rbp+0xf460 and unused; row stride 0x30; action +0x10/clear vt+0x190 at 0x14266d417, release vt+0x3b0 at 0x14266d400, DSV flags / depth+0x20 stencil+0x38 / Clear at 0x14266d4e8, OMSetRenderTargets vt+0x108 at 0x14266e54d",2026-12-30
+replay,op-0d-render-target-apply,0x14266e55c,match,"no payload; count rbp+0x154, entries rbp+0x158 stride 0x30; resolve action byte +0x11 in {2,3}, release 0/2; resolve vt+0x1c8 at 0x14266e5d2/0x14266e673; release vt+0x3b0 at 0x14266e5f5/e6a5; OMSetRenderTargets(0,0,0) vt+0x108 at 0x14266e6ba",2026-12-30
+replay,op-0e-graphics-reset,0x14266e6d3,match,object rec+0x08 (xmm6 rec+0..0xf >>8); reads object +0x28..+0x78; calls FUN_1426790e0 at 0x14266e701,2026-12-30
+replay,op-0f-render-state-apply,0x14266e7a7,match,"object rec+0x08; states offsets verified: +8 layout vt+0x88, +0x58 topology vt+0xc0, +0x10 VS vt+0x58, +0x18 PS vt+0x48, +0x20 DS vt+0x200, +0x28 HS vt+0x1e0, +0x30 GS vt+0xb8, +0x38 OMSetDepthStencilState vt+0x120, byte +0x40 pm blend [device+0xa0] vt+0x48 at 0x14266e91f, +0x48 OMBlend vt+0x118, +0x50 RS vt+0x158",2026-12-30
+replay,op-10-15-constant-buffers-layout,0x14266e9da..0x14266eaf7,match,"start=rec+0x0c (qword rec+0x08 >>32), count=rec+0x10, array=rec+0x18 (0x14266e9da/e9ef/e9ea); calls FUN_142676130 with six different stage caches; docs row offsets +0x0c/+0x10/+0x14 are shifted +4",2026-12-30
+replay,op-16-1b-shader-resources-layout,0x14266eb30..0x14266f166,match,"start=rec+0x0c (0x14266eb4a shr rax,0x20), count=rec+0x10, array=rec+0x18, descriptor stride 0x20 (0x14266ec46 add rbx,0x20); six caches and offset order match 0x16..1b",2026-12-30
+replay,op-1c-samplers-layout,0x14266f2a6,match,"count=rec+0x10 (movd r8d,xmm0), array=rec+0x18 (psrldq 8), element stride 0x20 with first qword handle (0x14266f2d0/d3); stage byte rec+0x08, start rec+0x0c, table 0x143496b90 indexed by stage",2026-12-30
+replay,op-1e-1f-uav-layout,0x14266f323 / 0x14266f466,match,"same shape as 0x16-1b: rec+0x0c start, rec+0x10 count, rec+0x18 array; parser stage_bind matches; docs says same shape inheriting wrong 0x10-15 offsets",2026-12-30
+replay,op-20-constant-upload-layout,0x14266f5a6,match,"key=rec+0x10 qword (0x14266f5b4, tested nonzero), size dword=rec+0x1c (0x14266f5c2..f5ea shr 0x20 + align 16), stage byte rec+0x08, start rec+0x0c (0x14266f6bb/c6c8), table 0x143496bf0; docs says size +0x18 wrong",2026-12-30
+replay,op-21-open-and-description,0x14266f659,mismatch,"honest open but reason 'field meaning unsettled' and docs 'object vtable slot 0' wrong: sync resource rec+0x10 with usage 4 (0x14266f679/f67e), table 0x143496c30 indexed byte rec+0x08 (0x14266f6e3), start rec+0x0c (0x14266f6c8), range dwords rec+0x18>>4 and align(rec+0x1c) (0x14266f6b8-6d8)",2026-12-30
+replay,op-22-index-buffer-layout,0x14266f71a,mismatch,"parser replay.rs:1307-1312 format+0x14 tracked+0x18; client r9d=rec+0x10 (0x14266f74f) Offset, r8d=rec+0x18 (0x14266f759) Format for IASetIndexBuffer vt+0x98 (0x14266f761); +0x14 unread; writer 0x1426772b0 writes 0x2a/0x39 at +0x18",2026-12-30
+replay,op-23-vertex-buffers-layout,0x14266f7dd,match,"start rec+0x08, count rec+0x0c (0x14266f7fc/7ff), buffers ptr rec+0x10 (qword r15), offsets ptr rec+0x18 (xmm6>>8), strides ptr rec+0x20 (xmm7 low); IASetVertexBuffers vt+0x90 with stack+0x20=strides +0x28=offsets; rec+0x28 unread",2026-12-30
+replay,op-24-open-and-size,0x14266f919,mismatch,"target exists and stage-cache apply plausible open, but reason '0x2b0 bytes' wrong: span to HANDLER_TARGETS[0x25]=0x1426701c9 is 0x8b0 bytes; case 0x24 decompiled chunk_1818:4812-5227",2026-12-30
+replay,op-25-draw-layout,0x1426701c9,match,"condition r8d=rec+0x0c==1 && edx=rec+0x14==0; Draw vt+0x68 with vertex rec+0x08, start rec+0x10 (0x142670221); else DrawInstanced vt+0xa8 with rec+0x08 vertex, rec+0x0c instances, rec+0x10 start vertex, rec+0x14 start instance (0x142670250)",2026-12-30
+replay,op-26-draw-indexed-layout,0x142670267,match,"condition rec+0x0c==1 && rec+0x18==0 (0x14267028e/298); DrawIndexed vt+0x60 with index rec+0x08, start rec+0x10, base rec+0x14 (0x1426702c9); else DrawIndexedInstanced vt+0xa0 with rec+0x08, rec+0x0c, rec+0x10, rec+0x14, rec+0x18 (0x14267030c)",2026-12-30
+replay,op-27-28-dynamic-alloc-layout,0x142670320 / 0x142670409,match,"a rec+0x08 qword; w0 rec+0x10, w1 rec+0x14; b rec+0x18 qword; state_id rec+0x20 dword; two syncs mask 8 then pm cache vt+0x50 (op27) / +0x58 (op28) with args (ctx,a,w0,w1,b,state_id)",2026-12-30
+replay,op-29-viewports-layout,0x1426704b7,match,"six f32 at rec+0x08..0x1c shuffled into D3D11_VIEWPORT at rbp+0xb8; RSSetViewports vt+0x160 with edx=1, r8=&viewport",2026-12-30
+replay,op-2a-scissor-rects-layout,0x142670538,mismatch,parser replay.rs:1355-1360 names rec+0x10/+0x14 right/bottom; client computes RECT.right=left(rec+0x08)+rec+0x10 (0x142670560/56d) and RECT.bottom=top(rec+0x0c)+rec+0x14 (0x14267057b/583); sink d3d11_sink.rs:1380-1386 passes them absolute,2026-12-30
+replay,op-2b-2c-stencil-blend-layout,0x1426705a8 / 0x1426705dc,match,"0x2b: byte rec+0x08 -> r8d, call OMSetDepthStencilState vt+0x120 (0x1426705c5); 0x2c: 16 bytes rec+0x08..0x17 combined into factor at rbp+0x138, call OMSetBlendState vt+0x118 with r9d=0xffffffff (0x142670622)",2026-12-30
+replay,op-2d-open-receiver,0x142670639,mismatch,"reason says [device+0xa0], client 0x14267063e mov rcx,[r14+0x38]; vt+0x48 call at 0x142670667; docs :459 has queue+0x38 correctly",2026-12-30
+replay,op-2e-2f-compute-reset-shader,0x14267067b / 0x1426706e5,match,"0x2e object rec+0x08 (xmm6>>8), reads object +0x80..+0x90; 0x2f object rec+0x08, CSSetShader vt+0x228 with rdx=[object+8], r8d=0, r9d=0 at 0x1426706fb",2026-12-30
+replay,op-30-32-dispatch-mips-layout,0x14267072a..0x142670803,match,"0x30 x/y/z = rec+0x08/+0x0c/+0x10 into Dispatch vt+0x148 (0x142670772); 0x31 buffer rec+0x08 sync mask 8, offset rec+0x10, DispatchIndirect vt+0x150 (0x1426707ef); 0x32 object rec+0x08, create SRV then GenerateMips vt+0x1b0 (0x14267092f)",2026-12-30
+replay,op-33-35-events-marker-layout,0x1426709ae..0x142670a53,match,"0x33 name rec+0x08 (rcx=[rec+0x08], strlen 0x1426cce30); 0x34 no payload; 0x35 16-byte copy rec+0..0xf passed to FUN_142663680, which reads name at pointer+8 = rec+0x08 (chunk_1816 FUN_142663680)",2026-12-30
+replay,op-36-37-query-begin-end-layout,0x142670a9d / 0x142670af9,match,"set rec+0x08, packed rec+0x10 qword: slot=(uVar15&0xff)=byte rec+0x10, sub=(uVar15>>0x20)=dword rec+0x14; query object = *(*(set+0x10+slot*0x18)+sub*8); BeginQuery vt+0xd8, EndQuery vt+0xe0; Begin also stores at [set+0x40+sub*8]",2026-12-30
+replay,op-38-query-row-append-layout,0x142670b49,match,"set rec+0x08, row word_00=rec+0x10 qword, first_sub=rec+0x18, count=rec+0x1c, word_08=rec+0x20 dword; row stride 0x28; prepends count qwords from [set+0x40]+first_sub*8 (FUN_142388210/142efe2b0 chunks in chunk_1818)",2026-12-30
+replay,op-39-3a-disjoint-query-layout,0x142670c3a / 0x142670c9c,match,"set rec+0x08 (lVar27), index=rec+0x10 dword (uVar37); 0x39 Begin vt+0xd8 on [set+0x28]+index*8 and End vt+0xe0 on [set+0x10]+(index*2)*8; 0x3a two End vt+0xe0 calls on [set+0x10]+(index*2+1)*8 and [set+0x28]+index*8",2026-12-30
+replay,op-3b-query-marker-row-layout,0x142670d02,match,"word_00=rec+0x08, word_08=rec+0x10, word_10=rec+0x18, word_14=rec+0x1c, word_18=rec+0x20; row stride 0x20; grow helper FUN_1424c45a0, row fields at +0/+8/+0x10/+0x14/+0x18",2026-12-30
+replay,op-3c-3f-open-receiver,0x142670da3..0x142670f3b,mismatch,"client receivers all [r14+0x38]: 0x142670da3/0x142670e72/0x142670ed8/0x142670f82; vt+0x30 at 0x142670dc9/0x142670e81, vt+0x38 at 0x142670ee8/0x142670f8d; reason strings replay.rs:418-423 and docs :467 say [device+0xa0]",2026-12-30
+replay,opcode-table-addr-and-format,0x142671154 / 0x14266c7b7..0x14266c7cf,match,"dumpva --bytes 0x142671154 0x100: 2d106702 05c86602 ... 3b0f6702; disasm 0x14266c7b7 mov edx,[rdi+rbx+0x10]; 0x14266c7bb cmp edx,0x3f; 0x14266c7be ja 0x142670fe2; 0x14266c7c4 mov ecx,[r10+rdx*4+0x2671154]; add rcx,r10; jmp rcx (r10=0x140000000)",2026-12-30
+replay,record-copy-resource-class-claim,0x1426656c0,mismatch,record.rs:322-327 says class at source+0x1c; client FUN_1426656c0 checks param_3 (destination) at +0x1c and reads size from param_2 (source) at +0x20 (0x1426656c0 body); test passes B class but doc param name/label wrong,2026-12-30
+replay,record-op-2a-writer,0x1426779e0,mismatch,"record.rs:788-795 writes rect.right/rect.bottom at +0x10/+0x14 raw; client 0x142670538 adds them to left/top as width/height, so writer with nonzero left/top would produce wrong RECT unless caller pre-subtracts",2026-12-30
+replay,record-walk-cursor,0x14266c740..0x14266c762,match,"chunk_1818 0x14266c740: mov edi,[r13+0x20]; mov rbx,[r13+0x18]; 0x14266c748 mov ecx,[rdi+rbx+0x14]; add ecx,edi; 0x14266c752 cmp ecx,[rbx+8]; jb; else mov rax,[rbx]; mov [r13+0x18],rax; mov [r13+0x20],esi",2026-12-30
+replay,segment-size-and-prefix,0x142675e70,match,"chunk_1819 FUN_142675e70: call [vt+0x18](host,0x2000); 0x1ff0-size check; return seg+aligned+0x10; header next+0, used+8",2026-12-30
+replay,stage-order-initializer,0x142661c40,match,"FUN_142661c40 body writes byte stage ids at +0x2c9=0, +0x519=6, +0x769=1, +0x9b9=2, +0xc09=3, +0xe59=7; handler cache pointers match VS/HS/DS/GS/PS/CS; table 0x143496b48 CB_OPCODES = 10,11,12,13,0,0,14,15; 0x143496bf0 setter qwords = 1426637f8/37a4/37c8/3814/0/0/3808?/37ec mapped to stage vt slots",2026-12-30
+request,ALLOW_MODE_SWITCH 0x2,0x14262fb3b,match,"test byte [rsi+0x28],1; cmovne eax,2; stored Flags [rbp-0x3d]",2026-12-30
+request,BACK_BUFFER_COUNT 3,0x141ef6b06,match,"mov dword [view+0x50],3; InitSwapChain reads request+0x30 as BufferCount",2026-12-30
+request,BACK_BUFFER_FORMAT 28 / DEFAULT_ENGINE_FORMAT 0x1f,0x141ef6b37,match,"renderer+0x48b8a==0 -> 0x1f; 141ef6b7a mov word [view+0x4c],cx; InitSwapChain 0x1f->28",2026-12-30
+request,BACK_BUFFER_USAGE 0x30,0x14262fa74,match,((req+0x40&1)+2)<<4 | bit1?0x400 -> default 0x30; backbuffer=view+0x20,2026-12-30
+request,CREATE_DEVICE flag bits 1/2/0x80,0x1426669d0,match,0x34!=0->2; desc+0x40!=0->|1; inst+0x44==0->|0x80 (1426669d0..6a24),2026-12-30
+request,DESC1 widths/format/sample/usage/count,0x14262fb01,match,desc1 [rbp-0x69]: w/h req+0x20/+0x24; fmt specials; Stereo 0; SampleDesc 1/0; usage; count; scaling; alpha; flags,2026-12-30
+request,DeviceRequest field sources,0x142673c80,match,"Init copies req+0x1c->inst+0x34, +0x2c->+0x44, +0xf8->+0xcc; 1426669f9 tests desc+0x40",2026-12-30
+request,FEATURE_LEVEL_11_1 primary,0x142666a74,match,"142666a74 mov dword [rsp+0x60],0xb100; 142666a30 [rsp+0x38]=1; fail at 142666aa1/aa6 triggers fallback",2026-12-30
+request,FRAME_LATENCY_WAITABLE_OBJECT 0x40 gate,0x14262faa4,mismatch,set only if [inst+0x80]!=0 && [present+0x49]!=0 && [req+0x45]!=0 (14262faa4..fb6f); not inst+0xb0 tearing path,2026-12-30
+request,PRESENT_ALLOW_TEARING 0x200,0x142630810,match,only nonzero present flag set is 0x200 (uVar5=0x200 path),2026-12-30
+request,RTV/SRV/UAV descriptor dims/mips,0x14266a18a,match,"RTV: Format,dim=4,Mip=0; SRV 3b0: Format,dim=4,MostDetailed=0,MipLevels=1; UAV 490: Format,dim=4,Mip=0",2026-12-30
+request,SCALING_STRETCH 0 / ALPHA_MODE_UNSPECIFIED 0,0x14262fafb,match,default new path r8/r9=0 -> Scale [rbp-0x49]=0; AlphaMode [rbp-0x41]=r12d=0,2026-12-30
+request,SDK_VERSION=7,0x14267d2bf,match,"14267d2bf mov dword [rsp+0x30],7; wrapper passes 7 to D3D11CreateDevice",2026-12-30
+request,SRV bit0 / UAV bit1 creation gates,0x14266a33d,match,"req+0x40&1 -> CreateShaderResourceView (vt+0x38), then &2 -> CreateUnorderedAccessView (vt+0x40)",2026-12-30
+request,SWAP_CHAIN_FLAG_0X800 0x800,0x14262fb75,match,"if inst+0xb0!=0 && swap_effect==4 -> bts eax,0xb (0x800) at 14262fb80",2026-12-30
+request,SWAP_EFFECT_DEFAULT comment,0x14262fb3b,mismatch,DESC1 SwapEffect is 0/4 (14262fae7/14262fb66); req+0x28 bit0 sets Flags [rbp-0x3d]; 0/2 only old path 14262fd84/fe78,2026-12-30
+request,SWAP_EFFECT_FLIP value 4,0x14262faf9,match,r8d=4 when inst+0xb0 && present+0x49; stored SwapEffect [rbp-0x45] at 14262fb66,2026-12-30
+request,SWAP_RESOURCE_RELEASE_ORDER,0x14266bd90,match,"releases +0xa8,+0xd0,+0x100,+0x118 in order (texture,RTV,SRV,UAV), null-checked",2026-12-30
+request,VIEW_FORMAT_SPECIAL_CASES 6,0x14266a135,match,"switch 0x83->0x38,84->0x29,85/86->0x2e,87->0x15,88->0x3d; default table 1434965d0",2026-12-30
+request,VIEW_FORMAT_TABLE 64 dwords,0x1434965d0,match,img.read 0x1434965d0 and 0x14348bf10 both == crate 64-dword array; byte-identical,2026-12-30
+request,fallback six levels,0x142666aae,match,"143498670 dwords b000,a100; 143498678 a000,9300; 142666ae5..af0 9200,9100; 142666afe count=6",2026-12-30
+request,feature override no retry,0x142666a28,match,"cmp [inst+0xcc],0; nonzero path passes &inst+0xcc as 1-level list; no fallback path",2026-12-30
+request,present_flags 4-condition expression,0x1426307a0,match,inst+0xb0 && [present+0x60]==0 && [present+0x48]==0 && [present+0x49]!=0 -> 0x200,2026-12-30
+request,resize_steps()/callbacks,0x14265ff70,match,14265ff70 jmp 14266bd90; 14265ff80 calls 14266a060; ResizeBuffers args count/w/h/fmt/flags0 at 142632577..59b,2026-12-30
+request,swap_chain_format(),0x14262fb0d,mismatch,"swap-chain does only 0x20->28/0x25->87 else table; table[0x83..88]=37,28,2d,2d,14,67; crate applies view specials 38,29,2e,2e,15,3d",2026-12-30
+request,sync interval chain,0x14262fa10,match,view+0x54 -> req+0x34; InitSwapChain 14262fa10 writes present+0x60; UpdateSwapChain 1426325e2; Present reads [param_3+0x60],2026-12-30
+request,"usage other bits ""not read""",0x14266a24e,mismatch,full dword [req+0x40] loaded; bits0..5 packed into device+0xb8 mask 0x3f at 14266a2f5,2026-12-30
+request,usage_bits_from_buffer_usage / bit mapping,0x14262fa74,match,0x10 bit0 and 0x400 bit1 in BufferUsage; DXGI_USAGE constants correct,2026-12-30
+request,view_format(),0x14266a135,match,six specials before table; 0x1f -> table[31]=28,2026-12-30
+state,0x0c RT/DSV clears/releases/final bind,0x14266d36b,match,"per 0x30 row: native=[view+0x10]; action=row+0x10; 0 release vt+0x3b0 at 0x14266d400, 2 clear vt+0x190 at 0x14266d417; DSV block flags=(depth==2?1:0)|(stencil==2?2:0) at 0x14266d4a8..4c0; DSV release both 0 at 0x14266d49d; no block clears only sc+0x2b8 qword at 0x14266d4f0; OMSetRenderTargets vt+0x108 at 0x14266e54d with count/array/sc+0x2b8",2026-12-30
+state,0x0c alias unbind order,0x14266d524,match,"CS UAV flush inline 0x14266d524..65e; CS SRV flush inline 0x14266d669..797; per RTV outer (0x14266de6b loop to 0x14266d7c0) stages VS,PS,HS,DS,GS inner; then DSV target stages at 0x14266de7c; mask bt at 0x14266d820; setter runs even mask clear (0x14266d8b6..8db); live recompute each stage",2026-12-30
+state,0x0d pending resolve/release/final unbind,0x14266e55c,match,"RTV loop row+0x11 action 2/3 resolve at 0x14266e5d2 (dest record row+0x18 native+8/sub+0x34/format+0x30 table 0x1434965d0, source record row+0 native+8/sub+0x34); release action0/2 at 0x14266e5f5; DSV action/at block+0x11 and release_action+0x29; final OMSetRenderTargets(0,0,0) vt+0x108 at 0x14266e6ba",2026-12-30
+state,0x0e graphics reset,0x14266e6d3,match,"CB pending counts sc+0x420/670/8c0/b10/d60 zeroed (0x14266e6e3..6fb), FUN_1426790e0(CS? OM UAV sc+0xd1c8,ctx) at 0x14266e701, OM UAV count qword sc+0xddd8 and SRV count qwords sc+0x28b8/48e8/6918/8948/a978 zeroed, X+0x28..0x80 -> sc+0xf298; CS untouched; CB zero order precedes call (doc says after)",2026-12-30
+state,0x0f apply 12-step order/fields,0x14266e7a7,match,"steps: input layout S+8/ vt+0x88; topology S+0x58 vt+0xc0; VS S+0x10 vt+0x58; PS S+0x18 vt+0x48; DS S+0x20 vt+0x200; HS S+0x28 vt+0x1e0; GS S+0x30 vt+0xb8; DSS S+0x38 vt+0x120 with sc+0x54; blend kind S+0x40 vs sc+0x70 -> [device+0xa0] vt+0x48 at 0x14266e91f xmm2=sc+0x68,xmm3=sc+0x6c; blend state S+0x48 vt+0x118 sc+0x58,0xffffffff; RS S+0x50 vt+0x158; masks S+0x60..0xb8 -> sc+0xf228",2026-12-30
+state,0x1c sampler table/entries/call,0x14266f2a6,match,"call [0x143496b90+stage*8](ctx,start,n,args) stage byte R+0x18, start R+0x1c, count R+0x20, entries ptr R+0x28 first qword/0x20; table entries 0..3,6,7 -> 0x14266382c(+0xd0)/3798(+0x1e8)/37bc(+0x208)/14263dbd0(+0x100)/3800(+0x50)/37e0(+0x230); rows 4/5 null; handler has no null test (0x14266f304/310 call rax) contrary to state.rs:1420-1421",2026-12-30
+state,0x2b/0x2c cached rebinds,0x1426705a8,match,"0x2b byte R+0x18 -> sc+0x54, OMSetDepthStencilState(sc+0x38,sc+0x54) vt+0x120 at 0x1426705c5; 0x2c factor R+0x18..0x28 -> sc+0x58, OMSetBlendState(sc+0x40,sc+0x58,0xffffffff) vt+0x118 at 0x142670622. Comment says P+0x10 (wrong; should P+0x18)",2026-12-30
+state,0x2d blend arg stores/address,0x142670639,match,xmm2/xmm3 from [R+0x10] lanes2/3 -> sc+0x68/sc+0x6c at 0x142670654/65c; blend kind read sc+0x70; call [r14+0x38] vt+0x48 at 0x142670667. state.rs:1114 cites 0x14267065a (mid-instruction) for +0x68,2026-12-30
+state,0x2e compute reset,0x14267067b,match,"CS CB pending sc+0xfb0 zeroed at 0x14267068b before FUN_142678f30(sc+0xe1f8,ctx) at 0x142670691; CS UAV counts sc+0xee08 and CS SRV counts sc+0xc9a8 zeroed 0x1426706a2/6ad; X+0x80..0x98 -> sc+0xf2f0 0x1426706c2",2026-12-30
+state,0x2f compute shader,0x1426706e5,match,"CSSetShader([C+8],0,0) vt+0x228 at 0x1426706fb; copy C+0x10..0x28 -> sc+0xf280 (0x142670701..71d)",2026-12-30
+state,CB bind FUN_14265fc90,0x14265fc90,match,mask bt slot&63; write shadow +0x160+slot*0x10; dirty [handle!=0]<<slot&0x1f | dirty&~(1<<slot&63) at 0x14265fd31..44; untracked UploadConstants key stage<<20|slot<<16|num&0xfffffff offset first<<4 size num<<4 at 0x14265fdfa; tables 0x143496bf0/143496c30; pending=0,2026-12-30
+state,CB cache layout 0x250 stride,0x142661c40,match,"ctor bases 0x2c8..0xe58 stride 0x250; pending rows +0x08, count +0x158 (FUN_142676130 0x14267613e), shadow +0x160 (FUN_1426761ec uses (start+0x16)*0x10), dirty +0x240, device +0x248",2026-12-30
+state,CB enqueue FUN_142676130,0x142676130,match,"0x142676130: drop rows start<=slot<=(start-1)+count; per desc sync(device,[param1+0x248],d[0],4,0,ctx); compare shadow at (start+0x16)*0x10 fields view/+8/+c; append row+slot at +0x158; no D3D/nos dirty",2026-12-30
+state,CB unbind FUN_142660620,0x142660620,match,dirty runs lowest-first; shadow zeroed 0x1426606d0; untracked null setter table 0x143496bf0; tracked SyncBuffer handle0 then table 0x143496c30 zeros; dirty qword zero,2026-12-30
+state,"CB_MASK_INDEX [1,4,6,8,10]",0x1426753b5,match,"flush loads [rbx+0xf230],[+0xf248],[+0xf258],[+0xf268],[+0xf278] (indices 1,4,6,8,10) for CB bases 0x2c8,0x518,0x768,0x9b8,0xc08",2026-12-30
+state,CbDesc compare citation 0x1426761a6,0x142676130,mismatch,"state.rs:644 cites 0x1426761a6 but that is mov [rsp+0x70],rbp; comparisons are 0x1426761ec/1f5/1fe",2026-12-30
+state,GRAPHICS_ORDER vs MEMORY_ORDER,0x142674980,match,"flush loops SRV banks 0x10a8(VS),0x30d8(PS),0x5108(HS),0x7138(DS),0x9168(GS); end record same order; cb_apply masks match",2026-12-30
+state,OM UAV prune outside keep in flush,0x142675217,match,"flush 0x142675217..2d7: walk queue backward, outside ~keep bit -> upsert spare forward scan 0x142675256..2a3 and copy-last remove; covered bitmap over nonzero queue rows; live shadow slots not covered retired via FUN_142662aa0 at 0x14267530e/0x142675398",2026-12-30
+state,OM_UAV_KEEP_MASK index 3,0x1426751fe,match,"flush 0x1426751fe/0x14267520c loads [rbx+0xf240] (=index 3) and calls FUN_142679440(...,~mask)",2026-12-30
+state,REQUEUE_MASK_INDEX,0x14266d7c0,mismatch,"state.rs:1139 [0,2,4,5,6] vs client indices [0,2,5,7,9]: 0x0c loads rbp+0xf378,f388,f3a0,f3b0,f3c0 = sc+0xf298,f2a8,f2c0,f2d0,f2e0; FUN_142662aa0 loads [0x1e53],[0x1e55],[0x1e58],[0x1e5a],[0x1e5c]",2026-12-30
+state,RTV/DSV descriptor decode from row/block,0x14266d3c0,mismatch,client copies descriptor from [row+0]+0x10 to sc+0x238 (0x14266d3c0/3dc/3e0) and [block+0]+0x20 to sc+0x2b8 (0x14266d443/476/47a); row/block +8/+c never read; state.rs:1018-1074 decodes from row+0/+8/+c,2026-12-30
+state,SRV cache layout 0x2030 stride,0x1426611b0,match,"gap linear disasm: +0x1800 ptr base, +0x1808 ptr base+0xc00, +0x1810 counts, +0x1818 slots, +0x2018 live, +0x2020 start/count, +0x2028 device; six calls at +0x215/+0x61b/+0xa21/+0xe27/+0x122d/+0x1633 (0x10a8..0xb198)",2026-12-30
+state,SRV commit twins FUN_1426723c0/1e0/1c40/1e20/25a0,0x1426723c0,match,identical bodies except emitter 0x142663820(+0xc8)/141f83b10(+0x40)/14266378c(+0x1d8)/1426637b0(+0x1f8)/14263dbdc(+0xf8); contiguous slot runs; live bit [view!=0]<<slot&63; bsf/bsr start/count; swap queue/spare ptrs/counts,2026-12-30
+state,SRV flush twins FUN_142678bf0 etc,0x142678bf0,match,"count at +0x2024; live slots in [start,start+count) pushed if absent, view=0, live bit clear; memset 0x400 (128 ptrs); emitter call (VS 0x142663820 etc; CS 1426637d4 via FUN_1426788b0); start/count=0; second call no-op",2026-12-30
+state,SRV/UAV enqueue 0x16..0x1b/0x1e/0x1f,0x14266eb30,match,"shape start R+0x1c,count R+0x20,descs R+0x28; drop range; sync(device,d.resource,d.usage,bump,ctx) with bump=0 SRV (0x14266ebe8) and 1 UAV (0x14266f3e8,0x14266f528); queue row if shadow.view!=desc.view; no shadow write",2026-12-30
+state,Stage ids and CB memory order (0x2c8..0xe58),0x142661c40,match,"ctor stage bytes: 0x2c9=0(VS), 0x519=6(PS), 0x769=1(HS), 0x9b9=2(DS), 0xc09=3(GS), 0xe59=7(CS); bases 0x2c8/0x518/0x768/0x9b8/0xc08/0xe58",2026-12-30
+state,Tables 0x143496bf0/143496c30/143496b90,0x143496bf0,match,"dumped: CB table indices 0,1,2,3,6,7 (4,5 null) -> vt 0x38,0x1f0,0x210,0xb0,0x80,0x238; CB1 -> 0x3b8,0x3c0,0x3c8,0x3d0,0x3d8,0x3e0; samplers as above; secondary vtable 0x143497b78 +0x18=0x142674980",2026-12-30
+state,TestViewAlias FUN_14265fb90,0x14265fb90,match,both views nonzero; (int)key@+8 equal; mip bits0..3/4..7 and array bits8..18/19..29 overlap in both directions; GetResource via vt+0x38 and compare pointers; range masks verified in disasm,2026-12-30
+state,UAV cache layout 0x1030 stride,0x142661c40,match,"OM base 0xd1c8/CS 0xe1f8; +0xc00 queue ptr, +0xc08 spare ptr, +0xc10 counts, +0xc18 slots, +0x1018 live, +0x1020 start/count, +0x1028 device (ctor indices 0x1bb9..0x1c3e, 0x1dbf..0x1e44; FUN_1426790e0/678f30 disasm)",2026-12-30
+state,UAV commit FUN_142672970,0x142672970,match,"same run walk over +0xc00/+0xc10 slots +0xc18 live +0x1018 start +0x1020 count +0x1024; call [ctx+0x110] at 0x142672ac4 (0xffffffff,0,0,first,n,views,0); recompute/swap",2026-12-30
+state,UAV flush FUN_1426790e0/FUN_142678f30,0x1426790e0,match,"OM count +0x1024, loop +0x1020, live +0x1018, zero 0x200(64 ptrs), call vt+0x110 at 0x142679271 with 0xffffffff,0,0,start,count,buf,0; CS call vt+0x220 at 0x1426790a5 with start,count,buf,0; start/count=0",2026-12-30
+state,UploadConstants body stale open,0x1426798c0,match,"FUN_1426798c0 now read (3861 B): returns buffer ptr (0x142679b5a mov rax,[rdi]); args match state.rs sink; state.rs:938 'body is open in R3' stale",2026-12-30
+state,ViewDesc key producer stale open,0x142673600,mismatch,"state.rs:171 says producer open; FUN_142673600 writes +0 view, +8 resource hash key (fmix64-ish), +0xc range incl bits30..31; called by CreateRenderTargetView 0x142668c3a to view+0x10",2026-12-30
+state,caller attribution FUN_142678f30/UAV flush,0x142678f30,mismatch,"state.rs:558-560 says FUN_1426790e0 called by 0x0e and 0x00 (also FUN_142674580 0x1426745a8) and FUN_142678f30 by 0x2e,0x00 and 0x0c; actual direct calls to FUN_142678f30 only at 0x142670691 (0x2e) and 0x142671047 (0x00); 0x0c is inlined; FUN_1426788b0 called only at 0x142671057",2026-12-30
+state,compute blocks never read claim,0x142674580,mismatch,"FUN_142674580 (vtable 0x143497b78 slot +0x10; called from 0x30 at 0x14267074a and 0x31 at 0x1426707d4) reads sc+0xf280 [0x1e50], sc+0xf288 [0x1e51], sc+0xf290 [0x1e52], sc+0xf2f0 [0x1e5e]; also flushes OM UAV and 5 graphics SRV before CS work",2026-12-30
+state,compute copied block +0xf280..+0xf298,0x1426706e5,match,"0x2f copies C+0x10..0x28 to rbp+0xf360 (=sc+0xf280) at 0x142670701..0x14267071d; C=[record+0x18], shader=[C+8] via vt+0x228",2026-12-30
+state,compute mask block +0xf2f0..+0xf308,0x14267067b,match,0x2e copies X+0x80..0x98 to rbp+0xf3d0 (=sc+0xf2f0) at 0x1426706c2..0x1426706d8,2026-12-30
+state,end_record 0x00 order,0x14267102d,match,"0x14267102d case start: CS CB at 0x142671037, CS UAV 0x142671047, CS SRV 0x142671057, VS/PS/HS/DS/GS CB at 0x142671066..10a2, OM UAV 0x1426710b2, VS/PS/HS/DS/GS SRV at 0x1426710c2..1102; matches state.rs order",2026-12-30
+state,flush_before_draw step order,0x142674980,match,1 SRV retire RTVs [0x74] + DSV if view!=0 && range<0 (0x142674df2/e02); 2 FUN_142679440; 3 prune+retire; 4 CB binds masks 0xf230/248/258/268/278 at 0x1426753c0..41c; 5 OM commit 0x14267542b; 6 SRV commits 0x14267543a..476; 7 hazard trace unmodelled,2026-12-30
+state,module tests pin current behavior,0x14266c690,harness,"cargo test -p ow-render --lib state::tests => 34 passed; tests assert from_row action0 -> None, requeue[6] for GS, op_1c rows 4/5 no call, so they do not validate client truth",2026-12-30
+state,pipeline mask block +0xf228..+0xf280,0x14266e7a7,match,"0x0f copies S+0x60..0xb8 (0x58 B) to rbp+0xf308 (=sc+0xf228) at 0x14266e979..0x14266e9cd; flush reads indices 1,3,4,6,8,10 and hazard reads 0,2,5,7,9",2026-12-30
+state,requeue block +0xf298..+0xf2f0 copy,0x14266e6d3,match,0x0e copies X+0x28..0x80 to rbp+0xf378 (=sc+0xf298) at 0x14266e762..0x14266e79a; X = [record+0x18],2026-12-30
+state,resolve_subresource trait argument doc,0x14266e5d2,mismatch,"state.rs:962 doc says (destination, source view, format) but arg 3 is source_subresource and client passes both source subresource [view+0x34] and format from dest+0x30 via table 0x1434965d0",2026-12-30
+state,row_resolve action 0 release-only,0x14266e588,mismatch,0x0d reads action at row+0x11; action 0 releases at 0x14266e5d5/5f5; DSV action 0/2 & release_action 0/2 releases at 0x14266e67d/6a5; state.rs:1008 maps action 0 to None and resolve_pending_targets skips it (test 3175 pins None),2026-12-30
+state,sc base rbp+0xe0 and ctor call,0x14266c690,match,"lea rcx,[rbp+0xe0] at 0x14266c6ec; call 0x142661c40 at 0x14266c70a; sc=rbp+0xe0 implied by cmp [rbp+0xe8] with S+8 at 0x14266e7b0",2026-12-30
+state,stale OM UAV unbind FUN_142679440,0x142679440,match,"0x142679459 and rbp,[rcx+0x1018] (~keep&live); per live range slot with mask bit: test alias? no; contains queue(+0xc00/+0xc10) then spare(+0xc08/+0xc14); push desc+slot; zero view; clear live; call vt+0x110 at 0x14267958a (slot,1,&shadow,0); recompute when mask!=0",2026-12-30
+state,tracked_constant_buffers bit,0x142661de9,match,"mov eax,[rdx+0x390] 0x142661de9; store byte [rcx+0x2c8],al at 0x142661dfd; repeat 0x142661e3c; kept (>>0x1d)&1",2026-12-30
+state,upsert_spare scan direction,0x142674d70,mismatch,state.rs:342 comment says spare scanned from last row; client scans forward index 0 (0x142674d70 rax=spare_ptr increment 0x18; same 0x142675270). Behavior equivalent under unique-slot invariant; comment/implementation direction wrong,2026-12-30
+stream,IsRecording flag,0x142674070,match,"gap body 0x142674070 movzx eax,byte [rcx+0x4c]; ret; ctx+0x4c = S1+0x24",2026-12-30
+stream,Records iterator validation,0x14266c740,no-claim,"port safety guard (RecordError for size<8/truncated) not in client (trusted memory); port-only, no fidelity claim",2026-12-30
+stream,SEGMENT_BYTES/data capacity,0x142675e70,match,"0x142675e88 mov ecx,0x1ff0; 0x142675e8d sub rcx,rsi; 0x142675ea0 cmp r8,rcx; 0x142675ef1 add rbx,0x10; return rbx+aligned",2026-12-30
+stream,alloc rollover/link,0x142675e70,match,"0x142675eac test rcx,rcx; 0x142675eb1 pop host+8; 0x142675ed1 mov qword [rcx],0; 0x142675edb mov [rbx],rcx; 0x142675ee1 mov [rdi+0x10],rcx",2026-12-30
+stream,end output zeroing,0x14266c501,mismatch,"doc zeroes 16-byte output; actual 0x14266c501 xor ecx,ecx; 0x14266c503 mov word [rdi],cx; 0x14266c506 mov dword [rdi+4],ecx (bytes 0-1 and 4-7 only)",2026-12-30
+stream,end record 0/8,0x14266c4e0,match,0x14266c4f0 edx=8; 0x14266c4f5 rcx+=0x28; 0x14266c4fc call alloc; 0x14266c509 [rax]=0; 0x14266c50b [rax+4]=8; 0x14266c515/518 clear ctx+0x4c/0x74,2026-12-30
+stream,fresh-segment zero initialisation,0x142675e70,unread,open remains: host[0] vt+0x18 allocator body not identified in this audit; stream.rs:31-34 open,2026-12-30
+stream,host vtable receiver/args,0x142675eba,mismatch,"doc host->vt[+0x18](host,2000,10); actual 0x142675ea5 rdx=[rdi] host wrapper; 0x142675eba rcx=[rdx] receiver; 0x142675ec8 rax=[rcx]; 0x142675ecb call [rax+0x18] args edx=2000 r8d=10",2026-12-30
+stream,replay cursor/opcode/size offsets,0x14266c690,match,0x14266c740..762 size [rdi+rbx+0x14] added to [r13+0x20] compare [rbx+8]; 0x14266c7b7 opcode [rdi+rbx+0x10] cmp 0x3f table 0x142671154; payload cursor+0x18,2026-12-30
+stream,reset free-list and restart,0x1426646d0,match,0x1426646e2..6f9 push chain head..tail onto host+8; 0x14266472f..73e head/write/replay=seg; +0x20=0; +0x24=1; data not cleared,2026-12-30
+stream,round_up formula,0x142675e70,match,"0x142675e90 mov r9d,[rbx+8]; 0x142675e94 dec r9d; 0x142675e97 add r9d,r8d; 0x142675e9a neg r8d; 0x142675e9d and r8d,r9d; 0x142675ee5 lea eax,[r8+rsi]; 0x142675eee mov [rbx+8],eax",2026-12-30
+stream,segment header next/used/pad,0x1426646d0,match,"0x142664727 mov qword [rcx],0; 0x14266472c mov dword [rcx+8],0; data +0x10; 0x14266473e mov byte [rbx+0x24],1",2026-12-30
+stream,side copier dwords,0x142660bd0,match,"0x142660be5 mov r8d,4; 0x142660beb lea edx,[rsi*4]; 0x142660bf2 call FUN_142675e70; copy loop dwords",2026-12-30
+stream,side copier qwords,0x142660c80,match,"0x142660c95 mov r8d,8; 0x142660c9b lea edx,[rsi*8]; 0x142660ca2 call FUN_142675e70; copy loop qwords",2026-12-30
+stream,two stream slots and ctor,0x142664690,match,"0x1426646a8 call reset(ctx+0x28,host); 0x1426646b1 lea rcx,[rdi+0x50]; 0x1426646c2 jmp reset; host=rdx+0x10",2026-12-30

@@ -3,8 +3,9 @@
 //! dispatch, the render-graph master's family table and the final composite's
 //! constant block.
 //!
-//! Read from the current image (`work/specs/R4-engine-producer.md` sections 4,
-//! 5, 7 and 11; every address below is an instruction or data address in
+//! Read from the current image (`dev/data/render_units.csv` rows 276–322 and
+//! `E:/overwatch-research/work/flood/ranges/0x141e41550-0x141e6ec20.md`;
+//! every address below is an instruction or data address in
 //! `Overwatch_clean.exe`).
 //!
 //! **The catalogue.** The factory allocates 28 pass objects in a fixed order
@@ -19,10 +20,10 @@
 //!
 //! **Three variants.** The factory branches on `*(int*)(ctx+0x18f0)` twice:
 //! `== 1` keeps Standard Opaque at `0x603 | 0x2000 | 4` and creates neither
-//! Opaque Forward pass (`0x141e6c822`); `== 2` sets Standard Opaque to `7` and
-//! creates neither Opaque Forward pass nor Background Opaque (`0x141e6cb79`);
-//! any other value creates both Opaque Forward passes and Background Opaque.
-//! [`PassVariant`] names the three; the spec's "last write wins: `7`" is the
+//! Opaque Forward pass (`0x141e6c822`); every other variant creates both
+//! Opaque Forward passes (`0x141e6c848`), and `== 2` only skips Background
+//! Opaque on top (created at `0x141e6cb99` otherwise) and sets Standard Opaque
+//! to `7`. [`PassVariant`] names the three; the "last write wins: `7`" is the
 //! `== 2` column only.
 //!
 //! **Grids.** Grid A (`ctx+0x10`, 21 pass types × 15 bits, head pointers at
@@ -32,21 +33,19 @@
 //! bit. Grid B (`ctx+0x9e8`, 21 families × 16 slots, count per family at
 //! `ctx+0x1468 + family*4`) is appended to in the same source order, the three
 //! conditionally created passes only when they exist. Both are built by
-//! [`PassTables::build`].
+//! [`PassTables::build`]. Grid A's consumer is `FUN_141e66ae0`: it walks
+//! `ctx+0x10 + (byte[pass+0x4f]*0xf + byte[pass+0x4e])*8` and the pass list
+//! from `[cell+3]`.
 //!
 //! **Dispatch.** `FUN_141e6b0e0` (`0x141e6b0e0`) begins the family on the
-//! draw context (`dc->vt[+0x90]`, `0x141e6b0f4`) and draws every slotted pass
-//! of the family whose `+0x9f8` item list is non-zero (`0x141e6b119`):
+//! draw context (`dc->vt[+0x90]`, call at `0x141e6b127`) and draws every
+//! slotted pass of the family whose `+0x9f8` item list is non-zero
+//! (`0x141e6b14f`):
 //! [`PassTables::dispatch_family`]. The render-graph master `FUN_141e5e6e0`
 //! dispatches eleven families directly; [`MASTER_DIRECT_DISPATCHES`] pins
 //! their call sites and guards.
 //!
-//! **Open.** The `+0x9fc` value the allocator hands the init (the `|=` writes
-//! start from it; the allocator behind `*(*_DAT_144188200 + 0x30)` is not in
-//! the image — [`PassTables::build`] passes `0` and
-//! [`PassTables::build_with_mask_base`] takes it explicitly); the
-//! `FUN_141f529b0` gate every init returns through (`0x141f7a739`); the
-//! consumer of grid A; the per-family names; the composite's field names.
+//! **Open.** The per-family names; the composite's field names.
 
 use std::fmt;
 
@@ -242,7 +241,10 @@ impl Creation {
 pub enum Construction {
     /// The factory stamps `vtable` itself.
     Stamped { vtable: u64 },
-    /// The factory calls a ctor that stamps `vtable`.
+    /// The factory calls a ctor (`0x141e65550` stamps `0x14333b238`,
+    /// `0x141f64980` stamps `0x14335c1d0`), then overrides the stamp for
+    /// OutlineHQ (`0x14333b290`) and Screen Particles (`0x14333b320`);
+    /// `vtable` is the final stamp.
     Ctor { function: u64, vtable: u64 },
 }
 
@@ -271,7 +273,8 @@ pub struct PassSpec {
 
 impl PassSpec {
     /// The `+0x9fc` mask after the init's write and the factory's writes for
-    /// `variant`, starting from the allocator's memory value `base`.
+    /// `variant`, starting from the memory value `base` (the client's is
+    /// always 0: the base initializer `FUN_141f529b0` zeroes it).
     pub fn type_mask(&self, variant: PassVariant, base: u32) -> u32 {
         let mut mask = base;
         if let Some(write) = self.init_mask {
@@ -810,8 +813,11 @@ pub const REGISTRATIONS: [(u8, PassId); 41] = [
 ];
 
 /// The grid B appends in factory source order (`0x141e6d2a3..0x141e6d70c`),
-/// as `(family, pass)`. A pass the variant does not create is skipped: the
-/// factory guards exactly those three appends with a null test.
+/// as `(family, pass)`; family `0x11`'s four stores sit at
+/// `0x141e6d66d/0x141e6d689/0x141e6d6a2/0x141e6d6be`. A pass the variant does
+/// not create is skipped: the factory guards its stores with a null test —
+/// 7 guarded stores (`local_c8` ×3, `local_b0` ×2, `local_res8` ×2) for the
+/// 3 conditionally created passes.
 pub const FAMILY_SLOT_APPENDS: [(u8, PassId); 48] = [
     (0x0, PassId::FogDensityParticles),
     (0x1, PassId::DepthPrepass),
@@ -855,8 +861,8 @@ pub const FAMILY_SLOT_APPENDS: [(u8, PassId); 48] = [
     (0x9, PassId::OpaqueForward1),
     (0x10, PassId::LensFlares),
     (0x11, PassId::AfterDofUnsortedTranslucency),
-    (0x11, PassId::WaterDecal),
     (0x11, PassId::AfterDofTransparentDecals),
+    (0x11, PassId::AfterDofTranslucency),
     (0x11, PassId::LensFlares),
     (0x12, PassId::Outline),
     (0x12, PassId::ScreenParticles),
@@ -883,18 +889,19 @@ pub struct PassTables {
     pub family_counts: [u32; PASS_TYPE_COUNT],
     /// `ctx+0x14c8` (Translucency).
     pub ctx_14c8: Option<PassId>,
-    /// `ctx+0x14d0` (Lens Flares; stored when its init returns non-zero).
+    /// `ctx+0x14d0` (Lens Flares, `0x141e6cee5`).
     pub ctx_14d0: Option<PassId>,
-    /// `ctx+0x14d8` (SkyModels; stored when its init returns non-zero).
+    /// `ctx+0x14d8` (SkyModels, `0x141e6bb75`).
     pub ctx_14d8: Option<PassId>,
     /// `ctx+0x14e0` (Water).
     pub ctx_14e0: Option<PassId>,
 }
 
 impl PassTables {
-    /// Run the factory for `variant` with the allocator's `+0x9fc` memory
-    /// value `mask_base` (see the module's open note).
-    pub fn build_with_mask_base(variant: PassVariant, mask_base: u32) -> Self {
+    /// Run the factory for `variant`. The `+0x9fc` mask starts at 0: the base
+    /// initializer `FUN_141f529b0` zeroes the `0x9f8` qword (mask included,
+    /// `0x141f529d1`) before every init and always returns 1 (`0x141f529f9`).
+    pub fn build(variant: PassVariant) -> Self {
         let mut tables = Self {
             variant,
             masks: [0; PASS_COUNT],
@@ -913,14 +920,14 @@ impl PassTables {
             if !spec.created.created_in(variant) {
                 continue;
             }
-            let mask = spec.type_mask(variant, mask_base);
+            let mask = spec.type_mask(variant, 0);
             tables.masks[pass.index()] = mask;
             // The four `stored_at` writes: Translucency (`ctx+0x14c8`,
-            // `0x141e6c34d`) and Water (`ctx+0x14e0`, `0x141e6ca41`) are
-            // unconditional; SkyModels (`ctx+0x14d8`, `0x141e6bb75`) and Lens
-            // Flares (`ctx+0x14d0`, `0x141e6cee5`) only when their init
-            // returns non-zero, which this port takes as always true (the
-            // `FUN_141f529b0` gate behind that return is open).
+            // `0x141e6c34d`), Water (`ctx+0x14e0`, `0x141e6ca41`), SkyModels
+            // (`ctx+0x14d8`, `0x141e6bb75`) and Lens Flares (`ctx+0x14d0`,
+            // `0x141e6cee5`) are all unconditional — the base initializer
+            // `FUN_141f529b0` before each init always returns 1
+            // (`0x141f529f9`).
             match spec.stored_at {
                 Some(0x14c8) => tables.ctx_14c8 = Some(pass),
                 Some(0x14d0) => tables.ctx_14d0 = Some(pass),
@@ -945,11 +952,6 @@ impl PassTables {
             }
         }
         tables
-    }
-
-    /// Run the factory for `variant` with a zero `+0x9fc` base.
-    pub fn build(variant: PassVariant) -> Self {
-        Self::build_with_mask_base(variant, 0)
     }
 
     /// `FUN_141e6b970(ctx, type, pass)` (`0x141e6b970`): link the pass into
@@ -986,7 +988,8 @@ impl PassTables {
 
     /// `FUN_141e6b0e0(ctx, dc, arg3, family)` (`0x141e6b0e0`): the passes
     /// the family would draw. The begin call `dc->vt[+0x90](dc, ctx+0x1600,
-    /// *(u32*)(ctx+0x18d0), *(u32*)(ctx+0x18d4))` happens once before the
+    /// *(f32*)(ctx+0x18d0), *(f32*)(ctx+0x18d4))` — the args are `f32`, loaded
+    /// by `movss` (`0x141e6b0fe`, `0x141e6b109`) — happens once before the
     /// loop (`0x141e6b127`) whatever the family holds; a slotted pass is
     /// drawn (`pass->vt[+0x30](pass, dc, arg3, family)`) when its `+0x9f8`
     /// item list head is non-zero (`0x141e6b14f`); the draw call is `0x141e6b164`. `has_items` answers that
@@ -1010,8 +1013,9 @@ impl PassTables {
 pub enum MasterGuard {
     /// `(flags >> 0x13) & 1` (`bt $0x13`).
     Bit19Flags,
-    /// `ok0`: `F+0x8e8 != 0 && st == 0 && D+0xa8 != -1`, and the RT size
-    /// test when `V+0x1280 != -1` (`0x141e5e7fd..0x141e5ee5c`).
+    /// `ok0`: `F+0x8e8 != 0 && st == 0 && D+0xa8 != -1` and the RT size test
+    /// at `0x141e5ee18` when `V+0x1280 != -1` (the whole predicate spans
+    /// `0x141e5e7a1..0x141e5ee7b`).
     Ok,
     /// No guard.
     None,
@@ -1047,7 +1051,8 @@ pub struct MasterDispatch {
 }
 
 /// The eleven direct family dispatches of `FUN_141e5e6e0`, in chain order
-/// (section 11; the `%r9d` immediates are at `call_site - 6`).
+/// (the `%r9d` immediates sit at `call_site - 7`; family 1 uses
+/// `mov r9d, %esi`).
 pub const MASTER_DIRECT_DISPATCHES: [MasterDispatch; 11] = [
     MasterDispatch {
         order: 1,
@@ -1061,7 +1066,7 @@ pub const MASTER_DIRECT_DISPATCHES: [MasterDispatch; 11] = [
         call_site: 0x141e5f3f1,
         family: 0x4,
         guard: MasterGuard::Ok,
-        target_bind: "(C, &V+0x1280, V+0x1288, 1) @0x141e5f38d, then (vt+0x200)(C, dev+0x68)",
+        target_bind: "(C, stack copy of *(V+0x1280), V+0x1288, 1) @0x141e5f38d, then (vt+0x200)(C, dev+0x68)",
     },
     MasterDispatch {
         order: 3,
@@ -1082,7 +1087,7 @@ pub const MASTER_DIRECT_DISPATCHES: [MasterDispatch; 11] = [
         call_site: 0x141e5fcde,
         family: 0x5,
         guard: MasterGuard::Ok,
-        target_bind: "(C, &V+0x1280, V+0x1288, 1) @0x141e5fc7a",
+        target_bind: "(C, stack copy of *(V+0x1280), V+0x1288, 1) @0x141e5fc7a",
     },
     MasterDispatch {
         order: 6,
@@ -1117,7 +1122,7 @@ pub const MASTER_DIRECT_DISPATCHES: [MasterDispatch; 11] = [
         call_site: 0x141e60691,
         family: 0x9,
         guard: MasterGuard::Ok,
-        target_bind: "(C, &V+0x1280, V+0x1288, 1) @0x141e6062d",
+        target_bind: "(C, stack copy of *(V+0x1280), V+0x1288, 1) @0x141e6062d, then (vt+0x200)(C, dev+0x68) @0x141e60678",
     },
     MasterDispatch {
         order: 11,
@@ -1182,7 +1187,7 @@ pub const MASTER_INDIRECT_DISPATCHES: [IndirectDispatch; 5] = [
         call_site: 0x141e60856,
         callee: 0x141e60a00,
         families: &[0x11, 0x12, 0x14],
-        guard: "st == 0 && !local_5e2",
+        guard: "st == 0 && local_5e2 != 0",
     },
 ];
 
@@ -1209,9 +1214,12 @@ pub struct CompositeInput {
     pub sc_80c: u32,
     /// `*(byte*)(sc+0x81c)`.
     pub sc_81c: u8,
-    /// HDR only: `tmp+0x58` of the `settings->vt[+0x458](settings, tmp)` block.
+    /// HDR only: the `u32` read at `tmp+0x28` of the
+    /// `settings->vt[+0x458](settings, tmp)` block — block offset `+0x58`
+    /// (`0x141df2679`).
     pub hdr_tmp_58: u32,
-    /// HDR only: `tmp+0x60` of the same block.
+    /// HDR only: the `u32` read at `tmp+0x30` of the same block — block
+    /// offset `+0x60` (`0x141df2683`).
     pub hdr_tmp_60: u32,
     /// HDR only: the `u32` `settings->vt[+0x450](settings)` returns.
     pub setting_450: u32,
@@ -1537,7 +1545,8 @@ mod tests {
             masks(PassVariant::Variant2)[PassId::StandardOpaque.index()],
             0x7
         );
-        // The `|=` writes start from the allocator's memory value.
+        // The `|=` writes start from the base value (always 0 in the
+        // client); a non-zero base pins Or against Set.
         assert_eq!(
             PassId::Outline
                 .spec()
@@ -1824,8 +1833,8 @@ mod tests {
             names(17),
             [
                 "After DOF Unsorted Translucency",
-                "Water Decal",
                 "After DOF Transparent Decals",
+                "After DOF Translucency",
                 "Lens Flares"
             ]
         );

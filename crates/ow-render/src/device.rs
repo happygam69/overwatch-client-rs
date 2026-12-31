@@ -200,6 +200,9 @@ pub const BLEND_OP_TABLE: [D3D11_BLEND_OP; 6] = [
 ];
 
 /// The cull mode table `0x143496b00` (4 dwords): `NONE`, `FRONT`, `BACK`, 0.
+/// Only the table's index and stride are image-read (`chunk_1817.txt:3431`);
+/// the dword values live in `.rdata`, which the flood corpus does not dump,
+/// so the 1/2/3 D3D11-enum order and the trailing 0 are inference.
 pub const CULL_TABLE: [D3D11_CULL_MODE; 4] = [
     D3D11_CULL_MODE(1),
     D3D11_CULL_MODE(2),
@@ -1957,11 +1960,14 @@ pub struct DeviceResources<'a> {
     constant_ranges: HashMap<u32, ConstantRange>,
 }
 
-/// One row of `UploadConstants`' per-range table (`{u32 id, u32 next, ptr buffer}`).
+/// One row of `UploadConstants`' per-range table (`{u32 id, u32 next, ptr buffer}`)
+/// plus the buffer's `ByteWidth`: the client's ring row is never sized to a
+/// first upload, so a later larger upload recreates the range buffer.
 #[derive(Clone, Debug)]
 pub struct ConstantRange {
     pub id: u32,
     pub hash: u32,
+    pub byte_width: u32,
     pub buffer: Option<ID3D11Buffer>,
 }
 
@@ -2261,7 +2267,7 @@ impl<'a> DeviceResources<'a> {
                     advance_epoch(state, index);
                 }
             } else {
-                let mapped = map_resource(ctx, &native, SYNC_MAP_KIND)?;
+                let (resource, mapped) = map_resource(ctx, &native, SYNC_MAP_KIND)?;
                 let size = state.size as usize;
                 let bytes = state
                     .shadow
@@ -2269,7 +2275,7 @@ impl<'a> DeviceResources<'a> {
                     .and_then(|shadow| shadow.get(..size))
                     .ok_or(Error::MissingShadow(buffer))?;
                 copy_to_mapped(&mapped, bytes);
-                unmap_resource(ctx, &native);
+                unmap_resource(ctx, &resource);
                 let epoch = state.word_10 >> 8;
                 state.stamp_14 = (state.stamp_14 & !STAMP_MASK) | (epoch & STAMP_MASK);
                 let row = &mut state.rows[index];
@@ -2331,27 +2337,39 @@ impl<'a> DeviceResources<'a> {
             .or_insert_with(|| ConstantRange {
                 id,
                 hash: constant_range_hash(id),
+                byte_width: 0,
                 buffer: None,
             });
         let range = self
             .constant_ranges
             .get_mut(&id)
             .ok_or(Error::MissingObject("constant range"))?;
-        if range.buffer.is_none() {
+        // The client's 64-KiB ring is never first-size-capped; a larger
+        // upload recreates the range buffer at the new 16-aligned width.
+        if range.byte_width < size {
             let desc = D3D11_BUFFER_DESC {
-                ByteWidth: size,
+                ByteWidth: (size + 0xf) & !0xf,
                 Usage: D3D11_USAGE(2),
                 BindFlags: BIND_CONSTANT_BUFFER,
                 CPUAccessFlags: 0x1_0000,
                 MiscFlags: 0,
                 StructureByteStride: 0,
             };
-            range.buffer = Some(create_native_buffer(self.device, &desc, "UploadConstants")?);
+            let native = create_native_buffer(self.device, &desc, "UploadConstants")?;
+            range.buffer = Some(native);
+            range.byte_width = desc.ByteWidth;
         }
+        let byte_width = range.byte_width;
+        // Never write past the mapped buffer's ByteWidth.
+        let limit = byte_width.saturating_sub(offset).min(size);
         let target = range
             .buffer
             .clone()
             .ok_or(Error::MissingObject("UploadConstants buffer"))?;
+        if limit == 0 {
+            // Nothing fits; an empty box would only trip the D3D debug layer.
+            return Ok(Some(target));
+        }
         if dirty {
             let source = self
                 .sync_buffer_for_usage(buffer, SYNC_ANY, false, None)?
@@ -2360,22 +2378,22 @@ impl<'a> DeviceResources<'a> {
                 left: offset,
                 top: 0,
                 front: 0,
-                right: offset.wrapping_add(size),
+                right: offset.wrapping_add(limit),
                 bottom: 1,
                 back: 1,
             };
             copy_subresource_region(ctx, &target, &source, &region)?;
             return Ok(Some(target));
         }
-        let mapped = map_resource(ctx, &target, UPLOAD_MAP_KIND)?;
+        let (resource, mapped) = map_resource(ctx, &target, UPLOAD_MAP_KIND)?;
         let bytes = self
             .buffers
             .get(&buffer)
             .and_then(|state| state.shadow.as_ref())
-            .and_then(|shadow| shadow.get(offset as usize..offset as usize + size as usize))
+            .and_then(|shadow| shadow.get(offset as usize..(offset + limit) as usize))
             .ok_or(Error::MissingShadow(buffer))?;
         copy_to_mapped(&mapped, bytes);
-        unmap_resource(ctx, &target);
+        unmap_resource(ctx, &resource);
         Ok(Some(target))
     }
 
@@ -2672,16 +2690,16 @@ impl<'a> DeviceResources<'a> {
         };
         let handle = self.allocate_handle();
         if is_depth_stencil_format(resolved.format) {
+            record.key = depth_stencil_key(
+                resolved.base_mip,
+                resolved.first_slice,
+                resolved.array_size,
+                resolved.format,
+            );
             let native_desc = depth_stencil_view_desc(&resolved)?;
             if let Some((resource, _)) = texture.as_ref() {
                 let dsv = create_depth_stencil_view(self.device, resource, &native_desc)?;
                 record.hash = view_resource_hash!(dsv);
-                record.key = depth_stencil_key(
-                    resolved.base_mip,
-                    resolved.first_slice,
-                    resolved.array_size,
-                    resolved.format,
-                );
                 self.resources.insert_depth_stencil(handle, dsv);
             }
         } else {
@@ -2855,6 +2873,48 @@ impl<'a> DeviceResources<'a> {
         self.resources.insert_sampler(handle, native);
         Ok(handle)
     }
+
+    // -- destruction ------------------------------------------------
+
+    /// `pm_dx11`'s per-type destroy belt (`FUN_14266b580..be10`): release
+    /// the native object behind `handle` — dropping its row releases the
+    /// COM reference — and remove the row from every table that owns it.
+    /// An unknown handle is an error, never a guessed release.
+    pub fn destroy_object(&mut self, handle: Handle) -> Result<(), Error> {
+        let mut known = false;
+        known |= self.buffers.remove(&handle).is_some();
+        known |= self.shaders.remove(&handle).is_some();
+        known |= self.pipelines.remove(&handle).is_some();
+        known |= self.views.remove(&handle).is_some();
+        let tables = &mut self.resources;
+        known |= tables.resources.remove(&handle).is_some();
+        known |= tables.render_targets.remove(&handle).is_some();
+        known |= tables.depth_stencils.remove(&handle).is_some();
+        known |= tables.shader_resources.remove(&handle).is_some();
+        known |= tables.unordered_accesss.remove(&handle).is_some();
+        known |= tables.samplers.remove(&handle).is_some();
+        known |= tables.input_layouts.remove(&handle).is_some();
+        known |= tables.vertex_shaders.remove(&handle).is_some();
+        known |= tables.pixel_shaders.remove(&handle).is_some();
+        known |= tables.depth_stencil_states.remove(&handle).is_some();
+        known |= tables.blend_states.remove(&handle).is_some();
+        known |= tables.rasterizer_states.remove(&handle).is_some();
+        known |= tables.queries.remove(&handle).is_some();
+        known |= tables.pipelines.remove(&handle).is_some();
+        known |= tables.render_states.remove(&handle).is_some();
+        known |= tables.compute_states.remove(&handle).is_some();
+        if known {
+            Ok(())
+        } else {
+            Err(Error::UnknownHandle(handle))
+        }
+    }
+
+    /// The belt's constant-range row, keyed by the range id rather than a
+    /// handle: dropping the row releases its upload buffer.
+    pub fn destroy_constant_range(&mut self, id: u32) -> Option<ConstantRange> {
+        self.constant_ranges.remove(&id)
+    }
 }
 
 /// `SyncBufferForUsage`'s `bump` (`0x142678535..0x142678560`): the buffer's
@@ -3000,11 +3060,14 @@ fn buffer_resource(buffer: &ID3D11Buffer) -> Result<ID3D11Resource, Error> {
         .map_err(|e| Error::windows("ID3D11Buffer as ID3D11Resource", e))
 }
 
+/// Map `buffer` and return the `ID3D11Resource` mapped with it, so the
+/// unmap needs no second fallible cast (the client's Map/Unmap pair
+/// `FUN_1426781b0` operates on the one resource).
 fn map_resource(
     ctx: &ID3D11DeviceContext,
     resource: &ID3D11Buffer,
     kind: D3D11_MAP,
-) -> Result<D3D11_MAPPED_SUBRESOURCE, Error> {
+) -> Result<(ID3D11Resource, D3D11_MAPPED_SUBRESOURCE), Error> {
     let resource: ID3D11Resource = resource
         .cast()
         .map_err(|e| Error::windows("ID3D11Buffer as ID3D11Resource", e))?;
@@ -3014,15 +3077,11 @@ fn map_resource(
     if mapped.pData.is_null() {
         return Err(Error::MissingObject("D3D11_MAPPED_SUBRESOURCE pData"));
     }
-    Ok(mapped)
+    Ok((resource, mapped))
 }
 
-fn unmap_resource(ctx: &ID3D11DeviceContext, resource: &ID3D11Buffer) {
-    let resource: ID3D11Resource = match resource.cast() {
-        Ok(resource) => resource,
-        Err(_) => return,
-    };
-    unsafe { ctx.Unmap(&resource, 0) };
+fn unmap_resource(ctx: &ID3D11DeviceContext, resource: &ID3D11Resource) {
+    unsafe { ctx.Unmap(resource, 0) };
 }
 
 /// The client's `memcpy` (`FUN_142efe2b0`) into a mapped buffer.
@@ -4545,5 +4604,49 @@ mod tests {
             })
             .unwrap();
         assert!(resources.resources().sampler(sampler).is_some());
+
+        // A larger upload recreates the range buffer at the new 16-aligned
+        // width instead of capping at the first-seen size.
+        let grown = resources
+            .upload_constants(constants, 0x1234_0001_0000_0002, 0, 0x30)
+            .unwrap()
+            .unwrap();
+        let range = resources.constant_ranges.get(&2).unwrap();
+        assert_eq!(range.byte_width, 0x30);
+        assert!(grown == *range.buffer.as_ref().unwrap());
+        resources.destroy_constant_range(2).unwrap();
+        assert!(resources.constant_ranges.get(&2).is_none());
+
+        // A null-texture depth view packs a non-zero DSV key with no D3D11
+        // call, and the destroy belt (`FUN_14266b580..be10`) removes every
+        // row it owns.
+        let views_before = resources.views.len();
+        let mut hollow = Vec::new();
+        for _ in 0..4 {
+            hollow.push(
+                resources
+                    .create_render_target_view(&view(0, 2, 0x84))
+                    .unwrap(),
+            );
+        }
+        for handle in &hollow {
+            let record = resources.view(*handle).unwrap();
+            assert_ne!(record.key, 0);
+            assert_eq!(record.key & 0xc000_0000, 0x4000_0000);
+        }
+        assert_eq!(resources.views.len(), views_before + 4);
+        for handle in hollow {
+            resources.destroy_object(handle).unwrap();
+        }
+        assert_eq!(resources.views.len(), views_before);
+        assert!(matches!(
+            resources.destroy_object(0x1234_0000),
+            Err(Error::UnknownHandle(0x1234_0000))
+        ));
+        resources.destroy_object(sampler).unwrap();
+        assert!(resources.resources().sampler(sampler).is_none());
+        resources.destroy_object(staging).unwrap();
+        assert!(resources.buffer(staging).is_none());
+        assert!(resources.resources().resource(staging).is_none());
     }
 }

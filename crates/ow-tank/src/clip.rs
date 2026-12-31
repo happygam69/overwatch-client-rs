@@ -2579,7 +2579,9 @@ pub fn decode_blend_records(bytes: &[u8]) -> Option<Vec<BlendRecordLane>> {
             base = v as usize;
         }
     }
-    if base == 0 {
+    // shortcut: the corpus has no clip-container parser record, so the 0x80
+    // floor is port-internal consistency with decode_general_records
+    if base < BODY {
         return None;
     }
     let u16_at = |o: usize| -> Option<u16> {
@@ -2930,8 +2932,14 @@ impl BlendPose {
             // lands). The card path stays the one verified sample-exact.
             let lanes = decode_general_records(file)?;
             let regs: Vec<Vec<KeyedTrack>> = lanes.into_iter().map(|l| l.tracks).collect();
+            // shortcut: a crafted clip can end the ids section early; a
+            // missing id makes skin_pose skip that record rather than panic
             let ids: Vec<u32> = (0..regs.len())
-                .map(|i| u32::from_le_bytes(file[0x80 + i * 4..0x84 + i * 4].try_into().unwrap()))
+                .map_while(|i| {
+                    file.get(0x80 + i * 4..0x84 + i * 4)
+                        .and_then(|b| b.try_into().ok())
+                        .map(u32::from_le_bytes)
+                })
                 .collect();
             return Some(BlendPose {
                 records: regs,
@@ -2943,8 +2951,14 @@ impl BlendPose {
         let regs = decode_blend_registers(file)?;
         // The first-section words, one per record: section [1]'s offset times
         // the words list, indexed by the record's slot.
+        // shortcut: a crafted clip can end the ids section early; a missing
+        // id makes skin_pose skip that record rather than panic
         let ids: Vec<u32> = (0..regs.len())
-            .map(|i| u32::from_le_bytes(file[0x80 + i * 4..0x84 + i * 4].try_into().unwrap()))
+            .map_while(|i| {
+                file.get(0x80 + i * 4..0x84 + i * 4)
+                    .and_then(|b| b.try_into().ok())
+                    .map(u32::from_le_bytes)
+            })
             .collect();
         Some(BlendPose {
             records: regs,

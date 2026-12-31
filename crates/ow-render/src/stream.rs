@@ -393,6 +393,44 @@ impl CommandStream {
             stream: self,
             segment: 0,
             offset: SEGMENT_HEADER,
+            poisoned: false,
+        }
+    }
+}
+
+/// A record the walk refuses: the port replays a file while the client
+/// replays its own trusted memory, so a record below the 8-byte prefix or
+/// past its segment's `used` bytes is an error instead of an OOB slice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecordsError {
+    /// A record's size is below the 8-byte prefix, so the walk cannot advance.
+    InvalidRecordSize {
+        segment: usize,
+        offset: usize,
+        size: u32,
+    },
+    /// A record runs past its segment's `used` bytes.
+    TruncatedRecord {
+        segment: usize,
+        offset: usize,
+        size: u32,
+        used: usize,
+    },
+}
+
+impl std::error::Error for RecordsError {}
+
+impl fmt::Display for RecordsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidRecordSize { segment, offset, size } => write!(
+                f,
+                "record at segment {segment} offset 0x{offset:x} has size 0x{size:x}, below the 8-byte prefix"
+            ),
+            Self::TruncatedRecord { segment, offset, size, used } => write!(
+                f,
+                "record at segment {segment} offset 0x{offset:x} declares 0x{size:x} bytes, only 0x{used:x} used"
+            ),
         }
     }
 }
@@ -404,12 +442,17 @@ pub struct Records<'s> {
     segment: usize,
     /// The next record's `P` in its segment's image.
     offset: usize,
+    /// Set once a record fails validation: the walk cannot advance past it.
+    poisoned: bool,
 }
 
 impl Iterator for Records<'_> {
-    type Item = RecordRef;
+    type Item = Result<RecordRef, RecordsError>;
 
     fn next(&mut self) -> Option<Self::Item> {
+        if self.poisoned {
+            return None;
+        }
         let segment = self.stream.segments.get(self.segment)?;
         let used = segment.used() as usize;
         let cursor = self.offset - SEGMENT_HEADER;
@@ -423,15 +466,28 @@ impl Iterator for Records<'_> {
             size: segment.u32_at(self.offset + 4),
         };
         if record.size < RECORD_PREFIX as u32 {
-            self.offset += used - cursor;
-        } else {
-            self.offset += record.size as usize;
+            self.poisoned = true;
+            return Some(Err(RecordsError::InvalidRecordSize {
+                segment: self.segment,
+                offset: self.offset,
+                size: record.size,
+            }));
         }
+        if cursor + record.size as usize > used {
+            self.poisoned = true;
+            return Some(Err(RecordsError::TruncatedRecord {
+                segment: self.segment,
+                offset: self.offset,
+                size: record.size,
+                used,
+            }));
+        }
+        self.offset += record.size as usize;
         if self.offset - SEGMENT_HEADER >= used {
             self.segment += 1;
             self.offset = SEGMENT_HEADER;
         }
-        Some(record)
+        Some(Ok(record))
     }
 }
 
@@ -658,7 +714,7 @@ mod tests {
         expected.push((tail.segment, tail.offset, 0x3f, 0x1ff0 - 12 * 0x20));
         let third = stream.alloc_record::<8>(0x00).at;
         assert_eq!(third.segment, 1);
-        let records: Vec<RecordRef> = stream.records().collect();
+        let records: Vec<RecordRef> = stream.records().map(Result::unwrap).collect();
         expected.push((third.segment, third.offset, 0, 8));
         let expected: Vec<RecordRef> = expected
             .into_iter()

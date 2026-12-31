@@ -150,7 +150,9 @@ fn model_group_reads_nested_groups_and_entries() {
 
 #[test]
 fn entity_reads_component_instance_data_records() {
-    let body_len = ENTITY_INSTANCE_TABLE_OFFSET + 2 * ENTITY_INSTANCE_RECORD_SIZE;
+    // The tail gives the records' relative targets room to land in-chunk
+    // (targets past the asset end are skipped, see the test below).
+    let body_len = ENTITY_INSTANCE_TABLE_OFFSET + 2 * ENTITY_INSTANCE_RECORD_SIZE + 0x50;
     let mut data = chunk(body_len);
     put_u64(&mut data, BODY_START, 0x0000_0400_0000_0001); // entity definition
     put_u64(&mut data, BODY_START + 8, 0x0000_01C0_0000_0002); // identifier
@@ -183,6 +185,41 @@ fn entity_reads_component_instance_data_records() {
             assert_eq!(e.instance_data[1].offset, records + 8 + 0x20);
         }
         other => panic!("expected Body::Entity, got {other:?}"),
+    }
+}
+
+#[test]
+fn entity_skips_instance_records_pointing_past_the_asset_end() {
+    let body_len = ENTITY_INSTANCE_TABLE_OFFSET + ENTITY_INSTANCE_RECORD_SIZE;
+    let mut data = chunk(body_len);
+    put_u32(&mut data, BODY_START + 56, 1);
+    let records = BODY_START + ENTITY_INSTANCE_TABLE_OFFSET;
+    put_u32(&mut data, records, 0xA462_03AB);
+    put_u32(&mut data, records + 4, 0x1000); // far past the chunk
+
+    let parsed = MapChunk::parse(&data, Kind::Entity).unwrap();
+    match &parsed.placeables[0].body {
+        Body::Entity(e) => assert!(e.instance_data.is_empty()),
+        other => panic!("expected Body::Entity, got {other:?}"),
+    }
+}
+
+#[test]
+fn short_light_body_reads_defaults_not_following_bytes() {
+    // A placeable declaring a 16-byte body inside a longer chunk: fields
+    // past the declared size must read defaults, not the bytes that follow
+    // (the client's placeable tier logs-and-skips, it does not over-read).
+    let mut data = chunk(LIGHT_BODY_SIZE);
+    put_f32s(&mut data, BODY_START + 48, &[9.0, 9.0, 9.0]); // color
+    // chunk() wrote the full size at HEADER_SIZE+20; shrink the placeable.
+    put_u32(&mut data, HEADER_SIZE + 20, COMMON_SIZE as u32 + 16);
+
+    let parsed = MapChunk::parse(&data, Kind::Light).unwrap();
+    let p = &parsed.placeables[0];
+    assert_eq!(p.translation, [0.0; 3]);
+    match &p.body {
+        Body::Light(l) => assert_eq!(l.color, [0.0; 3]),
+        other => panic!("expected Body::Light, got {other:?}"),
     }
 }
 
