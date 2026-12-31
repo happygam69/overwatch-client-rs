@@ -386,6 +386,7 @@ citations and 13 of `ow-casc`'s).
 | `dev/eng_tab.py` | Per-block reconstruction of ConstructEngineSubsystems (0x140554220). |
 | `dev/eng_verify_schedule.py` | Re-derive ConstructEngineSubsystems' schedule from the instruction stream. |
 | `dev/engine_slot_consumers.py` | Which functions consume which `[engine + slot]`, and what they do with it. |
+| `dev/entity_status.py` | Entity status ledger joining inventory entities to repo evidence and verification records. |
 | `dev/field_index.py` | Field-access index over the complete client image. |
 | `dev/find_field_writes.py` | Find the code that reads or writes one struct-field offset. |
 | `dev/fn.py` | Find and read the client's functions in the current image. |
