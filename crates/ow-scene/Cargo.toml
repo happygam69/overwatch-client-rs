@@ -9,6 +9,8 @@ repository.workspace = true
 description = "Map geometry from the install's own chunks and models, renderer-agnostic"
 
 [dependencies]
+ow-engine.workspace = true
+ow-sim.workspace = true
 ow-tank.workspace = true
 ow-casc.workspace = true
 glam.workspace = true

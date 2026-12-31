@@ -198,6 +198,8 @@ dependencies = [
  "bytemuck",
  "glam",
  "ow-casc",
+ "ow-engine",
+ "ow-sim",
  "ow-tank",
 ]
 

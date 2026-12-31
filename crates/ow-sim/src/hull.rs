@@ -102,7 +102,12 @@ fn world_quads(world: &MeshWorld, address: u64, count: usize) -> Vec<Quad> {
 ///   point/normal/residual (`0x142cd411c..0x142cd4148`).
 ///
 /// `None` is the client's miss: nothing written, `al = 0`.
-pub fn hull_sweep(record: &[u8], world: &MeshWorld, block: &[u8], xform: &[u8]) -> Option<[Quad; 3]> {
+pub fn hull_sweep(
+    record: &[u8],
+    world: &MeshWorld,
+    block: &[u8],
+    xform: &[u8],
+) -> Option<[Quad; 3]> {
     let start = quad_at(block, 0x00);
     let end = quad_at(block, 0x10);
     let position = quad_at(xform, 0x00);
@@ -363,13 +368,7 @@ mod tests {
     #[test]
     fn a_straight_sweep_through_the_face_hits_at_the_crossing() {
         let blob = element(&BOX_PLANES, 8);
-        let query = block(
-            [0.0, 0.0, 3.0, 0.0],
-            [0.0, 0.0, -3.0, 0.0],
-            1.0,
-            0.0,
-            0,
-        );
+        let query = block([0.0, 0.0, 3.0, 0.0], [0.0, 0.0, -3.0, 0.0], 1.0, 0.0, 0);
         let frame = xform(ORIGIN, IDENT);
         let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("the sweep enters");
         // dist = 1 - 3 = -2, B = -6, so tmax = -2 / -6 per lane.
@@ -386,13 +385,7 @@ mod tests {
         let blob = element(&BOX_PLANES, 8);
         // The `+x` face is parallel to the sweep and the start sits outside
         // it, so the very first plane rejects (`B == 0`, `dist < 0`).
-        let query = block(
-            [2.0, 0.5, 0.5, 0.0],
-            [2.0, 0.5, -3.0, 0.0],
-            1.0,
-            0.0,
-            1,
-        );
+        let query = block([2.0, 0.5, 0.5, 0.0], [2.0, 0.5, -3.0, 0.0], 1.0, 0.0, 1);
         let frame = xform(ORIGIN, IDENT);
         assert!(hull_sweep(&blob, &world(&blob), &query, &frame).is_none());
     }
@@ -412,13 +405,7 @@ mod tests {
             [0.0, 0.0, -1.0, 1.0],
         ];
         let blob = element(&order, 8);
-        let query = block(
-            [3.0, 0.0, 0.5, 0.0],
-            [0.5, 2.0, 0.5, 0.0],
-            1.0,
-            0.0,
-            1,
-        );
+        let query = block([3.0, 0.0, 0.5, 0.0], [0.5, 2.0, 0.5, 0.0], 1.0, 0.0, 1);
         let frame = xform(ORIGIN, IDENT);
         assert!(hull_sweep(&blob, &world(&blob), &query, &frame).is_none());
     }
@@ -437,13 +424,7 @@ mod tests {
             [0.0, -1.0, 0.0, 1.0],
         ];
         let blob = element(&order, 8);
-        let mut query = block(
-            [0.0, 0.0, 3.0, 0.0],
-            [0.0, 0.0, -3.0, 0.0],
-            1.0,
-            0.0,
-            0,
-        );
+        let mut query = block([0.0, 0.0, 3.0, 0.0], [0.0, 0.0, -3.0, 0.0], 1.0, 0.0, 0);
         query[0x20..0x30].copy_from_slice(&quad_bytes([0.2, 0.5, 1.0, 1.0]));
         let frame = xform(ORIGIN, IDENT);
         let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("one lane still lives");
@@ -454,39 +435,21 @@ mod tests {
     #[test]
     fn a_start_inside_answers_through_the_inside_path() {
         let blob = element(&BOX_PLANES, 8);
-        let query = block(
-            [0.0, 0.0, 0.0, 0.0],
-            [0.0, 0.0, 1.0, 0.0],
-            1.0,
-            0.0,
-            1,
-        );
+        let query = block([0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], 1.0, 0.0, 1);
         let frame = xform(ORIGIN, IDENT);
         let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("inside is a hit");
         assert_eq!(hit[0], [0.0, 0.0, 0.0, 0.0]);
         assert_eq!(hit[1], [0.0, 0.0, -1.0, 0.0]);
         assert_eq!(hit[2], [0.0; 4]);
         // The same start with the flag clear is a miss instead.
-        let query = block(
-            [0.0, 0.0, 0.0, 0.0],
-            [0.0, 0.0, 1.0, 0.0],
-            1.0,
-            0.0,
-            0,
-        );
+        let query = block([0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], 1.0, 0.0, 0);
         assert!(hull_sweep(&blob, &world(&blob), &query, &frame).is_none());
     }
 
     #[test]
     fn a_zero_length_inside_sweep_leaves_the_normal_unnormalised() {
         let blob = element(&BOX_PLANES, 8);
-        let query = block(
-            [0.2, 0.3, 0.4, 0.0],
-            [0.2, 0.3, 0.4, 0.0],
-            1.0,
-            0.0,
-            1,
-        );
+        let query = block([0.2, 0.3, 0.4, 0.0], [0.2, 0.3, 0.4, 0.0], 1.0, 0.0, 1);
         let frame = xform(ORIGIN, IDENT);
         let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("inside is a hit");
         assert_eq!(hit[0], [0.2, 0.3, 0.4, 0.0]);
@@ -498,13 +461,7 @@ mod tests {
     #[test]
     fn a_hull_without_planes_goes_straight_to_the_inside_path() {
         let blob = element(&[], 8);
-        let query = block(
-            [0.0, 0.0, 5.0, 0.0],
-            [0.0, 0.0, 1.0, 0.0],
-            1.0,
-            0.0,
-            1,
-        );
+        let query = block([0.0, 0.0, 5.0, 0.0], [0.0, 0.0, 1.0, 0.0], 1.0, 0.0, 1);
         let frame = xform(ORIGIN, IDENT);
         let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("no planes, flag set");
         assert_eq!(hit[0], [0.0, 0.0, 5.0, 0.0]);
@@ -519,16 +476,16 @@ mod tests {
         // back rotated to world z.
         let frame = xform(
             [1.0, 2.0, 3.0, 0.0],
-            [0.70710678, 0.0, 0.0, 0.70710678],
+            [
+                std::f32::consts::FRAC_1_SQRT_2,
+                0.0,
+                0.0,
+                std::f32::consts::FRAC_1_SQRT_2,
+            ],
         );
-        let query = block(
-            [1.0, 2.0, 6.0, 0.0],
-            [1.0, 2.0, 0.0, 0.0],
-            1.0,
-            0.0,
-            0,
-        );
-        let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("the rotated sweep enters");
+        let query = block([1.0, 2.0, 6.0, 0.0], [1.0, 2.0, 0.0, 0.0], 1.0, 0.0, 0);
+        let hit =
+            hull_sweep(&blob, &world(&blob), &query, &frame).expect("the rotated sweep enters");
         // The fraction is the crossing of the local y face — `dist = -2`,
         // `B = -6` before the rotation's own rounding, so `t` lands within a
         // rounding step of the straight case's `1/3`.
@@ -549,13 +506,7 @@ mod tests {
         let blob = element(&BOX_PLANES, 8);
         // Expansion 0.25 fails the analytic gate, so the descriptor goes to
         // the solver; the sweep aims at the corner and the radius admits it.
-        let query = block(
-            [1.0, 1.0, 4.0, 0.0],
-            [1.0, 1.0, -2.0, 0.0],
-            1.0,
-            0.25,
-            0,
-        );
+        let query = block([1.0, 1.0, 4.0, 0.0], [1.0, 1.0, -2.0, 0.0], 1.0, 0.25, 0);
         let frame = xform(ORIGIN, IDENT);
         let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("the solver accepts");
         // The solver publishes the residual as the fraction; the sweep passes
@@ -571,16 +522,15 @@ mod tests {
         let support: [u8; 16] = quad_bytes([1.0, 0.0, 0.0, 0.0]);
         blob.extend_from_slice(&support);
         let support_at = ARENA + 0x400;
-        let mut query = block(
-            [1.0, 0.0, 4.0, 0.0],
-            [1.0, 0.0, -2.0, 0.0],
-            1.0,
-            0.0,
-            0,
-        );
+        let mut query = block([1.0, 0.0, 4.0, 0.0], [1.0, 0.0, -2.0, 0.0], 1.0, 0.0, 0);
         query[0x30..0x38].copy_from_slice(&support_at.to_le_bytes());
         query[0x38..0x3c].copy_from_slice(&1i32.to_le_bytes());
-        query[0x40..0x50].copy_from_slice(&quad_bytes([0.0, 0.0, 0.70710678, 0.70710678]));
+        query[0x40..0x50].copy_from_slice(&quad_bytes([
+            0.0,
+            0.0,
+            std::f32::consts::FRAC_1_SQRT_2,
+            std::f32::consts::FRAC_1_SQRT_2,
+        ]));
         let frame = xform(ORIGIN, IDENT);
         assert!(hull_sweep(&blob, &world(&blob), &query, &frame).is_some());
     }
@@ -590,13 +540,7 @@ mod tests {
         let blob = element(&BOX_PLANES, 8);
         // Expansion exactly 0.005 stays on the analytic path, so the answer
         // is the analytic crossing rather than the solver's.
-        let query = block(
-            [0.0, 0.0, 3.0, 0.0],
-            [0.0, 0.0, -3.0, 0.0],
-            1.0,
-            0.005,
-            0,
-        );
+        let query = block([0.0, 0.0, 3.0, 0.0], [0.0, 0.0, -3.0, 0.0], 1.0, 0.005, 0);
         let frame = xform(ORIGIN, IDENT);
         let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("the analytic path");
         let t = -2.0f32 / -6.0f32;
@@ -614,13 +558,7 @@ mod tests {
             blob[at..at + 4].copy_from_slice(&13.37f32.to_le_bytes());
         }
         blob[0x20..0x28].copy_from_slice(&0xdead_beefu64.to_le_bytes());
-        let query = block(
-            [0.0, 0.0, 3.0, 0.0],
-            [0.0, 0.0, -3.0, 0.0],
-            1.0,
-            0.0,
-            0,
-        );
+        let query = block([0.0, 0.0, 3.0, 0.0], [0.0, 0.0, -3.0, 0.0], 1.0, 0.0, 0);
         let frame = xform(ORIGIN, IDENT);
         let hit = hull_sweep(&blob, &world(&blob), &query, &frame).expect("unchanged answer");
         let t = -2.0f32 / -6.0f32;

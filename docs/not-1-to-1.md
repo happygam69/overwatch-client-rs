@@ -82,7 +82,7 @@ differential-only (coverage gap).
 
 | area | client addresses | proven | missing |
 |---|---|---|---|
-| Map resolver | `0x14143b5c0`, `0x141ff5c80` | 34/34 chunks, 1,358 placeables, 229 models; bit-exact bounds; 63-variation pairing | counts are regression pins, not a client trace; the level-load GUID producer is unread |
+| Map resolver | `0x14143b5c0`, `0x141ff5c80` | 34/34 chunks, 1,358 placeables, 229 models; bit-exact bounds; 63-variation pairing | counts are regression pins, not a client trace; the level-load GUID lists have no client producer (received from the server) |
 | Manifest build 154504 | `0x142e48a20`, `0x142e48700`, table `0x1436100c0` | `fn/CmfKey154504` / `fn/CmfIv154504`, 364 cases each; install manifest decrypts to 1,301,598 records | coverage stage cannot measure the body (overlapping-instruction prologue); builds 154088/150851 untested |
 | Material data join | `0x141b88cb0`, `0x141b894d0`, `0x141b7b9d0` | model → look → material → data → texture opens on the install | runtime material application and sampler unread |
 | Model chunk table, `MRNM` block | `0x141b5e1e0`, `0x141b5df70`, `0x141b893e0`, `0x141b89390`, `0x141b88f10` | per-tag version gate, fixup, size formula, runtime block; `fn/MrnmFixup`/`MrnmRuntimeSize`/`MrnmHandler` pass every channel; 60/60 MSTU chunks parse | MDLC has no unit (`0x141b88e30` has no Ghidra entry); MESD/CLTH/MOCL/mskl unparsed |

@@ -33,6 +33,7 @@ needless_range_loop = "allow"
 # leaves with no dependants (ow-engine, ow-scene, ow-render) are workspace
 # members but not workspace dependencies.
 ow-casc = { path = "crates/ow-casc" }
+ow-engine = { path = "crates/ow-engine" }
 ow-sim = { path = "crates/ow-sim" }
 ow-stu = { path = "crates/ow-stu" }
 ow-tank = { path = "crates/ow-tank" }

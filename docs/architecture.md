@@ -28,8 +28,9 @@ install files (CASC)                     Overwatch.exe (Ghidra)
 |---|---|---|---|
 | `ow-casc` | container layer: build info, manifests, BLTE, CASC index | install | `install`, `container`, `encoding`, `index` |
 | `ow-stu` | STU v1/v2 reader: instances, fields, typed values | asset bytes + class registry | `types`, `lib` |
-| `ow-tank` | asset semantics: GUIDs, STU classes, models, skeletons, clips, blend trees, entities, weapons, settings, maps | asset bytes | `guid`, `classreg`, `classes`, `entity`, `blendtree`, `clip`, `skin`, `skeleton`, `model`, `hardpoint`, `fieldnames`, `keytable`, `mapresolve`, `mapchunk` |
-| `ow-scene` | map geometry: the resolver's chunk set, model placeables, materials/textures, renderer-neutral vertex/index/instance buffers | `ow-tank` | `lib` |
+| `ow-tank` | asset semantics: GUIDs, STU classes, models, skeletons, clips, blend trees, entities, weapons, settings, maps | asset bytes | `guid`, `classreg`, `classes`, `entity`, `blendtree`, `clip`, `skin`, `skeleton`, `model`, `hardpoint`, `fieldnames`, `keytable`, `mapresolve`, `mapchunk`, `world` |
+| `ow-engine` | the client's engine object: layout, handle codecs, subsystem schedule, classes, runtime schedule state and identified roles | behaviour + image | `classes`, `codec`, `handles`, `interface_map`, `registry`, `runtime`, `subsystems`, `world` |
+| `ow-scene` | loaded map world + geometry: retained source/scene/entities/triggers, engine runtime, load machine, structured report, collision bridge, renderer-neutral buffers | `ow-tank`, `ow-engine`, `ow-sim` | `builder`, `collision`, `loadstate`, `report`, `world` |
 | `ow-render` | native D3D11 backend: device/swap chain, replay dispatch, state caches, engine batch records | `windows` | `device`, `frame`, `replay`, `state`, `batch` |
 | `ow-viewer` | parallel-built presentation viewer: D3D11 WindowSurface, runtime HLSL via `d3dcompiler_47`, skinning palette and per-instance buffers; not the client renderer and no pixel-identity claim | `ow-render`, `ow-scene` | `—` |
 | `ow-sim` | differential-verified client arithmetic: mover ramp/command, the per-frame velocity law, jump and air, the swept collision query, the wish fan solver, Domino body, camera basis | none | `movement`, `frame`, `walk`, `collide`, `jump`, `air`, `fan`, `policy`, `body`, `camera` |
@@ -51,14 +52,16 @@ Binary/example entry points live in `crates/ow-tank/src/bin` (`hero`,
 
 `ow-tank::mapresolve` finds the practice-range header by `m_mapName` and the
 first variation whose paired `STUGameMode.displayName` is exactly `Practice
-Range`, then resolves that variation's type-`0x002` scene map. It yields only
-the requested chunk set and the model placeables inside it; there is no
-proximity clustering or guessed chunk kind. Picking that header and variation
-is a **viewer default** of `ow-viewer` (as in the removed `ow-client`): the
-current image has no
-client-side mode→variation selector (its mode/variation field hashes occur only
-in the registration functions), and the game's map arrives as type-`0x002`
-GUIDs in the level-load message. The producer of those GUIDs is open.
+Range`, then resolves that variation's type-`0x002` scene map. `ow-tank::world::MapWorld`
+retains the source metadata, chunk set, all placeables, parsed entity
+components, trigger volumes and area boxes; `ow_scene::load` joins it with the
+geometry, `ow_engine::runtime::EngineRuntime` and `loadstate::LoadMachine`.
+Picking a header/variation is a **viewer default** of `ow-viewer` (as in the
+removed `ow-client`): the current image has no client-side mode→variation
+selector (its mode/variation field hashes occur only in the registration
+functions), and the game's map arrives as type-`0x002` GUIDs in the level-load
+message, received from the server with no client producer. Player spawn
+selection is likewise not in the client image (server/game-mode authoritative).
 
 ## Behaviour pipeline
 

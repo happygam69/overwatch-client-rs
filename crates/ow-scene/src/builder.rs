@@ -4,7 +4,8 @@ use std::collections::HashMap;
 
 use glam::{Mat4, Quat, Vec3};
 use ow_tank::mapchunk::{MapChunk, Placeable};
-use ow_tank::{guid, mapresolve, GameData, ManifestSelector};
+use ow_tank::world::{MapSelection, MapWorld};
+use ow_tank::{guid, GameData, ManifestSelector};
 
 use crate::config::{
     animation_request, arg, flag, parse_pose, parse_vec3, AnimRequest, EYE_HEIGHT,
@@ -18,6 +19,7 @@ use crate::geometry::{
 use crate::material::look_texture_slots;
 use crate::scene::{HeroAnimation, Scene};
 use crate::texture::SceneTexture;
+use crate::world::{CameraSource, LoadedScene};
 
 /// Frame a map scene: the median placement origin, with `--at`, `--look-at`
 /// and `--overview` exactly as the previous map path defined them.
@@ -26,7 +28,7 @@ fn frame_map(
     args: &[String],
     origins: &[Vec3],
     bounds: Option<([f32; 3], [f32; 3])>,
-) {
+) -> CameraSource {
     let (min, max) = bounds
         .map(|(a, b)| (Vec3::from_array(a), Vec3::from_array(b)))
         .unwrap_or_else(|| {
@@ -51,7 +53,8 @@ fn frame_map(
         let mid = origins.len() / 2;
         Vec3::new(xs[mid], ys[mid], zs[mid])
     };
-    scene.eye = arg(args, "--at").and_then(parse_vec3).unwrap_or(centroid);
+    let explicit_at = arg(args, "--at").and_then(parse_vec3);
+    scene.eye = explicit_at.unwrap_or(centroid);
     scene.yaw = if size.x >= size.z {
         0.0
     } else {
@@ -60,76 +63,54 @@ fn frame_map(
     if let Some(target) = arg(args, "--look-at").and_then(parse_vec3) {
         scene.aim_at(target);
     }
+    let mut source = if explicit_at.is_some() {
+        CameraSource::ExplicitAt
+    } else {
+        CameraSource::DefaultMedian
+    };
     if args.iter().any(|a| a == "--overview") {
         let centre = (min + max) * 0.5;
         let height = size.length() * 0.9;
         scene.eye = Vec3::new(centre.x, max.y + height, centre.z);
         scene.yaw = 0.0;
         scene.pitch = -1.2;
+        source = CameraSource::Overview;
         println!(
             "overview from ({:.0}, {:.0}, {:.0})",
             scene.eye.x, scene.eye.y, scene.eye.z
         );
     }
+    source
 }
 
-/// Build the practice-range scene through the map resolver.
+/// Build a resolved map scene through the client's chunk loader.
 ///
 /// The chunk set is the resolver's own (`mapresolve::resolve_scene`): the
-/// header selects a variation, the variation names a type-`0x002` scene map,
-/// and that map asset stores some chunk references and synthesises the rest
-/// from the client's table. No chunk is guessed by kind or proximity.
-fn build_practice_range(
+/// selected variation names a type-`0x002` scene map, and that map asset
+/// stores some chunk references and synthesises the rest from the client's
+/// table. No chunk is guessed by kind or proximity.
+fn build_resolved_map(
     scene: &mut Scene,
     data: &GameData,
-    sources: &ow_tank::keytable::Sources,
+    resolved: &ow_tank::mapresolve::Scene,
     args: &[String],
-) -> Result<()> {
-    let kinds = sources
-        .chunk_kinds()
-        .map_err(|e| format!("the client's chunk-kind table: {e}"))?;
-    let resolved = mapresolve::resolve_practice_range(data, &kinds).map_err(|e| e.to_string())?;
-    let range = &resolved.range;
-    println!(
-        "practice range: header 0x{:016x}, mapName {:?}, base map {}, mode 0x{:016x} ({}), \
-         variation {} of {} selected, scene map 0x{:016x}",
-        range.header,
-        range.map_name,
-        range
-            .base_map
-            .map(|g| format!("0x{g:016x}"))
-            .unwrap_or_else(|| "-".into()),
-        range.variation.game_mode,
-        range.mode_name,
-        range.variation.index,
-        range.variation_count,
-        range.scene_map,
-    );
-    if range.matching_variations.len() > 1 {
-        println!(
-            "  note: {} variations name the same mode display name; header order picks {} \
-             (the client's selector is still open)",
-            range.matching_variations.len(),
-            range.variation.index
-        );
-    }
+) -> Result<CameraSource> {
     println!(
         "  chunks: {} requested, {} opened, {} unregistered, {} unopened; \
          {} placeables, {} model refs, {} entity refs",
-        resolved.scene.requested.len(),
-        resolved.scene.chunks.len(),
-        resolved.scene.unregistered.len(),
-        resolved.scene.unopened.len(),
-        resolved.scene.placeables,
-        resolved.scene.models,
-        resolved.scene.entities,
+        resolved.requested.len(),
+        resolved.chunks.len(),
+        resolved.unregistered.len(),
+        resolved.unopened.len(),
+        resolved.placeables,
+        resolved.models,
+        resolved.entities,
     );
-    if !resolved.scene.unregistered.is_empty() {
+    if !resolved.unregistered.is_empty() {
         return Err(format!(
-            "the practice scene is incomplete: {} requested chunk(s) are not registered: {}",
-            resolved.scene.unregistered.len(),
+            "the map scene is incomplete: {} requested chunk(s) are not registered: {}",
+            resolved.unregistered.len(),
             resolved
-                .scene
                 .unregistered
                 .iter()
                 .map(|g| format!("0x{g:016x}"))
@@ -137,11 +118,11 @@ fn build_practice_range(
                 .join(", ")
         ));
     }
-    if !resolved.scene.unopened.is_empty() {
+    if !resolved.unopened.is_empty() {
         return Err(format!(
-            "the practice scene is incomplete: {} requested chunk(s) are registered but did not open: {}",
-            resolved.scene.unopened.len(),
-            resolved.scene
+            "the map scene is incomplete: {} requested chunk(s) are registered but did not open: {}",
+            resolved.unopened.len(),
+            resolved
                 .unopened
                 .iter()
                 .map(|g| format!("0x{g:016x}"))
@@ -150,7 +131,6 @@ fn build_practice_range(
         ));
     }
     let mut chunks: Vec<(u64, u8, usize, usize)> = resolved
-        .scene
         .chunks
         .iter()
         .map(|c| (c.guid, c.kind, c.size, c.placeables()))
@@ -159,20 +139,95 @@ fn build_practice_range(
     for (guid, kind, size, placeables) in &chunks {
         println!("  chunk 0x{guid:016x} kind 0x{kind:02x}: {size} B, {placeables} placeables");
     }
-    if let Some((min, max)) = resolved.scene.bounds {
+    if let Some((min, max)) = resolved.bounds {
         println!(
             "  bounds ({:.5}, {:.5}, {:.5}) .. ({:.5}, {:.5}, {:.5})",
             min[0], min[1], min[2], max[0], max[1], max[2]
         );
     }
-
     let mut placeables: Vec<&Placeable> = Vec::new();
-    for chunk in &resolved.scene.chunks {
+    for chunk in &resolved.chunks {
         if let Some(parsed) = &chunk.chunk {
             placeables.extend(parsed.placeables.iter());
         }
     }
-    build_map_placeables(scene, data, &placeables, args)
+    build_map_placeables(scene, data, &placeables, args, resolved.bounds)
+}
+
+/// `--map <m_mapName>` and optional `--variation <index>`.
+fn map_choice(args: &[String]) -> Result<Option<(&str, usize)>> {
+    let Some(name) = arg(args, "--map") else {
+        if arg(args, "--variation").is_some() {
+            return Err("--variation requires --map".into());
+        }
+        return Ok(None);
+    };
+    let variation = match arg(args, "--variation") {
+        Some(raw) => raw
+            .parse::<usize>()
+            .map_err(|_| format!("--variation: not a number: {raw}"))?,
+        None => 0,
+    };
+    Ok(Some((name, variation)))
+}
+
+/// Load one map world through the same asset path the viewer uses.
+fn load_map_world(
+    data: &GameData,
+    sources: &ow_tank::keytable::Sources,
+    selection: MapSelection,
+) -> Result<MapWorld> {
+    let kinds = sources
+        .chunk_kinds()
+        .map_err(|e| format!("the client's chunk-kind table: {e}"))?;
+    let classes = ow_tank::classreg::ClassRegistry::load_from_sources(sources);
+    let class_ref = (!classes.is_empty()).then(|| classes.inner());
+    MapWorld::load(data, &kinds, selection, class_ref).map_err(|e| e.to_string())
+}
+
+/// Print one retained map source.
+fn print_map_source(source: &ow_tank::world::MapSource) {
+    let selection = match &source.selection {
+        ow_tank::world::SelectionKind::PracticeRange => {
+            "practice range (viewer default)".to_string()
+        }
+        ow_tank::world::SelectionKind::Named { name, variation } => {
+            format!("named map {name:?} variation {variation} (viewer default)")
+        }
+        ow_tank::world::SelectionKind::SceneMap(map) => {
+            format!("scene map 0x{map:016x} (client level-load identity)")
+        }
+    };
+    println!(
+        "map: header {}, mapName {:?}, base map {}, mode {}, variation {}, scene map 0x{:016x} ({selection})",
+        source
+            .header
+            .map(|g| format!("0x{g:016x}"))
+            .unwrap_or_else(|| "-".into()),
+        source.map_name.as_deref().unwrap_or("-"),
+        source
+            .base_map
+            .map(|g| format!("0x{g:016x}"))
+            .unwrap_or_else(|| "-".into()),
+        source
+            .game_mode
+            .map(|g| format!(
+                "0x{g:016x} ({})",
+                source.mode_name.as_deref().unwrap_or("-")
+            ))
+            .unwrap_or_else(|| "-".into()),
+        source
+            .variation_index
+            .map(|i| i.to_string())
+            .unwrap_or_else(|| "-".into()),
+        source.scene_map,
+    );
+    if source.header_matches > 1 {
+        println!(
+            "  note: {} header variations name this scene map; metadata left unattached",
+            source.header_matches
+        );
+    }
 }
 
 /// Instance the model placeables from a resolved scene.
@@ -181,7 +236,8 @@ fn build_map_placeables(
     data: &GameData,
     placeables: &[&Placeable],
     args: &[String],
-) -> Result<()> {
+    playable_bounds: Option<([f32; 3], [f32; 3])>,
+) -> Result<CameraSource> {
     let no_skin = args.iter().any(|a| a == "--no-skin");
     let mut order: Vec<(u64, u64)> = Vec::new();
     let mut groups: HashMap<(u64, u64), Vec<Instance>> = HashMap::new();
@@ -344,16 +400,40 @@ fn build_map_placeables(
         );
     }
 
-    frame_map(
-        scene,
-        args,
-        &scene.origins.clone(),
-        Some((bounds_min.to_array(), bounds_max.to_array())),
-    );
-    Ok(())
+    let frame_bounds = playable_bounds.or_else(|| {
+        (!scene.origins.is_empty()).then(|| (bounds_min.to_array(), bounds_max.to_array()))
+    });
+    Ok(frame_map(scene, args, &scene.origins.clone(), frame_bounds))
+}
+
+fn legacy_camera_source(args: &[String]) -> CameraSource {
+    if args.iter().any(|a| a == "--overview") {
+        CameraSource::Overview
+    } else if flag(args, "--at").is_some() {
+        CameraSource::ExplicitAt
+    } else {
+        CameraSource::DefaultMedian
+    }
+}
+
+/// Load the scene and keep the map world, engine runtime and load state that
+/// produced it. `--report` prints the structured report before returning.
+pub fn load(args: &[String]) -> Result<LoadedScene> {
+    let (scene, map, camera_source) = build_scene(args)?;
+    let loaded = LoadedScene::finish(scene, map, camera_source);
+    if args.iter().any(|a| a == "--report-json") {
+        println!("{}", loaded.report().to_json());
+    } else if args.iter().any(|a| a == "--report") {
+        println!("{}", loaded.report().to_text());
+    }
+    Ok(loaded)
 }
 
 pub fn build(args: &[String]) -> Result<Scene> {
+    Ok(load(args)?.scene)
+}
+
+fn build_scene(args: &[String]) -> Result<(Scene, Option<MapWorld>, CameraSource)> {
     let root = ow_casc::install::detect_root()
         .ok_or("no Overwatch install found; set OW_INSTALL to the folder containing .build.info")?;
     let sources = ow_tank::keytable::Sources::discover(std::slice::from_ref(&root));
@@ -431,10 +511,31 @@ pub fn build(args: &[String]) -> Result<Scene> {
     // `--hero-only` suppresses the map's chunks; it is not a map selector, so
     // the practice-range default must not fire when it is present.
     let hero_only = args.iter().any(|a| a == "--hero-only");
-    let practice = args.iter().any(|a| a == "--practice-range") || (!hero_only && !legacy_map);
+    let selected_map = map_choice(args)?;
+    if hero_only && selected_map.is_some() {
+        return Err("--map cannot be combined with --hero-only".into());
+    }
+    let practice = args.iter().any(|a| a == "--practice-range")
+        || (!hero_only && !legacy_map && selected_map.is_none());
 
-    if practice {
-        build_practice_range(&mut scene, &data, &sources, args)?;
+    if practice || selected_map.is_some() {
+        let selection = match selected_map {
+            Some((name, variation)) => MapSelection::Named {
+                name: name.to_string(),
+                variation,
+            },
+            None => MapSelection::PracticeRange,
+        };
+        let world = load_map_world(&data, &sources, selection)?;
+        print_map_source(&world.source);
+        println!(
+            "  world: {} entities, {} component records, {} trigger volume(s), {} area box(es)",
+            world.entities.len(),
+            world.component_count(),
+            world.trigger_volumes.len(),
+            world.areas.len(),
+        );
+        let camera_source = build_resolved_map(&mut scene, &data, &world.scene, args)?;
         if let Some(hero_index) = flag(args, "--hero").and_then(|v| v.parse::<u32>().ok()) {
             let mut report = Vec::new();
             let at = flag(args, "--hero-at").and_then(|v| parse_vec3(&v));
@@ -447,7 +548,7 @@ pub fn build(args: &[String]) -> Result<Scene> {
                 Err(e) => eprintln!("hero {hero_index}: {e}"),
             }
         }
-        return Ok(scene);
+        return Ok((scene, Some(world), camera_source));
     }
 
     if args.iter().any(|a| a == "--list") {
@@ -640,7 +741,7 @@ pub fn build(args: &[String]) -> Result<Scene> {
             scene.models_loaded, scene.placements, scene.eye.x, scene.eye.y, scene.eye.z
         );
         diagnostics::print_skin_stats(&skin_stats);
-        return Ok(scene);
+        return Ok((scene, None, legacy_camera_source(args)));
     } else if let Some(list) = flag(args, "--chunks") {
         list.split(',')
             .map(|s| {
@@ -972,7 +1073,7 @@ pub fn build(args: &[String]) -> Result<Scene> {
             Err(e) => eprintln!("hero {hero_index}: {e}"),
         }
     }
-    Ok(scene)
+    Ok((scene, None, legacy_camera_source(args)))
 }
 
 /// The clip a blend-set item plays, and the item's reasoning, as a report line.
@@ -1321,4 +1422,44 @@ fn place_hero(
         origin.z
     ));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{legacy_camera_source, map_choice, CameraSource};
+
+    fn args(values: &[&str]) -> Vec<String> {
+        values.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn map_choice_parses_name_and_variation() {
+        assert_eq!(map_choice(&args(&[])).unwrap(), None);
+        assert_eq!(
+            map_choice(&args(&["--map", "Maps\\Cairo\\Cairo - Anubis - PvP"])).unwrap(),
+            Some(("Maps\\Cairo\\Cairo - Anubis - PvP", 0))
+        );
+        assert_eq!(
+            map_choice(&args(&["--map", "x", "--variation", "3"])).unwrap(),
+            Some(("x", 3))
+        );
+        assert!(map_choice(&args(&["--variation", "1"])).is_err());
+        assert!(map_choice(&args(&["--map", "x", "--variation", "nope"])).is_err());
+    }
+
+    #[test]
+    fn camera_source_tracks_the_framing_flags() {
+        assert_eq!(
+            legacy_camera_source(&args(&[])),
+            CameraSource::DefaultMedian
+        );
+        assert_eq!(
+            legacy_camera_source(&args(&["--at", "1,2,3"])),
+            CameraSource::ExplicitAt
+        );
+        assert_eq!(
+            legacy_camera_source(&args(&["--overview"])),
+            CameraSource::Overview
+        );
+    }
 }

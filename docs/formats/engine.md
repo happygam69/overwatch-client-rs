@@ -208,6 +208,28 @@ stub and the `+0x220` decoder), tracks `this` in RCX and its copies, and records
 - The census names no slot. Two named consumers published earlier are **withdrawn**: `0x1406bc420` (`UpdateSequenceCameraViewState7`) does not read the engine global at all (its first global read is `[rip+0x34bd27a]` = `0x1441796a8`), and `+0x310`'s single consumer `0x140618f70` has no curated name; the 22,241-access figure and its per-slot table came from a looser, unreproducible scan and are withdrawn with them.
   unreproducible scan and are withdrawn with them.
 
+## Runtime layer (`ow_engine::runtime`)
+
+`crates/ow-engine/src/runtime.rs` turns the read schedule into runnable model
+state:
+
+- `EngineRuntime::new()` owns `World::new()`, one `SubsystemInstance` per
+  member row in `SUBSYSTEMS` store order (65 rows, stable synthetic object ids)
+  and an `InterfaceRegistry`. The 64 rows with `register_site != 0` register
+  one primary interface; `+0x220` is present and unregistered. Synthetic ids
+  are never written into the `World` layout.
+- `InterfaceRegistry` owns the `+0x188` `EncodedPtrArray` and the `+0x198`
+  `InterfaceMap` together; inserts are the client's duplicate-asserting insert,
+  and values are `INTERFACE_ARRAY.apply(object_id)`. The real vtable[0] +
+  `iface+0x90` interface walk is simplified to explicit interface ids.
+- `role_of_slot` carries the roles flood identified (`+0x2f0` `StoreSystem_C`,
+  `+0x330` graphics-device query service, `+0x338` viewer/presenter, `+0x408`
+  match/lobby message dispatch, `+0x448` store callback object, etc.); the 47
+  member slots not identified in flood return `None`.
+- The map/scene load machine lives in `ow_scene::loadstate`;
+  `LoadedScene` joins it with the runtime and the persistent
+  `ow_tank::world::MapWorld`.
+
 ## The base constructor `WorldBaseCtor` (`0x141c507c0`)
 
 It writes the range `+0x000..+0x1c8`; the derived constructor writes everything from `+0x1c8` on. Read in full (979 bytes); `crates/ow-engine/src/world.rs` carries the field table and the
@@ -254,17 +276,19 @@ Other writes: `+0x010` = 0, `+0x078` = 0 (byte), `+0x07c` = `0xffffffff`, `+0x08
    `+0x138` of its result is.
 5. The inverse of the `+0x198` map's store (`0x141c553a0`, `0x141c56fb0`): the
    table is modelled, the lookup's inverse is not.
-6. The **meaning** of the 65 subsystem rows: a name for each of the 35
-   constructors and 117 vtables, and the 20 registered objects that never reach
-   a slot.
+6. The **meaning** of the 65 subsystem rows is partially closed: flood named
+   the roles above and `runtime::role_of_slot` carries 18 of the 65; 47
+   member slots remain unnamed, and so do the 20 registered objects that never
+   reach a slot.
 7. The TLS-indexed table read just before `+0x148` (index from a dword global,
    `gs:[0x58]`), and the `0x10000`-byte table the `+0x018` loop fills.
 8. `+0x110..+0x130` and `+0x0d0..+0x0f8` are still unwritten by any read code
    path — assumed zero from the allocator, not proven.
 9. The subsystem window's five empty offsets are known not to be written by this
    function; whether they are read anywhere is not checked.
-10. What each of the 65 subsystems **is**: the class has to be read one slot at a
-    time — constructor, vtable methods and one consumer.
+10. What each of the remaining unnamed subsystems **is**: read the slot's
+    constructor, vtable methods and a consumer (runtime state and partial roles
+    are already modelled).
 
 ## Addresses from the older derivation
 

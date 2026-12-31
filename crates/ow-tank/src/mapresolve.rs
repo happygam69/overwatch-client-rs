@@ -511,6 +511,51 @@ pub fn find_map_by_name(data: &GameData, name: &str) -> Result<NamedMap> {
     }
 }
 
+/// A type-`0x09F` header variation whose `m_BF231F12` scene map matches.
+#[derive(Debug, Clone)]
+pub struct SceneMapHeader {
+    pub header: u64,
+    pub map_name: String,
+    pub base_map: Option<u64>,
+    pub variation: Variation,
+    pub mode_name: Option<String>,
+}
+
+/// Every type-`0x09F` header variation whose scene map asset is `scene_map`.
+///
+/// The client's level-load path receives the scene map GUID directly, so this
+/// answers only "which header describes this asset", never "which variation
+/// should be loaded". Every readable header is scanned; one that does not open
+/// or pair is skipped, not guessed.
+pub fn find_header_for_scene_map(data: &GameData, scene_map: u64) -> Vec<SceneMapHeader> {
+    let mut out = Vec::new();
+    for guid in data.guids_of_type(MAP_HEADER_TYPE) {
+        let Ok(mut header) = Header::open(data, guid) else {
+            continue;
+        };
+        let Some(map_name) = header.map_name() else {
+            continue;
+        };
+        let base_map = header.map();
+        let Ok(variations) = header.variations() else {
+            continue;
+        };
+        for variation in variations {
+            if variation.map != scene_map {
+                continue;
+            }
+            out.push(SceneMapHeader {
+                header: guid,
+                map_name: map_name.clone(),
+                base_map,
+                mode_name: game_mode_display_name(data, variation.game_mode),
+                variation,
+            });
+        }
+    }
+    out
+}
+
 /// The header and variation a practice-range launch opens.
 #[derive(Debug, Clone)]
 pub struct PracticeRange {
@@ -816,13 +861,13 @@ pub fn is_map_asset(guid: u64) -> bool {
 /// placeable carries an STU blob and then an oriented box record: at the
 /// placeable's `+0xA0` a unit yaw axis `(x, 0, z)`, at `+0xAC` the box centre,
 /// and at `+0xB8` its half extents `(x, y, z)`. The practice range has two
-/// such volumes; the spawn room's is the one whose centre lies inside one of
-/// the map's own `MAP_PLACEABLE_AREA` boxes (the other sits above the firing
-/// range and inside none).
+/// such volumes; the first whose centre lies inside one of the map's own
+/// `MAP_PLACEABLE_AREA` boxes is the retired viewer's candidate (the other
+/// occurrence of this field sits above the firing range and inside none).
 ///
-/// This is map data, not the client's spawn selector: the selector is still
-/// unread, so the retired `ow-client` viewer used this volume as its declared
-/// default.
+/// This is map data, not the client's spawn selector: flood found no client
+/// player-spawn chooser in the image; the player spawn is server/game-mode
+/// authoritative.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpawnRoom {
     /// The trigger volume's box centre, world space.

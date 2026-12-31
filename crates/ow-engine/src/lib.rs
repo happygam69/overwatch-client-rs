@@ -42,13 +42,20 @@
 //!   per-frame handle table, the entity-root mixer, the store-row and
 //!   session/gate-service chains), and [`handles`] models the third handle
 //!   table: the `0x2000`-slot generational manager behind `0x1407dd9c0`.
+//! * [`runtime`] — the schedule as runnable state: [`EngineRuntime`] owns the
+//!   [`World`] layout, one [`SubsystemInstance`] per member slot in store
+//!   order, and an [`InterfaceRegistry`] joining the `+0x188` array with the
+//!   `+0x198` map. Registrations use stable synthetic object ids; no synthetic
+//!   pointer is written into `World`. [`role_of_slot`] carries only the
+//!   flood-identified roles and returns `None` for unnamed slots.
 //!
 //! ## What is *not* modelled yet
 //!
 //! * the free-list erase path of the `+0x198` map — the insert consumes
 //!   `+0x20`/`+0x24`, but nothing read so far fills them.
 //! * what each subsystem class *is*: [`classes`] carries the constructor and
-//!   the vtables as identity, but no class has been read far enough to name it.
+//!   the vtables as identity; [`role_of_slot`] names only the slots a flood
+//!   pass identified, and the rest are unnamed.
 //! * the `0x1b8`-byte object `Alloc(0x1b8, 0)` constructs at the end of
 //!   `WorldCtor`: the constructor drops the pointer, so only the object's own
 //!   global registration is observable.
@@ -62,10 +69,12 @@ pub mod codec;
 pub mod handles;
 pub mod interface_map;
 pub mod registry;
+pub mod runtime;
 pub mod subsystems;
 pub mod world;
 
 pub use codec::Codec;
 pub use registry::EncodedPtrArray;
+pub use runtime::{role_of_slot, EngineRuntime, InterfaceRegistry, SubsystemInstance};
 pub use subsystems::Subsystem;
 pub use world::World;

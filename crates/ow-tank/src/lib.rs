@@ -72,6 +72,7 @@ pub mod trg;
 pub mod unlocks;
 pub mod volley;
 pub mod weapons;
+pub mod world;
 pub mod wwise_bank;
 
 use ow_casc::Store;

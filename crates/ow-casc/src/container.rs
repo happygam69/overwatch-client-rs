@@ -1573,7 +1573,9 @@ pub fn parse_index_file(key: &[u8; 16], data: &[u8], len: u32, out: &mut [u8; 0x
     // buffer; the client would read past its pointer, this port refuses.
     let region_ok = tail_start <= data.len()
         && terminal_at >= tail_start
-        && terminal_at.checked_add(checksum_size).is_some_and(|end| end <= data.len());
+        && terminal_at
+            .checked_add(checksum_size)
+            .is_some_and(|end| end <= data.len());
     if !region_ok {
         return 8;
     }

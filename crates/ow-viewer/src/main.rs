@@ -130,9 +130,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opts = parse_args(&args)?;
 
-    let mut scene = ow_scene::build(&opts.scene_args)?;
+    let loaded = ow_scene::load(&opts.scene_args)?;
+    let load_state = loaded.load.state().name();
+    let mut scene = loaded.scene;
     println!(
-        "viewer: {}x{}, {} placements, {} models, {} draws, {} triangles, {}",
+        "viewer: {}x{}, {} placements, {} models, {} draws, {} triangles, load {load_state}, {}",
         opts.width,
         opts.height,
         scene.placements,

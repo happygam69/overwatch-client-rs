@@ -296,7 +296,11 @@ mod tests {
         // the second release finds the slot already free: no-op, no second
         // push onto the free list
         t.release(a).expect("a double release is a no-op");
-        assert_eq!(t.free_count(), SLOTS as u32, "the released slot counts once");
+        assert_eq!(
+            t.free_count(),
+            SLOTS as u32,
+            "the released slot counts once"
+        );
         // the slot is minted once: the next mint takes it, the one after
         // takes a fresh slot, and the stale first handle is rejected
         let b = t.mint(0xbbbb).expect("the released slot is free");

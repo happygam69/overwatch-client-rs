@@ -135,8 +135,11 @@ no asset-derived condition.
    `0x1433633c8 + 8`.
 3. **The `WorldBase` slot-8 creation record** producer (the `+0x454` bit
    `0x200` and the settings description).
-4. **The asset-preload completion poller** `0x141fe0f80` (service vtable
-   `0x142f8d970` slot `+0x38`), which only sets the loaded byte at `+0x78`.
+4. **The asset-preload completion poller** — the completion drain is
+   `FUN_141fe0ac0` (`FUN_141fcd2c0` → `FUN_141fe5e20`); flood finds no function
+   start at `0x141fe0f80`, which it places in the padding after
+   `FUN_141fe0ac0`. The Ghidra label `SetPreloadLoaded` for `0x141fe0f80` is
+   the callback that sets the loaded byte at `+0x78`.
 5. **The per-model transform writer** for a placed map entity: `0x142000620`
    writes the scene component's `+0xd0`/`+0xe0`/`+0xf0` and is verified as
    `fn/ShapeWorldTransform`, but who writes it for a placed prop is unread.

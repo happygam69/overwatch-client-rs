@@ -134,9 +134,10 @@ pub struct RangeWorld {
     /// How many of `placed` are the map's own level collider (the
     /// `MAP_CHUNK_COLLISION` body), as opposed to a model's holder mesh.
     pub level_shapes: usize,
-    /// The map's spawn-room trigger volume, when it has one. This is the
-    /// viewer's declared default: the client's spawn selector is unread, and
-    /// the practice map ships no `MAP_PLACEABLE_SPAWN_VOLUME` placeables.
+    /// The trigger volume `mapresolve::spawn_room` picks (centre inside an area
+    /// box), when the map has one. This is a viewer candidate only: the client
+    /// has no player-spawn selector in the image, and the practice map ships no
+    /// `MAP_PLACEABLE_SPAWN_VOLUME` placeables.
     pub spawn_room: Option<mapresolve::SpawnRoom>,
 }
 
@@ -429,8 +430,22 @@ impl RangeWorld {
     /// [`PlacedShape`] per (placement, mesh holder).
     pub fn build(data: &GameData, sources: &Sources, reg: &StuRegistry) -> Result<Self, String> {
         let scene = practice_scene(data, sources)?;
-        let spawn_room = mapresolve::spawn_room(&scene, data);
-        let placements = placements_from(&scene);
+        Self::from_resolved(data, reg, &scene)
+    }
+
+    /// Assemble collision from an already-resolved map scene.
+    ///
+    /// This is the single-resolution entry point: the scene's model placeables
+    /// and its `MAP_CHUNK_COLLISION` chunks are read from the same
+    /// [`mapresolve::Scene`] the viewer uses, instead of resolving the map a
+    /// second time.
+    pub fn from_resolved(
+        data: &GameData,
+        reg: &StuRegistry,
+        scene: &mapresolve::Scene,
+    ) -> Result<Self, String> {
+        let spawn_room = mapresolve::spawn_room(scene, data);
+        let placements = placements_from(scene);
         let mut distinct: Vec<u64> = placements.iter().map(|p| p.model).collect();
         distinct.sort_unstable();
         distinct.dedup();
@@ -473,12 +488,7 @@ impl RangeWorld {
         // are coarse blocking volumes; this is the ground, the floors and the
         // walls the map is walked on.
         let mut level_shapes = 0;
-        let kinds = sources
-            .chunk_kinds()
-            .map_err(|e| format!("the chunk-kind table: {e}"))?;
-        let scene = mapresolve::resolve_practice_range(data, &kinds)
-            .map_err(|e| format!("the practice range does not resolve: {e}"))?;
-        for chunk in &scene.scene.chunks {
+        for chunk in &scene.chunks {
             if chunk.kind != chunkkind::KIND_COLLISION
                 && chunk.kind != chunkkind::KIND_ADDITIVE_COLLISION
             {

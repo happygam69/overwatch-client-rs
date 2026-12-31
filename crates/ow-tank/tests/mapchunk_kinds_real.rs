@@ -211,7 +211,7 @@ fn short_light_body_reads_defaults_not_following_bytes() {
     // (the client's placeable tier logs-and-skips, it does not over-read).
     let mut data = chunk(LIGHT_BODY_SIZE);
     put_f32s(&mut data, BODY_START + 48, &[9.0, 9.0, 9.0]); // color
-    // chunk() wrote the full size at HEADER_SIZE+20; shrink the placeable.
+                                                            // chunk() wrote the full size at HEADER_SIZE+20; shrink the placeable.
     put_u32(&mut data, HEADER_SIZE + 20, COMMON_SIZE as u32 + 16);
 
     let parsed = MapChunk::parse(&data, Kind::Light).unwrap();

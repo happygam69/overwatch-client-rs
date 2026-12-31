@@ -4615,7 +4615,7 @@ mod tests {
         assert_eq!(range.byte_width, 0x30);
         assert!(grown == *range.buffer.as_ref().unwrap());
         resources.destroy_constant_range(2).unwrap();
-        assert!(resources.constant_ranges.get(&2).is_none());
+        assert!(!resources.constant_ranges.contains_key(&2));
 
         // A null-texture depth view packs a non-zero DSV key with no D3D11
         // call, and the destroy belt (`FUN_14266b580..be10`) removes every

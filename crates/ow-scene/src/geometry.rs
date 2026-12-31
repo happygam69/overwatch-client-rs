@@ -471,10 +471,8 @@ impl Collider {
         for c in &mut out {
             if c.is_nan() {
                 *c = 0.0;
-            } else if *c > 45000.0 {
-                *c = 45000.0;
-            } else if *c < -45000.0 {
-                *c = -45000.0;
+            } else {
+                *c = (*c).clamp(-45000.0, 45000.0);
             }
         }
         out

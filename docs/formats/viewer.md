@@ -11,7 +11,8 @@ viewer-only.
 - **Device and swap chain:** `ow-render`'s D1/D2 device and swap-chain path,
   exposed as the `WindowSurface` window surface.
 - **Scene data:** `ow-scene`'s vertices, indices, per-instance draws,
-  textures and animation.
+  textures and animation, loaded through `ow_scene::load` so the retained map
+  world, engine runtime and load state are available alongside the geometry.
 - **Shaders:** HLSL compiled at run time through `d3dcompiler_47` (`windows`
   crate `Fxc` / `D3DCompile`) — viewer-side only. The client itself has no
   `d3dcompiler` import and ships DXBC bytecode.
@@ -30,8 +31,18 @@ Scene arguments are forwarded to the scene loader:
 cargo run --release -p ow-viewer -- [scene args] [viewer flags]
 ```
 
-Scene arguments: practice range is the default; `--hero 3`, `--hero-only`,
-`--anim`; camera placement `--at`, `--look-at`, `--overview`, `--uv-check`.
+Scene arguments: practice range is the default; `--map <m_mapName>` selects
+another map header by its exact name, with `--variation <index>` (default 0),
+and `--list-maps` prints every header and its variations. The named-map and
+variation choice is a viewer default (the client has no selector); the scene
+map and chunk set come from the client's loader path. The camera starts at
+the median placement origin; `--overview` frames the map's placeable bounds,
+not distant background props. `--report` prints the structured `SceneReport`
+(text: map/chunk/entity/component/trigger counts, geometry, camera seed, load
+history, engine subsystem roles) after the scene loads; `--report-json` prints
+the same report as JSON. Also `--hero 3`,
+`--hero-only`, `--anim`; camera placement `--at`, `--look-at`, `--overview`,
+`--uv-check`.
 
 Viewer flags:
 
